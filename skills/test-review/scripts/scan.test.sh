@@ -114,6 +114,51 @@ TS
 out=$(bash "$scan" table.test.ts)
 flags "Fewer assertions \(1\) than test blocks \(3\)"
 
+echo "# mode line"
+out=$(SCAN_TEXT_ONLY=1 bash "$scan" local.test.ts)
+sees "text mode says so" '^mode: text — SCAN_TEXT_ONLY is set$' "$out"
+out=$(env -u SCAN_TEXT_ONLY AST_GREP=/nonexistent/ast-grep bash "$scan" local.test.ts)
+sees "a broken ast-grep falls back to text" '^mode: text — ast-grep failed' "$out"
+sees "and still scans" '^clean — no mechanical smells$' "$out"
+
+if [ -n "${AST_GREP:-$(command -v ast-grep 2>/dev/null)}" ] && [ -z "${SCAN_TEXT_ONLY:-}" ]; then
+  echo "# ast mode: wrapped code and comments"
+  cat > ast.test.ts <<'TS'
+// was it.only('x') with expect(true).toBe(true) and console.log
+it('rejects a bad id', async () => {
+  await load('bad')
+    .catch(
+      (e) => {
+        expect(e.code).toBe(404);
+      });
+});
+it('loads', async () => {
+  expect(await load('a')).toEqual({ id: 'a' });
+});
+TS
+  out=$(bash "$scan" ast.test.ts)
+  sees  "names the mode" '^mode: ast \(ast-grep ' "$out"
+  flags "Assertion inside a condition or catch"
+  eq    "the wrapped .catch is located" "$(under 'Assertion inside a condition or catch' | cut -d: -f1)" 4
+  unflags "Focused or skipped test left in"
+  unflags "Tautological assertion"
+  unflags "console.\* in a test"
+  unflags "Fewer assertions"
+  cat > wrapped.test.tsx <<'TSX'
+it('shows', async () => {
+  render(<Cart />);
+  await waitFor(() => screen.getByText('x'), {
+    timeout: 5000,
+  });
+});
+TSX
+  out=$(bash "$scan" wrapped.test.tsx)
+  flags "Long waitFor timeout"
+  flags "Fewer assertions \(0\) than test blocks \(1\)"
+else
+  echo "# skip ast mode: ast-grep not installed"
+fi
+
 echo "# input"
 has "no argument"  1 '^usage: scan.sh <test file>$' bash "$scan"
 has "missing file" 1 '^not found: nope.test.ts$'    bash "$scan" nope.test.ts

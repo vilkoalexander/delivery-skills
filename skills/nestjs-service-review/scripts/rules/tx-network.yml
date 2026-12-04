@@ -1,0 +1,10 @@
+id: tx-network
+language: TypeScript
+severity: info
+rule:
+  kind: call_expression
+  has: { field: function, regex: '^fetch$|^axios\b|^https?\s*\.\s*request$|httpService|\.\s*(publish|emit)$' }
+  inside:
+    kind: arguments
+    stopBy: end
+    inside: { kind: call_expression, has: { field: function, regex: '\.\s*\$transaction$' } }

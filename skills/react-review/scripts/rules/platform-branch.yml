@@ -1,0 +1,6 @@
+id: platform-branch
+language: Tsx
+severity: info
+rule:
+  kind: binary_expression
+  regex: "^Platform\\.OS\\s*===?\\s*['\"](ios|android)['\"]$|^['\"](ios|android)['\"]\\s*===?\\s*Platform\\.OS$"

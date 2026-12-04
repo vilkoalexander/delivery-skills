@@ -1,0 +1,16 @@
+id: tx-body-code
+language: Java
+severity: info
+rule:
+  any: [{ kind: identifier }, { kind: type_identifier }]
+  inside:
+    stopBy: end
+    kind: block
+    inside:
+      kind: method_declaration
+      field: body
+      has:
+        kind: modifiers
+        has:
+          any: [{ kind: annotation }, { kind: marker_annotation }]
+          has: { field: name, regex: '(^|\.)Transactional$' }

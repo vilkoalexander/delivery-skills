@@ -1,0 +1,15 @@
+id: field-injection
+language: Java
+severity: info
+rule:
+  kind: identifier
+  inside:
+    kind: variable_declarator
+    field: name
+    inside:
+      kind: field_declaration
+      has:
+        kind: modifiers
+        has:
+          any: [{ kind: annotation }, { kind: marker_annotation }]
+          has: { field: name, regex: '(^|\.)(Autowired|Inject|Resource)$' }

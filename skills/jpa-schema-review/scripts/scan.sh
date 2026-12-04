@@ -5,9 +5,15 @@
 # No compiler and no common linter sees any of this: a fetch plan, a bulk
 # update that leaves stale entities, a migration that locks a table.
 #
+# A Java file is parsed with ast-grep and the rules in rules/ when ast-grep is
+# on PATH; otherwise line patterns are used and the second line says so. A
+# migration is always read as text.
+#
 # Usage: scan.sh <Entity.java | Repository.java | V1__name.sql>
 # Env:   MIGRATION_BASE  git ref an applied migration is compared with (default HEAD)
 #        MIGRATION_NAME  ERE for a valid migration file name
+#        AST_GREP        ast-grep binary to use
+#        SCAN_TEXT_ONLY=1  use the line patterns even with ast-grep
 set -uo pipefail
 
 file="${1:-}"
@@ -22,6 +28,10 @@ fi
 
 migration_base="${MIGRATION_BASE:-HEAD}"
 migration_name="${MIGRATION_NAME:-^(V[0-9]+([._][0-9]+)*|U[0-9]+([._][0-9]+)*|R)__[A-Za-z0-9_]+\.sql$}"
+here=$(cd "$(dirname "$0")" && pwd)
+work=$(mktemp -d)
+trap 'rm -rf "$work"' EXIT
+. "$here/../../delivery-pipeline/scripts/ast-scan.sh"
 
 found_any=0
 
@@ -47,6 +57,17 @@ report_i() {
 
 has() {
   grep -qE -- "$1" "$file"
+}
+
+# check LABEL RULE REGEX — one line check: the ast-grep rule, or the line pattern
+check() {
+  local matches
+  if [ "$mode" = ast ]; then
+    matches=$(rule_text "$2")
+    [ -n "$matches" ] && flag "$1" "$matches"
+  else
+    report "$1" "$3"
+  fi
 }
 
 # Prints one row per annotated class, field or method:
@@ -97,19 +118,27 @@ scan_entity() {
   fi
 
   local eager_default eager unsafe_cascade ordinal bags
-  eager_default=$(rows_where '@(ManyToOne|OneToOne)' 'FetchType\.LAZY|LAZY')
+  if [ "$mode" = ast ]; then
+    eager_default=$(rule_text eager-default ': ' trim)
+    eager=$(rule_text eager-fetch ': ' trim)
+    unsafe_cascade=$(rule_text shared-cascade ': ' trim)
+    ordinal=$(rule_text enum-ordinal ': ' trim)
+    bags=$(rule_text many-to-many-list ': ' trim)
+  else
+    eager_default=$(rows_where '@(ManyToOne|OneToOne)' 'FetchType\.LAZY|LAZY')
+    eager=$(rows_where 'FetchType\.EAGER|fetch *= *EAGER')
+    unsafe_cascade=$(rows_where '@ManyTo(One|Many)[^@]*CascadeType\.(ALL|REMOVE)')
+    ordinal=$(rows_where '@Enumerated' 'STRING')
+    bags=$(rows_where '@ManyToMany' | grep -E '\bList<' || true)
+  fi
   [ -n "$eager_default" ] && flag "@ManyToOne / @OneToOne without fetch = LAZY — the default is EAGER: one more query per row, on every query" "$eager_default"
 
-  eager=$(rows_where 'FetchType\.EAGER|fetch *= *EAGER')
   [ -n "$eager" ] && flag "FetchType.EAGER — it cannot be turned off for one query; fetch in the query that needs it" "$eager"
 
-  unsafe_cascade=$(rows_where '@ManyTo(One|Many)[^@]*CascadeType\.(ALL|REMOVE)')
   [ -n "$unsafe_cascade" ] && flag "CascadeType.ALL / REMOVE on @ManyToOne or @ManyToMany — removing this row removes the shared one" "$unsafe_cascade"
 
-  ordinal=$(rows_where '@Enumerated' 'STRING')
   [ -n "$ordinal" ] && flag "@Enumerated without STRING — the ordinal is stored; reordering the enum rewrites the meaning of every row" "$ordinal"
 
-  bags=$(rows_where '@ManyToMany' | grep -E '\bList<' || true)
   [ -n "$bags" ] && flag "@ManyToMany on a List — removing one element deletes and re-inserts the whole join table; use a Set" "$bags"
 
   report "java.util.Date / Calendar / Timestamp / LocalDateTime column — an instant is Instant or OffsetDateTime on timestamptz" \
@@ -129,25 +158,33 @@ scan_entity() {
 
 scan_repository() {
   local unsafe_modifying missing_modifying paged_fetch native_paged unbounded
-  unsafe_modifying=$(rows_where '@Modifying' 'clearAutomatically|flushAutomatically' | grep -E '@Query' || true)
+  if [ "$mode" = ast ]; then
+    unsafe_modifying=$(rule_text modifying-stale ': ' trim)
+    missing_modifying=$(rule_text write-without-modifying ': ' trim)
+    paged_fetch=$(rule_text paged-collection-fetch ': ' trim)
+    native_paged=$(rule_text native-paged-no-count ': ' trim)
+    unbounded=$(rule_text unbounded-finder)
+  else
+    unsafe_modifying=$(rows_where '@Modifying' 'clearAutomatically|flushAutomatically' | grep -E '@Query' || true)
+    missing_modifying=$(rows_where '@Query\([^@]*"[[:space:]]*([uU][pP][dD][aA][tT][eE]|[dD][eE][lL][eE][tT][eE]|[iI][nN][sS][eE][rR][tT]) ' '@Modifying')
+    paged_fetch=$(rows_where '([jJ][oO][iI][nN] +[fF][eE][tT][cC][hH]|@EntityGraph)' | grep -E 'Pageable' || true)
+    native_paged=$(rows_where 'nativeQuery *= *true' 'countQuery' | grep -E 'Pageable' || true)
+    unbounded=$(grep -nE '^[[:space:]]+(List|Collection|Set|Stream)<[^>]*Entity> find[A-Za-z]*\(' "$file" | grep -vE 'Pageable|Limit ' || true)
+  fi
   [ -n "$unsafe_modifying" ] && flag "@Modifying without clearAutomatically / flushAutomatically — entities already loaded keep the old values, and pending changes are not written first" "$unsafe_modifying"
 
-  missing_modifying=$(rows_where '@Query\([^@]*"[[:space:]]*([uU][pP][dD][aA][tT][eE]|[dD][eE][lL][eE][tT][eE]|[iI][nN][sS][eE][rR][tT]) ' '@Modifying')
   [ -n "$missing_modifying" ] && flag "Writing @Query without @Modifying — it fails at the first call" "$missing_modifying"
 
-  paged_fetch=$(rows_where '([jJ][oO][iI][nN] +[fF][eE][tT][cC][hH]|@EntityGraph)' | grep -E 'Pageable' || true)
   [ -n "$paged_fetch" ] && flag "Collection fetch with Pageable — Hibernate reads every row and pages in memory (HHH90003004); page the ids, then fetch" "$paged_fetch"
 
-  native_paged=$(rows_where 'nativeQuery *= *true' 'countQuery' | grep -E 'Pageable' || true)
   [ -n "$native_paged" ] && flag "Paged native query without countQuery — the derived count is wrong or fails" "$native_paged"
 
-  report "String concatenation in a query — bind a parameter" \
+  check "String concatenation in a query — bind a parameter" query-concat \
     '(@Query|createQuery|createNativeQuery)\(.*" *\+ *[a-zA-Z]|JpaSort\.unsafe'
   report "Native query — the entity model does not check it; a renamed column breaks it at run time" \
     'nativeQuery *= *true|createNativeQuery'
   report "Derived delete — loads every matching entity and deletes them one by one" \
     '^[[:space:]]+(void|long|int|Long|Integer|List<[^>]*>) (delete|remove)[A-Za-z]*By[A-Z]'
-  unbounded=$(grep -nE '^[[:space:]]+(List|Collection|Set|Stream)<[^>]*Entity> find[A-Za-z]*\(' "$file" | grep -vE 'Pageable|Limit ' || true)
   [ -n "$unbounded" ] && flag "Entity list from a finder with no Pageable — unbounded when the table grows" "$unbounded"
 }
 
@@ -231,31 +268,38 @@ scan_migration() {
 }
 
 declarations=""
+is_entity=0
+is_repository=0
 case "$file" in
   *.sql)
-    scan_migration
+    mode=text
+    mode_line="mode: text — a migration is read as SQL statements"
     ;;
   *.java)
-    declarations=$(annotated_declarations)
-    kind=other
-    if has '^@(Entity|MappedSuperclass|Embeddable)'; then
-      kind=entity
-      scan_entity
-    fi
-    if has 'interface [A-Za-z0-9_]+ extends [A-Za-z0-9_.<>, ]*Repository|^@Repository|@Query\('; then
-      kind=repository
-      scan_repository
-    fi
-    if [ "$kind" = other ]; then
+    has '^@(Entity|MappedSuperclass|Embeddable)' && is_entity=1
+    has 'interface [A-Za-z0-9_]+ extends [A-Za-z0-9_.<>, ]*Repository|^@Repository|@Query\(' && is_repository=1
+    if [ "$is_entity" = 0 ] && [ "$is_repository" = 0 ]; then
       echo "not an entity, a repository or a migration — use spring-service-review for $file" >&2
       exit 1
     fi
+    ast_scan "$file" "$here/sgconfig.yml" "$work"
+    declarations=$(annotated_declarations)
     ;;
   *)
     echo "not a .java or .sql file: $file" >&2
     exit 1
     ;;
 esac
+
+echo "scanning: $(basename "$file")"
+echo "$mode_line"
+echo
+
+case "$file" in
+  *.sql) scan_migration ;;
+esac
+[ "$is_entity" = 1 ] && scan_entity
+[ "$is_repository" = 1 ] && scan_repository
 
 [ "$found_any" -eq 0 ] && echo "clean — no mechanical smells"
 exit 0

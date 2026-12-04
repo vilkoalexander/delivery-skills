@@ -1,0 +1,6 @@
+id: a11y-role
+language: Tsx
+severity: info
+rule:
+  kind: property_identifier
+  regex: '^accessibilityRole$'

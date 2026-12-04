@@ -6,7 +6,12 @@
 # Every pattern targets what a project without eslint-plugin-jest/vitest
 # lacks: no expect-expect, no no-focused-tests, no no-conditional-expect.
 #
+# The file is parsed with ast-grep and the rules in rules/ when ast-grep is on
+# PATH; otherwise line patterns are used and the second line says so.
+#
 # Usage: scan.sh <path/to/thing.test.ts>
+#   AST_GREP=<path>   ast-grep binary to use
+#   SCAN_TEXT_ONLY=1  use the line patterns even with ast-grep
 set -uo pipefail
 
 file="${1:-}"
@@ -18,6 +23,16 @@ if [ ! -f "$file" ]; then
   echo "not found: $file" >&2
   exit 1
 fi
+here=$(cd "$(dirname "$0")" && pwd)
+work=$(mktemp -d)
+trap 'rm -rf "$work"' EXIT
+
+. "$here/../../delivery-pipeline/scripts/ast-scan.sh"
+ast_scan "$file" "$here/sgconfig.yml" "$work"
+
+echo "scanning: $(basename "$file")"
+echo "$mode_line"
+echo
 
 found_any=0
 
@@ -36,14 +51,25 @@ report() {
   [ -n "$matches" ] && flag "$1" "$matches"
 }
 
+# check LABEL RULE REGEX — the ast-grep rule, or the line pattern
+check() {
+  local hits
+  if [ "$mode" = ast ]; then
+    hits=$(rule_text "$2")
+    [ -n "$hits" ] && flag "$1" "$hits"
+  else
+    report "$1" "$3"
+  fi
+}
+
 # --- can it fail --------------------------------------------------------------
-report "Focused or skipped test left in" \
+check "Focused or skipped test left in" focused \
   '\b(it|test|describe)\.(only|skip)\(|\bx(it|test|describe)\(|\bf(it|test|describe)\('
-report "Tautological assertion — cannot fail" \
+check "Tautological assertion — cannot fail" tautology \
   'expect\(true\)\.toBe\(true\)|expect\(false\)\.toBe\(false\)|expect\(([A-Za-z_.]+)\)\.toBe\(\1\)'
-report "Weak assertion — passes for any non-empty result, check a value is asserted somewhere" \
+check "Weak assertion — passes for any non-empty result, check a value is asserted somewhere" weak-assertion \
   'toBeDefined\(\)|toBeTruthy\(\)|not\.toBeNull\(\)|not\.toBeUndefined\(\)|assert\.ok\(|assert\(|toBeInstanceOf\('
-report "Assertion on a mock call — fine as a second assertion, not the first" \
+check "Assertion on a mock call — fine as a second assertion, not the first" mock-call \
   'toHaveBeenCalled(Times|With)?\('
 # Prints the if, else and catch lines whose block holds an assertion.
 conditional_assertions() {
@@ -63,14 +89,23 @@ conditional_assertions() {
     }
   ' "$file"
 }
-conditional=$(conditional_assertions)
+if [ "$mode" = ast ]; then
+  conditional=$(rule_text conditional-assertion)
+else
+  conditional=$(conditional_assertions)
+fi
 [ -n "$conditional" ] && flag "Assertion inside a condition or catch — may never run" "$conditional"
 report "Swallowed act — try/catch around the code under test" \
   '^[[:space:]]*try[[:space:]]*\{'
 
 # Test blocks with no assertion at all: count it/test blocks vs expect/assert.
-test_blocks=$(grep -E '^[[:space:]]*(it|test)(\.[A-Za-z]+)*[(`]' "$file" | grep -cvE '^[[:space:]]*(it|test)\.(skip|todo)\b')
-assertions=$(grep -cE '\b(expect|assert)[.(]' "$file")
+if [ "$mode" = ast ]; then
+  test_blocks=$(rule_lines test-block | wc -l | tr -d ' ')
+  assertions=$(rule_lines assertion | wc -l | tr -d ' ')
+else
+  test_blocks=$(grep -E '^[[:space:]]*(it|test)(\.[A-Za-z]+)*[(`]' "$file" | grep -cvE '^[[:space:]]*(it|test)\.(skip|todo)\b')
+  assertions=$(grep -cE '\b(expect|assert)[.(]' "$file")
+fi
 if [ "$test_blocks" -gt 0 ] && [ "$assertions" -lt "$test_blocks" ]; then
   flag "Fewer assertions ($assertions) than test blocks ($test_blocks) — some test asserts nothing"
 fi
@@ -95,9 +130,9 @@ report "spyOn on the subject's own method — tests the wiring, not the result" 
 # --- determinism --------------------------------------------------------------
 report "Real time — use fake timers or await the condition" \
   'setTimeout\(r|setTimeout\(resolve|new Promise\(\(?r(esolve)?\)? *=> *setTimeout|\bsleep\(|\bdelay\('
-report "Long waitFor timeout — usually hides a race" \
+check "Long waitFor timeout — usually hides a race" waitfor-timeout \
   'waitFor\(.*timeout: *[0-9]{4,}'
-report "Random data without a seed" \
+check "Random data without a seed" random \
   'Math\.random\(|faker\.[a-z]+\.[a-zA-Z]+\('
 report "Module-level mutable state — check it is reset in beforeEach" \
   '^(let|var) [A-Za-z_]+ *= *(\[\]|\{\}|new Map|new Set|0|null)'
@@ -106,7 +141,7 @@ real_io=$(grep -nE '\b(fetch|axios|got)(\.[a-z]+)?\(|\bfs\.(read|write)|\b(reque
 [ -n "$real_io" ] && flag "Real network or filesystem in a unit test" "$real_io"
 
 # --- snapshots ----------------------------------------------------------------
-report "Snapshot — proves unchanged, not correct; check it is not the only assertion" \
+check "Snapshot — proves unchanged, not correct; check it is not the only assertion" snapshot \
   'toMatch(Inline)?Snapshot\('
 
 # --- naming -------------------------------------------------------------------
@@ -114,9 +149,9 @@ report "Test name describes a method or is empty of behaviour" \
   "(it|test)\(['\"](works|should work|test|calls [a-zA-Z]+|returns|handles|it works|renders)['\"]"
 
 # --- hygiene ------------------------------------------------------------------
-report "console.* in a test" \
+check "console.* in a test" console \
   'console\.(log|warn|debug|info)'
-report "TODO/FIXME — confirm intentional" \
+check "TODO/FIXME — confirm intentional" todo \
   '(TODO|FIXME|XXX)'
 
 [ "$found_any" -eq 0 ] && echo "clean — no mechanical smells"

@@ -1,0 +1,8 @@
+id: log-interpolation
+language: TypeScript
+severity: info
+rule:
+  kind: call_expression
+  has: { field: function, regex: '__LOG_FN__' }
+  all:
+    - has: { field: arguments, has: { kind: template_substitution, stopBy: end } }

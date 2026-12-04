@@ -12,6 +12,12 @@
 #        GUARD   ERE for what authorizes a handler or marks it public
 #                (default: @UseGuards|@Public|@Roles|@Auth|@Permissions|@PreAuthorize|
 #                @Secured|@RolesAllowed|@PermitAll; "" when a global guard or URL rules decide)
+#        AST_GREP=<path>   ast-grep binary to use
+#        SCAN_TEXT_ONLY=1  use the line patterns even with ast-grep
+#
+# TypeScript, JavaScript and Java are parsed with ast-grep and the rules in
+# rules/ when ast-grep is on PATH, for the checks that have a rule for the
+# file's language; every other check reads lines. The second line says which.
 set -uo pipefail
 
 file="${1:-}"
@@ -24,10 +30,23 @@ if [ ! -f "$file" ]; then
   exit 1
 fi
 
+here=$(cd "$(dirname "$0")" && pwd)
+work=$(mktemp -d)
+trap 'rm -rf "$work"' EXIT
+case "$file" in
+  *.ts|*.tsx|*.mts|*.cts|*.js|*.jsx|*.mjs|*.cjs) lang=js ;;
+  *.java) lang=java ;;
+  *) lang=other ;;
+esac
+
+. "$here/../../delivery-pipeline/scripts/ast-scan.sh"
+ast_scan "$file" "$here/sgconfig.yml" "$work"
+
 input="(req|request|ctx|body|query|params|dto|input|payload${INPUT:+|$INPUT})"
 from_input="\\b$input\\b"
 written="(req\\.body|request\\.body|body|dto|input|payload${INPUT:+|$INPUT})"
-guard="${GUARD-@UseGuards|@Public|@Roles|@Auth|@Permissions|@PreAuthorize|@Secured|@RolesAllowed|@PermitAll}"
+default_guard='@UseGuards|@Public|@Roles|@Auth|@Permissions|@PreAuthorize|@Secured|@RolesAllowed|@PermitAll'
+guard="${GUARD-$default_guard}"
 
 found_any=0
 
@@ -46,6 +65,26 @@ report() {
   [ -n "$matches" ] && flag "$1" "$matches"
 }
 
+uses_rule() {
+  [ "$mode" = ast ] && [ -f "$here/rules/$1-$lang.yml" ]
+}
+
+# rule_report RULE LABEL — flags the lines the rule hit, as grep -n prints them
+rule_report() {
+  local hits
+  hits=$(rule_text "$1-$lang")
+  [ -n "$hits" ] && flag "$2" "$hits"
+}
+
+# check LABEL RULE REGEX [i] — the rule for this language in ast mode, else the line pattern
+check() {
+  if uses_rule "$2"; then
+    rule_report "$2" "$1"
+  else
+    report "$1" "$3" "${4:-}"
+  fi
+}
+
 has() {
   grep -qE -- "$1" "$file"
 }
@@ -54,12 +93,16 @@ has_i() {
   grep -qiE -- "$1" "$file"
 }
 
+echo "scanning: $(basename "$file")"
+echo "$mode_line"
+echo
+
 # --- input that reaches an interpreter ------------------------------------------
-report "SQL built from a string — parameters, or the tagged template" \
+check "SQL built from a string — parameters, or the tagged template" sql-string \
   '\$(queryRaw|executeRaw)Unsafe|Prisma\.raw\(|\.(query|execute)\([[:space:]]*(`[^`]*\$\{|["'"'"'][^)]*["'"'"'][[:space:]]*\+)|(createNativeQuery|createQuery|prepareStatement|jdbcTemplate\.[A-Za-z]+|\.(query|update|execute))\([^)]*"[[:space:]]*\+'
-report "Shell command — is any part of it outside input?" \
+check "Shell command — is any part of it outside input?" shell \
   'child_process|\b(exec|execSync|execFile|spawn|spawnSync|execa)\(|Runtime\.getRuntime\(\)\.exec|new ProcessBuilder'
-report "Code run from a string" \
+check "Code run from a string" code-from-string \
   '\beval\(|new Function\(|vm\.(runIn|Script)|ScriptEngine|(setTimeout|setInterval)\([[:space:]]*["'"'"'`]'
 report "File path from outside input — traversal" \
   "\\b(fs|fsp|promises)\\.[A-Za-z]+\\([^)]*$from_input|path\\.(join|resolve)\\([^)]*$from_input|(sendFile|download|createReadStream|createWriteStream)\\([^)]*$from_input|(new File|Paths\\.get|Path\\.of)\\([^)]*(\\+|$from_input)"
@@ -84,8 +127,12 @@ report "Secret compared with an operator — timing-safe compare" \
 
 # --- who may act -----------------------------------------------------------------
 routes='@(Get|Post|Put|Patch|Delete|All)\(|@(Query|Mutation|Subscription|SubscribeMessage|MessagePattern)\(|@(Get|Post|Put|Patch|Delete|Request)Mapping'
-if [ -n "$guard" ] && has "$routes" && ! has "$guard"; then
-  flag "Handlers and no guard or public marker in the file — confirm a global guard or the URL rules cover each one"
+no_guard="Handlers and no guard or public marker in the file — confirm a global guard or the URL rules cover each one"
+# The rule knows only the default markers, so a project GUARD reads lines.
+if [ -n "$guard" ] && [ "$guard" = "$default_guard" ] && uses_rule unguarded-handler; then
+  rule_report unguarded-handler "$no_guard"
+elif [ -n "$guard" ] && has "$routes" && ! has "$guard"; then
+  flag "$no_guard"
 fi
 report "Open to everyone — is each one meant to be?" \
   '@Public\(|@PermitAll|\.permitAll\(|@AllowAnonymous|@SkipAuth|anonymous\(\)'

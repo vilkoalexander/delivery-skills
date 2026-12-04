@@ -1,0 +1,16 @@
+id: shell-js
+language: Tsx
+severity: info
+rule:
+  any:
+    - kind: call_expression
+      has: { field: function, kind: identifier, regex: '^(exec|execSync|execFile|spawn|spawnSync|execa)$' }
+    - kind: call_expression
+      has:
+        field: function
+        kind: member_expression
+        any:
+          - has: { field: property, regex: '^(execSync|execFile|spawn|spawnSync)$' }
+          - regex: '^(child_process|childProcess|cp)\.exec$'
+    - kind: string
+      regex: '^.(node:)?child_process.$'

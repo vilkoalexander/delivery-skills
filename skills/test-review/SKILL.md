@@ -27,6 +27,8 @@ covers were wrong?** A test that cannot fail is cost with no return.
 3. **`scripts/inventory.sh [root]`** — the live test-helper inventory.
    [INVENTORY.md](INVENTORY.md) says how to read it.
 4. **`scripts/scan.sh <file>`** — mechanical pre-scan. Flags, not a verdict.
+   Its second line names the mode: with `mode: text` (no ast-grep), wrapped
+   code and comments can give wrong flags or miss one, so read the test yourself.
 5. **Revert-check result**, when one was handed to you: every test it lists
    still passed with the change reversed, and each is a 🔴 finding before
    you read a line. `scripts/revert-check.sh` changes files in the working

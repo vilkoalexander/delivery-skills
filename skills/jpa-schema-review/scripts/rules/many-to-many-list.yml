@@ -1,0 +1,17 @@
+id: many-to-many-list
+language: Java
+severity: info
+rule:
+  kind: identifier
+  inside:
+    kind: variable_declarator
+    field: name
+    inside:
+      kind: field_declaration
+      all:
+        - has: { field: type, regex: '(^|\.)List<' }
+        - has:
+            kind: modifiers
+            has:
+              any: [{ kind: annotation }, { kind: marker_annotation }]
+              has: { field: name, regex: '(^|\.)ManyToMany$' }

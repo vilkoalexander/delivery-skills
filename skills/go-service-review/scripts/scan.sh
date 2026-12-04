@@ -6,10 +6,16 @@
 # handler that keeps running after it wrote the error, a query built from a
 # string, a goroutine nobody stops.
 #
+# Checks that span lines or need the function body use ast-grep and the rules
+# in rules/ when ast-grep is on PATH; otherwise line patterns are used and the
+# second line says so.
+#
 # Usage: scan.sh <path/to/file.go>
 # Env:   HANDLER      ERE for what marks a handler signature
 #                     (default: http.ResponseWriter, gin, echo, fiber contexts)
 #        REMOTE_CALL  ERE for calls that leave the process (HTTP, object store, mail, queue)
+#        AST_GREP=<path>   ast-grep binary to use
+#        SCAN_TEXT_ONLY=1  use the line patterns even with ast-grep
 set -uo pipefail
 
 file="${1:-}"
@@ -26,6 +32,12 @@ if head -5 "$file" | grep -qE '^// Code generated .* DO NOT EDIT\.$'; then
   echo "generated file — review its source (the .templ, the .sql, the schema), not this"
   exit 0
 fi
+here=$(cd "$(dirname "$0")" && pwd)
+work=$(mktemp -d)
+trap 'rm -rf "$work"' EXIT
+
+. "$here/../../delivery-pipeline/scripts/ast-scan.sh"
+ast_scan "$file" "$here/sgconfig.yml" "$work"
 
 handler="${HANDLER:-http\.ResponseWriter|\*gin\.Context|echo\.Context|\*fiber\.Ctx}"
 remote_call="${REMOTE_CALL:-http\.(Get|Post|Head|PostForm)\(|\.Do\(|\.PutObject\(|\.GetObject\(|smtp\.|[mM]ailer\.|\.Publish\(|\.(Send|Charge|Refund|Notify)[A-Za-z]*\(}"
@@ -62,6 +74,28 @@ report_code() {
 
 has() {
   grep -qE -- "$1" "$file"
+}
+
+# check LABEL RULE REGEX — the ast-grep rule, or report with the line pattern
+check() {
+  local hits
+  if [ "$mode" = ast ]; then
+    hits=$(rule_text "$2")
+    [ -n "$hits" ] && flag "$1" "$hits"
+  else
+    report "$1" "$3"
+  fi
+}
+
+# check_code LABEL RULE REGEX — the ast-grep rule, or report_code with the line pattern
+check_code() {
+  local hits
+  if [ "$mode" = ast ]; then
+    hits=$(rule_text "$2")
+    [ -n "$hits" ] && flag "$1" "$hits"
+  else
+    report_code "$1" "$3"
+  fi
 }
 
 # funcs_with HAS [LACKS] [SIGNATURE] — prints "LINE: signature" for every
@@ -116,6 +150,28 @@ go_minor=$(
 )
 go_minor=${go_minor:-0}
 
+# func_hits RULE — "LINE: signature" for each function the rule hit, as funcs_with prints it
+func_hits() {
+  local lines
+  lines=$(rule_lines "$1" | paste -sd'|' -)
+  [ -n "$lines" ] && funcs_with '.' | grep -E "^($lines): "
+}
+
+# by_func LABEL RULE HAS LACKS — a function-level check: the ast-grep rule, or funcs_with
+by_func() {
+  local hits
+  if [ "$mode" = ast ]; then
+    hits=$(func_hits "$2")
+  else
+    hits=$(funcs_with "$3" "$4")
+  fi
+  [ -n "$hits" ] && flag "$1" "$hits"
+}
+
+echo "scanning: $(basename "$file")"
+echo "$mode_line"
+echo
+
 # --- stale APIs ---------------------------------------------------------------
 report "io/ioutil — deprecated since Go 1.16; use io and os" '"io/ioutil"'
 report "golang.org/x/exp slices, maps or slog — in the standard library since Go 1.21" '"golang\.org/x/exp/(slices|maps|slog)"'
@@ -133,7 +189,11 @@ if [ "$is_test" = 0 ]; then
   # --- errors -----------------------------------------------------------------
   report_code "Error discarded with _ — handle it or state why it cannot happen" \
     '(^|[[:space:]])_ = [A-Za-z_.]+\(|, _ :?= [A-Za-z_.]+\('
-  lost_wrap=$(grep -nE 'fmt\.Errorf\(.*,[[:space:]]*[a-zA-Z]*[eE]rr\)' "$file" | grep -v '%w' || true)
+  if [ "$mode" = ast ]; then
+    lost_wrap=$(rule_text errorf-no-w)
+  else
+    lost_wrap=$(grep -nE 'fmt\.Errorf\(.*,[[:space:]]*[a-zA-Z]*[eE]rr\)' "$file" | grep -v '%w' || true)
+  fi
   [ -n "$lost_wrap" ] && flag "fmt.Errorf with an error argument and no %w — errors.Is and errors.As stop matching at this line" "$lost_wrap"
   report_code "Error compared with == or != — a wrapped error no longer matches; use errors.Is" \
     '[eE]rr (==|!=) ([a-z][A-Za-z0-9]*\.)?Err[A-Z]'
@@ -141,11 +201,15 @@ if [ "$is_test" = 0 ]; then
     '[eE]rr\.\(\*?[A-Za-z.]+\)'
   report_code "Internal error text sent to the client — log it and answer with the project's error response" \
     'http\.Error\([a-z]+, *[a-zA-Z]*[eE]rr\.Error\(\)|Fprint[a-z]*\([a-z]+, .*[eE]rr(\)|\.Error\(\))|\.(String|JSON|HTML)\([^,]+, *[a-zA-Z]*[eE]rr\.Error\(\)'
-  no_return=$(awk '
+  if [ "$mode" = ast ]; then
+    no_return=$(rule_text error-response-no-return)
+  else
+    no_return=$(awk '
     function check() { if (pending && $0 !~ /^[[:space:]]*return/ && $0 !~ /^\}/) printf "%d:%s\n", pending, text; pending = 0 }
     pending && NF { check() }
     /^[[:space:]]*(http\.(Error|NotFound|Redirect)\(|[a-zA-Z.]*(render|respond|write)[A-Za-z]*Error\()/ { pending = NR; text = $0 }
   ' "$file")
+  fi
   [ -n "$no_return" ] && flag "Error response with no return after it — the handler keeps running and writes a second response" "$no_return"
   if [ "$is_main" = 0 ]; then
     report_code "log.Fatal, os.Exit or panic outside package main — deferred cleanup does not run and the caller cannot recover" \
@@ -157,7 +221,7 @@ if [ "$is_test" = 0 ]; then
   fi
 
   # --- context and deadlines --------------------------------------------------
-  report_code "Database call with no context — it cannot be cancelled when the request ends; use the …Context method" \
+  check_code "Database call with no context — it cannot be cancelled when the request ends; use the …Context method" db-no-context \
     '\.(Query|QueryRow|Exec|Prepare|Ping)\("|\.(Query|QueryRow|Exec|Prepare)\([a-z]*([qQ]uery|[sS]ql|[sS]tmt)[,)]|\.(Begin|Ping)\(\)'
   report_code "HTTP request with no context — http.Get and http.NewRequest ignore the caller's deadline; use NewRequestWithContext" \
     'http\.(Get|Post|Head|PostForm|NewRequest)\('
@@ -177,8 +241,8 @@ if [ "$is_test" = 0 ]; then
     report_code "Request body read with no size limit — confirm a middleware wraps it in http.MaxBytesReader" \
       'NewDecoder\((r|req|request)\.Body\)|io\.ReadAll\((r|req|request)\.Body\)|\.ParseMultipartForm\('
   fi
-  unclosed=$(funcs_with '(resp|res|response|rsp), err :?= .*\.(Do|Get|Post|PostForm|Head)\(' 'Body\.Close\(\)')
-  [ -n "$unclosed" ] && flag "Response body never closed in this function — the connection leaks" "$unclosed"
+  by_func "Response body never closed in this function — the connection leaks" body-not-closed \
+    '(resp|res|response|rsp), err :?= .*\.(Do|Get|Post|PostForm|Head)\(' 'Body\.Close\(\)'
   report "InsecureSkipVerify — TLS verification is off" 'InsecureSkipVerify:[[:space:]]*true'
   shutdown_free=0
   if [ "$is_main" = 1 ] && has 'ListenAndServe' && ! has '\.Shutdown\('; then
@@ -187,14 +251,14 @@ if [ "$is_test" = 0 ]; then
   [ "$shutdown_free" = 1 ] && report "Server started with no Shutdown — a deploy cuts requests in flight" 'ListenAndServe'
 
   # --- SQL ----------------------------------------------------------------------
-  report "SQL built with fmt.Sprintf or + — injection; pass values as query arguments" \
+  check "SQL built with fmt.Sprintf or + — injection; pass values as query arguments" sql-built \
     'Sprintf\(["`][^"`]*(SELECT |INSERT |UPDATE |DELETE |WHERE |ORDER BY |select |insert |update |delete |where |order by )|(Query|QueryRow|Exec)[A-Za-z]*\([^)]*["`] *\+'
-  rows_open=$(funcs_with ':?= .*\.Query(Context)?\(' '\.Close\(\)|CollectRows|CollectOneRow|CollectExactlyOneRow|ForEachRow')
-  [ -n "$rows_open" ] && flag "Rows never closed in this function — the connection does not return to the pool" "$rows_open"
-  rows_err=$(funcs_with '\.Next\(\)' '\.Err\(\)')
-  [ -n "$rows_err" ] && flag "Rows iterated with no rows.Err() check — a failure mid-result looks like a short list" "$rows_err"
-  no_rollback=$(funcs_with '\.Begin(Tx)?\(' 'Rollback\(')
-  [ -n "$no_rollback" ] && flag "Transaction begun with no deferred Rollback — an early return holds the connection and the locks" "$no_rollback"
+  by_func "Rows never closed in this function — the connection does not return to the pool" rows-not-closed \
+    ':?= .*\.Query(Context)?\(' '\.Close\(\)|CollectRows|CollectOneRow|CollectExactlyOneRow|ForEachRow'
+  by_func "Rows iterated with no rows.Err() check — a failure mid-result looks like a short list" rows-no-err \
+    '\.Next\(\)' '\.Err\(\)'
+  by_func "Transaction begun with no deferred Rollback — an early return holds the connection and the locks" tx-no-rollback \
+    '\.Begin(Tx)?\(' 'Rollback\('
   remote_in_tx=$(funcs_with '\.Begin(Tx)?\(' '' '' | while IFS= read -r row; do
     start=${row%%:*}
     START=$start REMOTE=$remote_call awk '
@@ -212,7 +276,10 @@ if [ "$is_test" = 0 ]; then
     '^[[:space:]]*go (func\(|[A-Za-z_.]+\()'
   report_code "Package-level mutable variable — every request goroutine shares it" \
     '^var [A-Za-z_][A-Za-z0-9_]* +(= +)?(map\[|\[\][A-Za-z*]|make\(|[a-z]*[iI]nt[0-9]*( |$)|bool( |$))'
-  defer_in_loop=$(awk '
+  if [ "$mode" = ast ]; then
+    defer_in_loop=$(rule_text defer-in-loop)
+  else
+    defer_in_loop=$(awk '
     function braces(text) { gsub(/"([^"\\]|\\.)*"/, "", text); return gsub(/\{/, "{", text) - gsub(/\}/, "}", text) }
     /^[[:space:]]*\/\// { next }
     {
@@ -223,6 +290,7 @@ if [ "$is_test" = 0 ]; then
       depth += braces($0)
     }
   ' "$file")
+  fi
   [ -n "$defer_in_loop" ] && flag "defer inside a loop — it runs when the function returns, not each iteration" "$defer_in_loop"
 
   # --- templates and output -----------------------------------------------------
@@ -252,7 +320,7 @@ if [ "$is_test" = 0 ]; then
   # --- core Go ------------------------------------------------------------------
   report_code "Money-looking value as float — use integer minor units or a decimal type" \
     '[a-zA-Z]*([aA]mount|[pP]rice|[tT]otal|[bB]alance|[fF]ee|[cC]ost)[A-Za-z]* +(\*|\[\])?float(32|64)'
-  report_code "Secret-looking value in a log call" \
+  check_code "Secret-looking value in a log call" secret-in-log \
     '(^|[^A-Za-z])(slog|log|logger|zap|l)\.[A-Za-z.]*(Debug|Info|Warn|Error|Print|Fatal|With)[A-Za-z]*\(.*([pP]assword|[tT]oken|[sS]ecret|[aA]uthorization|[cC]ookie|[aA]pi[kK]ey)'
 fi
 

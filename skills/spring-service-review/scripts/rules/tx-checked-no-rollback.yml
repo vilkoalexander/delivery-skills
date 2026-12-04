@@ -1,0 +1,24 @@
+id: tx-checked-no-rollback
+language: Java
+severity: info
+rule:
+  kind: identifier
+  inside:
+    kind: method_declaration
+    field: name
+    all:
+      - has: { kind: throws }
+      - has:
+          kind: modifiers
+          has:
+            any: [{ kind: annotation }, { kind: marker_annotation }]
+            has: { field: name, regex: '(^|\.)Transactional$' }
+            not:
+              has:
+                stopBy: end
+                kind: element_value_pair
+                any:
+                  - has: { field: key, regex: '^rollbackFor' }
+                  - all:
+                      - has: { field: key, regex: '^readOnly$' }
+                      - has: { field: value, regex: '^true$' }

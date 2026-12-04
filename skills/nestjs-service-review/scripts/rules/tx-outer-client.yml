@@ -1,0 +1,10 @@
+id: tx-outer-client
+language: TypeScript
+severity: info
+rule:
+  kind: member_expression
+  regex: '^this\s*\.\s*prisma$'
+  inside:
+    kind: arguments
+    stopBy: end
+    inside: { kind: call_expression, has: { field: function, regex: '\.\s*\$transaction$' } }

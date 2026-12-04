@@ -79,6 +79,57 @@ flags  "Platform.OS branch"
 unflags "Hook on the line of an if, for or while"
 unflags "useEffect"
 
+echo "# mode line"
+out=$(SCAN_TEXT_ONLY=1 bash "$scan" Tidy.tsx)
+sees "text mode says so" '^mode: text — SCAN_TEXT_ONLY is set$' "$out"
+out=$(env -u SCAN_TEXT_ONLY AST_GREP=/nonexistent/ast-grep bash "$scan" Tidy.tsx)
+sees "a broken ast-grep falls back to text" '^mode: text — ast-grep failed' "$out"
+sees "and still scans" '^clean — no mechanical smells$' "$out"
+
+if [ -n "${AST_GREP:-$(command -v ast-grep 2>/dev/null)}" ] && [ -z "${SCAN_TEXT_ONLY:-}" ]; then
+  echo "# ast mode: wrapped code, comments and strings"
+  cat > Ast.tsx <<'TSX'
+// forwardRef is gone on 19; no console.log here
+export function Ast({ open }: { open: boolean }) {
+  if (open)
+    useTracking();
+  return <a href="#deadbeef" title="console.log">x</a>;
+}
+TSX
+  out=$(bash "$scan" Ast.tsx)
+  sees  "names the mode" '^mode: ast \(ast-grep ' "$out"
+  unflags "forwardRef"
+  unflags "console.\* left in"
+  unflags "Raw hex colors"
+  flags "Hook on the line of an if, for or while"
+  eq    "the hook on the next line is located" "$(under 'Hook on the line' | cut -d: -f1)" 4
+  printf 'export function A() {\n  if (x) { const f = () => useThing(); }\n}\n' > Cb.tsx
+  out=$(bash "$scan" Cb.tsx)
+  unflags "Hook on the line of an if, for or while"
+
+  echo "# ast mode: .ts and .js files"
+  cat > hooks.ts <<'TS'
+const pick = <T,>(xs: T[]) => xs[0];
+export function useCart(id: string) {
+  const cart = load(id) as any;
+  console.log(cart);
+  return cart!.total;
+}
+TS
+  out=$(bash "$scan" hooks.ts)
+  sees  "a .ts file is parsed" '^mode: ast \(ast-grep ' "$out"
+  flags "any / as any"
+  flags "console.\* left in"
+  flags "Non-null assertion"
+  printf 'export const B = forwardRef((p, ref) => <b style={{ color: "#fff" }} className="x" />);\n' > B.jsx
+  out=$(bash "$scan" B.jsx)
+  flags "forwardRef"
+  flags "Raw hex colors"
+  flags "Mixed styling systems"
+else
+  echo "# skip ast mode: ast-grep not installed"
+fi
+
 echo "# input"
 has "no argument"  1 '^usage: scan.sh <component.tsx>$' bash "$scan"
 has "missing file" 1 '^not found: Nope.tsx$'            bash "$scan" Nope.tsx

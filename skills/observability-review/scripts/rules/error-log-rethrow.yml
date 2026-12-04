@@ -1,0 +1,7 @@
+id: error-log-rethrow
+language: TypeScript
+severity: info
+rule:
+  kind: call_expression
+  has: { field: function, regex: '^(this\s*\.\s*)?(logger|log)\s*\.\s*error$' }
+  inside: { kind: expression_statement, precedes: { kind: throw_statement } }

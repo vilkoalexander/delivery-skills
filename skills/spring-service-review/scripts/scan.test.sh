@@ -284,6 +284,87 @@ sees   "the label names the proxy kind"         'private.*never|class-based' "$(
 sees   "a protected proxied method"             'protected int cached' "$not_public"
 sees   "a private @PreAuthorize method"         'private int guarded' "$not_public"
 
+echo "# mode line"
+out=$(bash "$scan" $main/OrderServiceImpl.java)
+sees "the file is named first" '^scanning: OrderServiceImpl.java$' "$(head -1 <<< "$out")"
+out=$(SCAN_TEXT_ONLY=1 bash "$scan" $main/OrderServiceImpl.java)
+sees "text mode says so" '^mode: text — SCAN_TEXT_ONLY is set$' "$(sed -n 2p <<< "$out")"
+out=$(env -u SCAN_TEXT_ONLY AST_GREP=/nonexistent/ast-grep bash "$scan" $main/OrderServiceImpl.java)
+sees "a broken ast-grep falls back to text" '^mode: text — ast-grep failed' "$out"
+sees "and still scans" '^clean' "$out"
+
+if [ -n "${AST_GREP:-$(command -v ast-grep 2>/dev/null)}" ] && [ -z "${SCAN_TEXT_ONLY:-}" ]; then
+  echo "# ast mode: strings, comments and wrapped declarations"
+  cat > $main/AuditService.java <<'JAVA'
+package shop;
+
+@Service
+@RequiredArgsConstructor
+public class AuditService {
+
+    private final AuditRepository repo;
+    private final RestTemplate restTemplate;
+
+    @Transactional
+    public void save(Audit audit) {
+        repo.save(audit);
+        log.info("saved {");
+    }
+
+    public void notify(Audit audit) {
+        restTemplate.postForObject("/hook", audit, Void.class);
+    }
+
+    @Transactional(propagation = Propagation.REQUIRES_NEW) private void audit(
+            Long id) {
+        repo.touch(id);
+        log.info("done");
+    }
+
+    @Transactional
+    public void close(Long id) {
+        // restTemplate.delete("/hook") once the hook is gone
+        try {
+            repo.close(id);
+        } catch (IllegalStateException e) {
+            log.warn("close failed, {}", id);
+        }
+    }
+}
+JAVA
+  echo "class AuditServiceTest {}" > $test/AuditServiceTest.java
+  out=$(SCAN_TEXT_ONLY=1 bash "$scan" $main/AuditService.java)
+  flags "Remote call inside a @Transactional method"
+  sees  "text mode: a brace in a string keeps the body open" 'restTemplate.postForObject' "$(under 'Remote call inside a @Transactional method')"
+  sees  "text mode: the wrapped declaration is misread" '^22: repo.touch' "$(under 'Proxied annotation on a method that is not public')"
+  out=$(bash "$scan" $main/AuditService.java)
+  sees  "names the mode" '^mode: ast \(ast-grep ' "$out"
+  unflags "Remote call inside a @Transactional method"
+  eq    "the wrapped declaration is located" "$(under 'Proxied annotation on a method that is not public')" \
+    "20: @Transactional(propagation = Propagation.REQUIRES_NEW) private void audit("
+  eq    "a catch that logs only the id loses the cause" "$(under 'catch block that neither rethrows')" \
+    "31:         } catch (IllegalStateException e) {"
+
+  cat > $test/AuditServiceTest.java <<'JAVA'
+class AuditServiceTest {
+    @Test
+    void closes() {
+        service.close("assert nothing");
+    }
+
+    @Test
+    void saves() {
+        assertThat(service.save(audit))
+            .isTrue();
+    }
+}
+JAVA
+  out=$(bash "$scan" $test/AuditServiceTest.java)
+  eq    "assert in a string is not an assertion" "$(under 'Test with no assertion')" "3:     void closes() {"
+else
+  echo "# skip ast mode: ast-grep not installed"
+fi
+
 echo "# usage"
 has "no argument"                              1 'usage: scan.sh' bash "$scan"
 has "a missing file"                           1 'not found: nope.java' bash "$scan" nope.java

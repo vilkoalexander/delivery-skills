@@ -1,0 +1,16 @@
+id: unbounded-request-int
+language: TypeScript
+severity: info
+rule:
+  kind: pair
+  all:
+    - has: { field: key, regex: '(amount|price|delta|unitPrice|fee|cost)[A-Za-z]*$' }
+    - has: { field: value, regex: '^z\s*\.\s*number\s*\(\s*\)' }
+    - has: { field: value, regex: '\.\s*int\s*\(' }
+    - not: { has: { field: value, regex: 'max|PG_INT_MAX|MAX' } }
+  inside:
+    kind: variable_declarator
+    stopBy: end
+    all:
+      - has: { field: name, regex: '^(create|update|patch)' }
+      - not: { has: { field: name, regex: 'Response' } }

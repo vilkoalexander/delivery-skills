@@ -1,0 +1,6 @@
+id: async-lifecycle
+language: TypeScript
+severity: info
+rule:
+  kind: method_definition
+  regex: '^async\s+(onModuleInit|onApplicationBootstrap)\b'

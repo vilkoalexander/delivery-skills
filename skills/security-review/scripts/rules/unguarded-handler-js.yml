@@ -1,0 +1,22 @@
+id: unguarded-handler-js
+language: Tsx
+severity: info
+utils:
+  previous-member:
+    any: [ { kind: method_definition }, { kind: public_field_definition } ]
+  guard:
+    kind: decorator
+    regex: '^@(UseGuards|Public|Roles|Auth|Permissions|PreAuthorize|Secured|RolesAllowed|PermitAll)'
+rule:
+  kind: method_definition
+  follows:
+    kind: decorator
+    regex: '^@((Get|Post|Put|Patch|Delete|All|Query|Mutation|Subscription|SubscribeMessage|MessagePattern)\(|(Get|Post|Put|Patch|Delete|Request)Mapping)'
+    stopBy: { matches: previous-member }
+  not:
+    any:
+      - follows: { matches: guard, stopBy: { matches: previous-member } }
+      - inside:
+          any: [ { kind: class_declaration }, { kind: export_statement } ]
+          has: { matches: guard }
+          stopBy: end

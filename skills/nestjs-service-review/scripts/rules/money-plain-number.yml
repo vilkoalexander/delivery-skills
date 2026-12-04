@@ -1,0 +1,14 @@
+id: money-plain-number
+language: TypeScript
+severity: info
+rule:
+  any:
+    - { kind: required_parameter, has: { field: pattern, regex: '(amount|price|total|balance|fee|cost)[A-Za-z]*$' } }
+    - { kind: optional_parameter, has: { field: pattern, regex: '(amount|price|total|balance|fee|cost)[A-Za-z]*$' } }
+    - { kind: public_field_definition, has: { field: name, regex: '(amount|price|total|balance|fee|cost)[A-Za-z]*$' } }
+    - { kind: property_signature, has: { field: name, regex: '(amount|price|total|balance|fee|cost)[A-Za-z]*$' } }
+  not:
+    any:
+      - has: { field: pattern, regex: 'Minor|Cents' }
+      - has: { field: name, regex: 'Minor|Cents' }
+  has: { field: type, has: { kind: predefined_type, regex: '^number$' } }

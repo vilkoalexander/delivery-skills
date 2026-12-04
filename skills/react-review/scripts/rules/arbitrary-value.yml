@@ -1,0 +1,6 @@
+id: arbitrary-value
+language: Tsx
+severity: info
+rule:
+  kind: jsx_attribute
+  regex: '^className=[\s\S]*-\['

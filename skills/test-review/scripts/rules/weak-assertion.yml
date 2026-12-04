@@ -1,0 +1,6 @@
+id: weak-assertion
+language: Tsx
+severity: info
+rule:
+  kind: call_expression
+  has: { field: function, regex: '\.(toBeDefined|toBeTruthy|toBeInstanceOf)$|\.not\.(toBeNull|toBeUndefined)$|^assert(\.ok)?$' }

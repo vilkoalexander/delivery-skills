@@ -1,0 +1,6 @@
+id: any-type
+language: Tsx
+severity: info
+rule:
+  kind: predefined_type
+  regex: '^any$'

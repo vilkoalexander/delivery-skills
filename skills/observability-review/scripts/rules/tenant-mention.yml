@@ -1,0 +1,9 @@
+id: tenant-mention
+language: TypeScript
+severity: info
+rule:
+  any:
+    - { kind: identifier, regex: '^(tenantId|tenant_id|organizationId|orgId|workspaceId)$' }
+    - { kind: property_identifier, regex: '^(tenantId|tenant_id|organizationId|orgId|workspaceId)$' }
+    - { kind: shorthand_property_identifier, regex: '^(tenantId|tenant_id|organizationId|orgId|workspaceId)$' }
+    - { kind: shorthand_property_identifier_pattern, regex: '^(tenantId|tenant_id|organizationId|orgId|workspaceId)$' }

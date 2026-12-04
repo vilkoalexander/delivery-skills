@@ -1,0 +1,13 @@
+id: silent-catch
+language: TypeScript
+severity: info
+rule:
+  kind: catch_clause
+  not:
+    has:
+      stopBy: end
+      any:
+        - kind: throw_statement
+        - { kind: call_expression, has: { field: function, regex: '__LOG_FN__' } }
+        - { kind: call_expression, has: { field: function, regex: '(^|\.)\s*(rethrow|next|reject|captureException)$' } }
+        - { kind: identifier, regex: '^Sentry$' }

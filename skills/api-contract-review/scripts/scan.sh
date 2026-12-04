@@ -3,9 +3,14 @@
 # contract package or a whole package directory. Heuristic — flags, not a
 # verdict. Written for zod; the class-validator notes are in SKILL.md.
 #
+# Schema bodies are parsed with ast-grep and the rules in rules/ when ast-grep
+# is on PATH; otherwise line patterns are used and the second line says so.
+#
 # Usage: scan.sh <file-or-dir>
 # Env:   CLIENT_LIBS  |-separated package dir names that reach a client bundle
 #                     (default: schemas|types|utils)
+#        AST_GREP     ast-grep binary to use
+#        SCAN_TEXT_ONLY=1  use the line patterns even with ast-grep
 set -uo pipefail
 
 target="${1:-}"
@@ -34,6 +39,29 @@ target_dir=$target
 root=$(git -C "$target_dir" rev-parse --show-toplevel 2>/dev/null || pwd)
 client_packages="${CLIENT_LIBS:-schemas|types|utils}"
 found_any=0
+here=$(cd "$(dirname "$0")" && pwd)
+work=$(mktemp -d)
+trap 'rm -rf "$work"' EXIT
+
+# ast_scan reads one file, so each file gets its own run; one fallback makes the whole scan text.
+. "$here/../../delivery-pipeline/scripts/ast-scan.sh"
+: > "$work/hits"
+for i in "${!scanned[@]}"; do
+  mkdir -p "$work/$i"
+  ast_scan "${scanned[$i]}" "$here/sgconfig.yml" "$work/$i"
+  [ "$i" -eq 0 ] && ast_mode_line=$mode_line
+  [ "$mode" = ast ] || break
+  awk -F'\t' -v i="$i" '{ print $1 "\t" i "\t" $2 }' "$work/$i/ast-hits" >> "$work/hits"
+done
+[ "$mode" = ast ] && mode_line=$ast_mode_line
+
+if [ ${#scanned[@]} -eq 1 ]; then
+  echo "scanning: $(basename "${scanned[0]}")"
+else
+  echo "scanning: $target (${#scanned[@]} files)"
+fi
+echo "$mode_line"
+echo
 
 relative_to_root() {
   PREFIX="$root/" awk '
@@ -46,6 +74,26 @@ relative_to_root() {
 flag() {
   printf '## %s\n%s\n\n' "$1" "$2"
   found_any=1
+}
+
+# hits RULE [SEP] — FILE:LINE<SEP>TEXT for each hit of the rule, in file order
+hits() {
+  local i n
+  awk -F'\t' -v rule="$1" '$1 == rule { print $2 "\t" $3 }' "$work/hits" | sort -k1,1n -k2,2n -u \
+    | while IFS=$'\t' read -r i n; do
+        printf '%s:%s%s%s\n' "${scanned[$i]}" "$n" "${2-:}" "$(sed -n "${n}p" "${scanned[$i]}")"
+      done
+}
+
+# check LABEL RULE REGEX — the ast-grep rule, or the line pattern
+check() {
+  local matches
+  if [ "$mode" = ast ]; then
+    matches=$(hits "$2" | relative_to_root)
+    [ -n "$matches" ] && flag "$1" "$matches"
+  else
+    report "$1" "$3"
+  fi
 }
 
 # report LABEL REGEX — flags every line of the files that matches
@@ -125,15 +173,37 @@ strictness_problems() {
     }
   ' "${scanned[@]}"
 }
-strictness=$(strictness_problems)
+# Prints the strictness hits of ast-grep in file order, naming each schema from its declaration line.
+strictness_problems_ast() {
+  local i n rule name
+  awk -F'\t' '$1 == "request-not-strict" || $1 == "response-strict" { print $2 "\t" $3 "\t" $1 }' "$work/hits" \
+    | sort -k1,1n -k2,2n -u | while IFS=$'\t' read -r i n rule; do
+        name=$(sed -n "${n}p" "${scanned[$i]}" \
+          | sed -E 's/^[[:space:]]*(export[[:space:]]+)?((const|let|var)[[:space:]]+)?([A-Za-z0-9_$]+).*/\4/')
+        if [ "$rule" = request-not-strict ]; then
+          printf '%s:%s: request schema %s is not .strict() — an unknown key is silently dropped\n' "${scanned[$i]}" "$n" "$name"
+        else
+          printf '%s:%s: response schema %s is .strict() — serialization already strips unknown keys\n' "${scanned[$i]}" "$n" "$name"
+        fi
+      done
+}
+if [ "$mode" = ast ]; then
+  strictness=$(strictness_problems_ast)
+else
+  strictness=$(strictness_problems)
+fi
 [ -n "$strictness" ] && flag "Request/response schema strictness" "$(relative_to_root <<< "$strictness")"
 
 # --- money & shared primitives ----------------------------------------------
-money_without_int=$(awk '
-  /(amount|price|delta|total|unitPrice|fee|cost)[A-Za-z]*: *z\.number\(\)/ && !/\.int\(\)/ {
-    printf "%s:%d: %s\n", FILENAME, FNR, $0
-  }
-' "${scanned[@]}")
+if [ "$mode" = ast ]; then
+  money_without_int=$(hits money-without-int ': ')
+else
+  money_without_int=$(awk '
+    /(amount|price|delta|total|unitPrice|fee|cost)[A-Za-z]*: *z\.number\(\)/ && !/\.int\(\)/ {
+      printf "%s:%d: %s\n", FILENAME, FNR, $0
+    }
+  ' "${scanned[@]}")
+fi
 [ -n "$money_without_int" ] && flag "Money field without .int() — money is integer minor units" "$(relative_to_root <<< "$money_without_int")"
 
 inline_currency=$(grep -nE '\[A-Z\]\{3\}' "${scanned[@]}" /dev/null | relative_to_root)
@@ -151,13 +221,17 @@ unbounded_request_integers() {
     }
   ' "${scanned[@]}"
 }
-unbounded=$(unbounded_request_integers)
+if [ "$mode" = ast ]; then
+  unbounded=$(hits unbounded-request-int ': ')
+else
+  unbounded=$(unbounded_request_integers)
+fi
 [ -n "$unbounded" ] && flag "Unbounded integer on a request field — bound it to the column ceiling or it overflows as an unmapped 500" "$(relative_to_root <<< "$unbounded")"
 
-report "z.date() in a schema — responses carry ISO strings (z.string().datetime())" \
-  'z\.date\(\)'
-report "limit capped in the schema — if the service clamps instead, an old client gets a page rather than a 400 (check project layer)" \
-  'limit:.*\.max\('
+check "z.date() in a schema — responses carry ISO strings (z.string().datetime())" \
+  zod-date 'z\.date\(\)'
+check "limit capped in the schema — if the service clamps instead, an old client gets a page rather than a 400 (check project layer)" \
+  limit-max 'limit:.*\.max\('
 
 # --- compatibility-sensitive edits -------------------------------------------
 report "Deprecation marker — confirm the field is still sent until the floor build is gone" \

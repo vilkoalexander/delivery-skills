@@ -1,0 +1,28 @@
+id: paged-collection-fetch
+language: Java
+severity: info
+utils:
+  query:
+    kind: annotation
+    has: { field: name, regex: '(^|\.)Query$' }
+  modifying:
+    any: [{ kind: annotation }, { kind: marker_annotation }]
+    has: { field: name, regex: '(^|\.)Modifying$' }
+  pageable:
+    kind: formal_parameters
+    has: { kind: formal_parameter, has: { field: type, regex: '(^|\.)Pageable$' } }
+rule:
+  kind: identifier
+  inside:
+    kind: method_declaration
+    field: name
+    all:
+      - has: { matches: pageable }
+      - has:
+          kind: modifiers
+          has:
+            any:
+              - matches: query
+                has: { stopBy: end, kind: string_literal, regex: '(?i)join\s+fetch\s' }
+              - any: [{ kind: annotation }, { kind: marker_annotation }]
+                has: { field: name, regex: '(^|\.)EntityGraph$' }

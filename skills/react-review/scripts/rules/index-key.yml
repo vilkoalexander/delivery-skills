@@ -1,0 +1,6 @@
+id: index-key
+language: Tsx
+severity: info
+rule:
+  kind: jsx_attribute
+  regex: '^key=\{\s*(i|idx|index)\s*\}$'

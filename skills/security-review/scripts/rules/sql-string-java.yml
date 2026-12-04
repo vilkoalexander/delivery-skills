@@ -1,0 +1,12 @@
+id: sql-string-java
+language: Java
+severity: info
+rule:
+  kind: method_invocation
+  all:
+    - any:
+        - has: { field: name, regex: '^(createNativeQuery|createQuery|prepareStatement|query|update|execute|executeQuery|executeUpdate)$' }
+        - has: { field: object, regex: 'jdbcTemplate$' }
+    - has:
+        field: arguments
+        has: { kind: binary_expression, regex: '\+', has: { kind: string_literal, stopBy: end } }

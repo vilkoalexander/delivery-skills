@@ -1,0 +1,6 @@
+id: console
+language: Tsx
+severity: info
+rule:
+  kind: call_expression
+  has: { field: function, regex: '^console\.(log|warn|debug|info)$' }

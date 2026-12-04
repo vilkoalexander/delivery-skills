@@ -44,27 +44,8 @@ while IFS= read -r style_url; do
   [ -n "$style_url" ] && [ -f "$dir/$style_url" ] && styles+=("$dir/$style_url")
 done <<< "$style_urls"
 
-# --- parse mode ----------------------------------------------------------------
-ast_grep=${AST_GREP:-$(command -v ast-grep 2>/dev/null || true)}
-[ -n "${SCAN_TEXT_ONLY:-}" ] && ast_grep=
-mode=text
-mode_line="mode: text — ast-grep not found; wrapped code and comments can give wrong flags (brew install ast-grep)"
-[ -n "${SCAN_TEXT_ONLY:-}" ] && mode_line="mode: text — SCAN_TEXT_ONLY is set"
-if [ -n "$ast_grep" ]; then
-  if "$ast_grep" scan -c "$here/sgconfig.yml" --report-style short "$file" > "$work/raw" 2> "$work/err"; then
-    mode=ast
-    mode_line="mode: ast ($("$ast_grep" --version 2>/dev/null))"
-    # file:LINE:COL: note[RULE]: → RULE<tab>LINE
-    awk 'match($0, /:[0-9]+:[0-9]+: [a-z]+\[[^]]+\]/) {
-      hit = substr($0, RSTART + 1, RLENGTH - 1)
-      split(hit, part, ":")
-      rule = hit; sub(/.*\[/, "", rule); sub(/\]$/, "", rule)
-      print rule "\t" part[1]
-    }' "$work/raw" | sort -u > "$work/hits"
-  else
-    mode_line="mode: text — ast-grep failed: $(head -1 "$work/err")"
-  fi
-fi
+. "$here/../../delivery-pipeline/scripts/ast-scan.sh"
+ast_scan "$file" "$here/sgconfig.yml" "$work"
 
 # --- template and styles without comments ----------------------------------------
 # Drops <!-- --> and joins each tag onto the line it opens on; the lines it
@@ -160,22 +141,6 @@ report() {
   [ -n "$matches" ] && flag "$label" "$matches"
 }
 
-# rule_lines RULE — line numbers in the class that the ast-grep rule hit
-rule_lines() {
-  awk -F'\t' -v rule="$1" '$1 == rule { print $2 }' "$work/hits" | sort -n -u
-}
-
-# rule_hits RULE [SUFFIX] — NAME:LINE:TEXT for each hit, or LINE: TEXT SUFFIX with a suffix
-rule_hits() {
-  local n
-  rule_lines "$1" | while read -r n; do
-    if [ -n "${2:-}" ]; then
-      printf '%s: %s  %s\n' "$n" "$(sed -n "${n}p" "$file")" "$2"
-    else
-      printf '%s:%s:%s\n' "$name" "$n" "$(sed -n "${n}p" "$file")"
-    fi
-  done
-}
 
 # check LABEL RULE REGEX — one class check: the ast-grep rule, or the line pattern
 check() {
@@ -294,7 +259,7 @@ check "detectChanges()/setTimeout — forcing a render is a symptom of state mut
 
 # --- rxjs --------------------------------------------------------------------
 if [ "$mode" = ast ]; then
-  subscribes=$(rule_lines subscribe | while read -r n; do printf '%s:%s\n' "$n" "$(sed -n "${n}p" "$file")"; done)
+  subscribes=$(rule_text subscribe)
 else
   subscribes=$(grep -nE '\.subscribe\(' "$file" || true)
 fi

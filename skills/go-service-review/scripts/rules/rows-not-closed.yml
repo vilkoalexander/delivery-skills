@@ -1,0 +1,15 @@
+id: rows-not-closed
+language: Go
+severity: info
+rule:
+  any: [{ kind: function_declaration }, { kind: method_declaration }]
+  has:
+    stopBy: end
+    kind: call_expression
+    has: { field: function, regex: '\.Query(Context)?$' }
+    inside: { kind: expression_list, inside: { any: [{ kind: short_var_declaration }, { kind: assignment_statement }] } }
+  not:
+    has:
+      stopBy: end
+      kind: call_expression
+      has: { field: function, regex: '\.Close$|(^|\.)(CollectRows|CollectOneRow|CollectExactlyOneRow|ForEachRow)$' }

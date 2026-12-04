@@ -1,0 +1,19 @@
+id: float-money
+language: TypeScript
+severity: info
+rule:
+  any:
+    - kind: call_expression
+      has: { field: function, regex: '(^|\.)\s*parseFloat$|\.\s*toFixed$' }
+    - kind: call_expression
+      all:
+        - has: { field: function, regex: '^Math\s*\.\s*round$' }
+        - has: { field: arguments, regex: 'Minor|Cents|amount' }
+    - kind: binary_expression
+      all:
+        - has: { field: operator, regex: '^[*/]$' }
+        - has: { field: right, regex: '^100$' }
+    - kind: binary_expression
+      all:
+        - has: { field: operator, regex: '^\*$' }
+        - has: { field: left, regex: '^100$' }

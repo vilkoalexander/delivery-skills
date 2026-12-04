@@ -1,0 +1,33 @@
+id: native-paged-no-count
+language: Java
+severity: info
+utils:
+  query:
+    kind: annotation
+    has: { field: name, regex: '(^|\.)Query$' }
+  modifying:
+    any: [{ kind: annotation }, { kind: marker_annotation }]
+    has: { field: name, regex: '(^|\.)Modifying$' }
+  pageable:
+    kind: formal_parameters
+    has: { kind: formal_parameter, has: { field: type, regex: '(^|\.)Pageable$' } }
+rule:
+  kind: identifier
+  inside:
+    kind: method_declaration
+    field: name
+    all:
+      - has: { matches: pageable }
+      - has:
+          kind: modifiers
+          has:
+            matches: query
+            all:
+              - has:
+                  stopBy: end
+                  kind: element_value_pair
+                  all:
+                    - has: { field: key, regex: '^nativeQuery$' }
+                    - has: { field: value, regex: '^true$' }
+              - not:
+                  has: { stopBy: end, kind: element_value_pair, has: { field: key, regex: '^countQuery$' } }

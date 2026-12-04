@@ -1,0 +1,25 @@
+id: eager-default
+language: Java
+severity: info
+rule:
+  kind: identifier
+  any:
+    - inside:
+        kind: variable_declarator
+        field: name
+        inside: { kind: field_declaration, has: { kind: modifiers, has: { matches: annotation } } }
+    - inside:
+        kind: method_declaration
+        field: name
+        has: { kind: modifiers, has: { matches: annotation } }
+utils:
+  annotation:
+    any: [{ kind: annotation }, { kind: marker_annotation }]
+    has: { field: name, regex: '(^|\.)(ManyToOne|OneToOne)$' }
+    not:
+      has:
+        stopBy: end
+        kind: element_value_pair
+        all:
+          - has: { field: key, regex: '^fetch$' }
+          - has: { field: value, regex: '(^|\.)LAZY$' }

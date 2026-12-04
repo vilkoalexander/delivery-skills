@@ -33,9 +33,10 @@ eq "exits 0" "$?" 0
 flags "Inside a \\\$transaction callback"
 sees  "outer client inside the callback"  '^5: .*<- outer client inside tx$' "$(under 'Inside a')"
 sees  "network call inside the callback"  '^6: .*<- network/queue call inside tx$' "$(under 'Inside a')"
-flags "Prisma call with no tenantId within 15 lines"
+if grep -q '^mode: ast' <<< "$out"; then near="in the call's arguments"; tenant_near=$near; else near="within 15 lines"; tenant_near="within 20 lines before or 15 after"; fi
+flags "Prisma call with no tenantId $tenant_near"
 flags "findUnique with no tenantId"
-flags "findMany with no take within 15 lines"
+flags "findMany with no take $near"
 flags "Prisma call that is neither awaited, returned, nor assigned"
 eq    "the floating call is located" "$(under 'Prisma call that is neither' | cut -d: -f1)" 10
 flags "async onModuleInit / onApplicationBootstrap"
@@ -55,7 +56,7 @@ flags "No spec for this unit"
 unflags "Prisma access in a controller"
 
 echo "# tenant settings"
-has   "another tenant key"       0 '^## Prisma call with no orgId within 15 lines' env TENANT_FIELD=orgId bash "$scan" orders.service.ts
+has   "another tenant key"       0 "^## Prisma call with no orgId $tenant_near" env TENANT_FIELD=orgId bash "$scan" orders.service.ts
 lacks "an empty key skips scoping" '^## (Prisma call with no|findUnique with no)'  env TENANT_FIELD= bash "$scan" orders.service.ts
 lacks "exempt models are skipped"  '^## (Prisma call with no|findUnique with no)'  env EXEMPT_MODELS='order' bash "$scan" orders.service.ts
 
@@ -85,6 +86,45 @@ flags "Prisma access in a controller"
 flags "Route id param without a Parse\*Pipe"
 flags "req.\* read directly"
 unflags "ForbiddenException in a service"
+
+echo "# mode line"
+out=$(SCAN_TEXT_ONLY=1 bash "$scan" orders.controller.ts)
+sees "names the file" '^scanning: orders.controller.ts$' "$out"
+sees "text mode says so" '^mode: text — SCAN_TEXT_ONLY is set$' "$out"
+out=$(env -u SCAN_TEXT_ONLY AST_GREP=/nonexistent/ast-grep bash "$scan" orders.controller.ts)
+sees "a broken ast-grep falls back to text" '^mode: text — ast-grep failed' "$out"
+flags "Prisma access in a controller"
+
+if [ -n "${AST_GREP:-$(command -v ast-grep 2>/dev/null)}" ] && [ -z "${SCAN_TEXT_ONLY:-}" ]; then
+  echo "# ast mode: wrapped code and comments"
+  cat > leak.ts <<'TS'
+export class LeakRepo {
+  async list(status: string) {
+    // tenantId comes from the guard
+    const rows = await this.prisma.order.findMany({
+      where: { status },
+      // take: later
+    });
+    await this.prisma.$transaction(async (tx) => {
+      const close = '}';
+      await fetch('https://pay.example.com');
+    });
+    return this.prisma.order
+      .findMany({ where: { status } });
+  }
+}
+TS
+  out=$(bash "$scan" leak.ts)
+  sees  "names the mode" '^mode: ast \(ast-grep ' "$out"
+  flags "Prisma call with no tenantId"
+  eq    "a comment does not scope it, a chained call is seen" "$(under 'Prisma call with no tenantId' | cut -d: -f1 | tr '\n' ' ')" "4 12 "
+  flags "findMany with no take"
+  eq    "a comment does not bound it" "$(under 'findMany with no take' | cut -d: -f1 | tr '\n' ' ')" "4 12 "
+  flags "Inside a \\\$transaction callback"
+  sees  "a brace in a string does not end the callback" '^10: .*<- network/queue call inside tx$' "$(under 'Inside a')"
+else
+  echo "# skip ast mode: ast-grep not installed"
+fi
 
 echo "# input"
 has "no argument"  1 '^usage: scan.sh <file.ts>$' bash "$scan"

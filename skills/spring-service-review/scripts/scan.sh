@@ -6,11 +6,16 @@
 # javac and most Checkstyle setups see none of this: a proxy that never runs,
 # a handler nobody authorized, a remote call that holds a database connection.
 #
+# The class is parsed with ast-grep and the rules in rules/ when ast-grep is on
+# PATH; otherwise line patterns are used and the second line says so.
+#
 # Usage: scan.sh <path/to/Thing.java>
 # Env:   AUTHZ        ERE for the annotations that authorize a handler
 #                     (default: @PreAuthorize|@PostAuthorize|@Secured|@RolesAllowed|@PermitAll;
 #                     "" = skip the check, for a project that authorizes by URL)
 #        REMOTE_CALL  ERE for calls that leave the process (HTTP, object store, bot, mail)
+#        AST_GREP     ast-grep binary to use
+#        SCAN_TEXT_ONLY=1  use the line patterns even with ast-grep
 set -uo pipefail
 
 file="${1:-}"
@@ -26,6 +31,46 @@ fi
 authz="${AUTHZ-@PreAuthorize|@PostAuthorize|@Secured|@RolesAllowed|@PermitAll}"
 remote_call="${REMOTE_CALL:-[hH]ttpClient|newCall\(|[rR]estTemplate|[rR]estClient|[wW]ebClient|[fF]eignClient|[mM]inioClient|[sS]3Client|\.putObject\(|\.getObject\(|[tT]elegram|[mM]ailSender|\.exchange\(|\.retrieve\(}"
 proxied='@Transactional|@Async|@Cacheable|@CacheEvict|@CachePut|@Retryable|@PreAuthorize|@PostAuthorize'
+here=$(cd "$(dirname "$0")" && pwd)
+work=$(mktemp -d)
+trap 'rm -rf "$work"' EXIT
+
+# AUTHZ comes from the project, so its rule is written for each run.
+yaml_quote() { local q="'"; printf "'%s'" "${1//$q/$q$q}"; }
+mkdir -p "$work/rules"
+printf 'ruleDirs: [%s, rules]\n' "$(yaml_quote "$here/rules")" > "$work/sgconfig.yml"
+if [ -n "$authz" ]; then
+  cat > "$work/rules/handler-without-authz.yml" <<YAML
+id: handler-without-authz
+language: Java
+severity: info
+utils:
+  authz:
+    any: [{ kind: annotation }, { kind: marker_annotation }]
+    regex: $(yaml_quote "$authz")
+rule:
+  kind: identifier
+  inside:
+    kind: method_declaration
+    field: name
+    inside: { kind: class_body }
+    all:
+      - has:
+          kind: modifiers
+          has:
+            any: [{ kind: annotation }, { kind: marker_annotation }]
+            has: { field: name, regex: '(^|\.)(Get|Post|Put|Patch|Delete|Request)Mapping\$' }
+      - not: { has: { kind: modifiers, has: { matches: authz } } }
+      - not:
+          inside:
+            stopBy: end
+            kind: class_declaration
+            has: { kind: modifiers, has: { matches: authz } }
+YAML
+fi
+
+. "$here/../../delivery-pipeline/scripts/ast-scan.sh"
+ast_scan "$file" "$work/sgconfig.yml" "$work"
 
 found_any=0
 
@@ -57,6 +102,19 @@ report_code() {
 
 has() {
   grep -qE -- "$1" "$file"
+}
+
+# code_hits RULE REGEX — "LINE: text" for each hit line whose code, without strings and // comments, matches
+code_hits() {
+  HIT="$(rule_lines "$1")" REGEX=$2 awk '
+    BEGIN { n = split(ENVIRON["HIT"], hit, "\n"); for (i = 1; i <= n; i++) wanted[hit[i]] = 1 }
+    wanted[NR] {
+      code = $0
+      gsub(/"([^"\\]|\\.)*"/, "\"\"", code)
+      sub(/\/\/.*/, "", code)
+      if (code ~ ENVIRON["REGEX"]) printf "%d: %s\n", NR, $0
+    }
+  ' "$file"
 }
 
 # Prints one row per annotated class, field or method:
@@ -143,6 +201,10 @@ has '^@(Service|Component|RestController|Controller|Repository|Configuration)' &
 is_interface=0
 has '^public interface ' && is_interface=1
 
+echo "scanning: $(basename "$file")"
+echo "$mode_line"
+echo
+
 # --- wrong platform ----------------------------------------------------------
 report "javax.* import — Spring Boot 3 is jakarta.*; this class does not load" \
   '^import javax\.(persistence|validation|servlet|transaction|ws|mail)\.|^import javax\.annotation\.(PostConstruct|PreDestroy|Resource|security)'
@@ -152,10 +214,15 @@ report "Removed Spring Security API — use a SecurityFilterChain bean and reque
 if [ "$is_test" = 0 ]; then
   # --- proxies that never run ------------------------------------------------
   if [ "$is_interface" = 0 ]; then
-    non_public=$(rows_where "$proxied" | is_method | grep -vE '^[0-9]+: public ' || true)
+    if [ "$mode" = ast ]; then
+      non_public=$(rule_text proxied-not-public ': ' trim)
+      final_or_static=$(rule_text proxied-static-final ': ' trim)
+    else
+      non_public=$(rows_where "$proxied" | is_method | grep -vE '^[0-9]+: public ' || true)
+      final_or_static=$(rows_where "$proxied" | is_method | grep -E '^[0-9]+: (public )?(static|final) ' || true)
+    fi
     [ -n "$non_public" ] && flag "Proxied annotation on a method that is not public — a private method is never intercepted; a protected or package-private one only by a class-based proxy" "$non_public"
 
-    final_or_static=$(rows_where "$proxied" | is_method | grep -E '^[0-9]+: (public )?(static|final) ' || true)
     [ -n "$final_or_static" ] && flag "Proxied annotation on a static or final method — it cannot be intercepted" "$final_or_static"
   fi
 
@@ -177,36 +244,82 @@ if [ "$is_test" = 0 ]; then
         | sed "s/\$/  <- $name is proxied/"
     done < <(printf '%s\n' "$declarations" | PROXIED=$proxied awk -F'\t' '$2 ~ ENVIRON["PROXIED"] && $3 ~ /\(/ && $3 !~ /(class|interface) /')
   }
-  self_calls=$(self_invocations | sort -t: -k1,1n -u)
+  # The name is the first "name(" on its declaration line that is not an annotation.
+  ast_self_invocations() {
+    local line name
+    for line in $(rule_lines proxied-method); do
+      name=$(sed -n "${line}p" "$file" | awk '{
+        rest = $0
+        gsub(/"([^"\\]|\\.)*"/, "\"\"", rest)
+        while (match(rest, /[@.]?[A-Za-z_][A-Za-z0-9_]*[[:space:]]*\(/)) {
+          token = substr(rest, RSTART, RLENGTH)
+          rest = substr(rest, RSTART + RLENGTH)
+          if (token !~ /^[@.]/) { sub(/[[:space:]]*\($/, "", token); print token; exit }
+        }
+      }')
+      [ -n "$name" ] || continue
+      HIT="$(rule_lines self-call)" DECLARED=$line NAME=$name CALL="(^|[^.A-Za-z0-9_])${name}[[:space:]]*\(|this[[:space:]]*\.[[:space:]]*${name}[[:space:]]*\(" awk '
+        BEGIN { n = split(ENVIRON["HIT"], hit, "\n"); for (i = 1; i <= n; i++) wanted[hit[i]] = 1 }
+        wanted[NR] && NR != ENVIRON["DECLARED"] {
+          code = $0
+          gsub(/"([^"\\]|\\.)*"/, "\"\"", code)
+          sub(/\/\/.*/, "", code)
+          if (code ~ ENVIRON["CALL"]) printf "%d:%s  <- %s is proxied\n", NR, $0, ENVIRON["NAME"]
+        }
+      ' "$file"
+    done
+  }
+  if [ "$mode" = ast ]; then
+    self_calls=$(ast_self_invocations | sort -t: -k1,1n -u)
+  else
+    self_calls=$(self_invocations | sort -t: -k1,1n -u)
+  fi
   [ -n "$self_calls" ] && flag "Self-invocation of a proxied method — the call skips the proxy; verify the caller already carries what the annotation adds" "$self_calls"
 
   # --- transactions ----------------------------------------------------------
-  checked_without_rollback=$(rows_where '@Transactional' 'rollbackFor|readOnly[[:space:]]*=[[:space:]]*true' | grep -E '\) *throws ' || true)
+  if [ "$mode" = ast ]; then
+    checked_without_rollback=$(rule_text tx-checked-no-rollback ': ' trim)
+    remote_in_transaction=$(code_hits tx-body-code "$remote_call")
+    events_in_transaction=$(code_hits tx-body-code 'publishEvent\(')
+  else
+    checked_without_rollback=$(rows_where '@Transactional' 'rollbackFor|readOnly[[:space:]]*=[[:space:]]*true' | grep -E '\) *throws ' || true)
+    remote_in_transaction=$(bodies_of '@Transactional' | grep -E -- "$remote_call" || true)
+    events_in_transaction=$(bodies_of '@Transactional' | grep -E 'publishEvent\(' || true)
+  fi
   [ -n "$checked_without_rollback" ] && flag "@Transactional method throws a checked exception with no rollbackFor — a checked exception commits" "$checked_without_rollback"
 
-  remote_in_transaction=$(bodies_of '@Transactional' | grep -E -- "$remote_call" || true)
   [ -n "$remote_in_transaction" ] && flag "Remote call inside a @Transactional method — the database connection is held for the round trip" "$remote_in_transaction"
 
   report "jakarta/javax @Transactional — use org.springframework.transaction.annotation.Transactional (readOnly, rollbackFor)" \
     '^import (jakarta|javax)\.transaction\.Transactional'
 
-  events_in_transaction=$(bodies_of '@Transactional' | grep -E 'publishEvent\(' || true)
   [ -n "$events_in_transaction" ] && flag "Event published inside a transaction — a plain @EventListener runs before commit; side effects belong in @TransactionalEventListener(AFTER_COMMIT)" "$events_in_transaction"
 
   # --- beans -----------------------------------------------------------------
-  field_injection=$(rows_where '@Autowired|@Inject|@Resource' | grep -vE '\(' || true)
+  if [ "$mode" = ast ]; then
+    field_injection=$(rule_text field-injection ': ' trim)
+  else
+    field_injection=$(rows_where '@Autowired|@Inject|@Resource' | grep -vE '\(' || true)
+  fi
   [ -n "$field_injection" ] && flag "Field injection — use constructor injection (final field, @RequiredArgsConstructor)" "$field_injection"
 
   if [ "$is_bean" = 1 ] && ! has '@ConfigurationProperties'; then
-    mutable=$(grep -nE '^[[:space:]]+(private|protected|public) [^(=]*[a-z][A-Za-z0-9]*( = [^;]*)?;' "$file" \
-      | grep -vE '^[0-9]+:[[:space:]]+(private|protected|public) (static |final )' || true)
+    if [ "$mode" = ast ]; then
+      mutable=$(rule_text mutable-field)
+    else
+      mutable=$(grep -nE '^[[:space:]]+(private|protected|public) [^(=]*[a-z][A-Za-z0-9]*( = [^;]*)?;' "$file" \
+        | grep -vE '^[0-9]+:[[:space:]]+(private|protected|public) (static |final )' || true)
+    fi
     [ -n "$mutable" ] && flag "Mutable field in a singleton bean — shared by every request thread" "$mutable"
   fi
 
   # --- controllers -----------------------------------------------------------
   if [ "$is_controller" = 1 ]; then
     mapping='@(Get|Post|Put|Patch|Delete|Request)Mapping'
-    if [ -n "$authz" ]; then
+    if [ -n "$authz" ] && [ "$mode" = ast ]; then
+      unauthorized=$(rule_text handler-without-authz ': ' trim)
+      [ -n "$unauthorized" ] && flag "Handler with no authorization annotation — confirm the URL rules cover it, or that it is public on purpose" "$unauthorized"
+    elif [ -n "$authz" ]; then
       class_level=$(rows_where "$authz" | grep -E '\bclass ' || true)
       if [ -z "$class_level" ]; then
         unauthorized=$(rows_where "$mapping" "$authz" | is_method || true)
@@ -214,7 +327,12 @@ if [ "$is_test" = 0 ]; then
       fi
     fi
 
-    unvalidated=$(rows_where "$mapping" | tr ',' '\n' | awk '
+    if [ "$mode" = ast ]; then
+      bodies=$(rule_text body-without-valid ': ' trim)
+    else
+      bodies=$(rows_where "$mapping")
+    fi
+    unvalidated=$(printf '%s\n' "$bodies" | tr ',' '\n' | awk '
       /^[0-9]+: / { line = $1; sub(/^[0-9]+: /, "") }
       /@RequestBody/ && !/@Valid/ { print line " " $0 }
     ')
@@ -247,7 +365,10 @@ fi
 # --- exceptions and logging --------------------------------------------------
 report "catch of Exception / Throwable — catch what the call can throw" \
   'catch \((final )?(Exception|Throwable|RuntimeException) '
-swallowed=$(awk '
+if [ "$mode" = ast ]; then
+  swallowed=$(rule_text swallowed-catch ': ')
+else
+  swallowed=$(awk '
   /catch \(/ {
     if (catch_line && !uses) printf "%d: %s\n", catch_line, catch_text
     catch_line = NR; catch_text = $0; uses = 0; next
@@ -255,6 +376,7 @@ swallowed=$(awk '
   catch_line && /^[[:space:]]*\}/ { if (!uses) printf "%d: %s\n", catch_line, catch_text; catch_line = 0; next }
   catch_line && /throw |log\.[a-z]+\(.*, *[a-zA-Z]+\)|return |\.set[A-Z]|fail\(/ { uses = 1 }
 ' "$file")
+fi
 [ -n "$swallowed" ] && flag "catch block that neither rethrows the exception nor passes it to the logger — the cause is lost" "$swallowed"
 report "printStackTrace / System.out — use the logger" \
   'printStackTrace\(|System\.(out|err)\.'
@@ -281,7 +403,10 @@ report "Thread.sleep / new Thread — use the scheduler or an executor bean" \
 
 # --- tests -------------------------------------------------------------------
 if [ "$is_test" = 1 ]; then
-  no_assertion=$(awk '
+  if [ "$mode" = ast ]; then
+    no_assertion=$(rule_text test-without-assertion ': ')
+  else
+    no_assertion=$(awk '
     function braces(text) { return gsub(/\{/, "{", text) - gsub(/\}/, "}", text) }
     in_test {
       depth += braces($0)
@@ -292,6 +417,7 @@ if [ "$is_test" = 1 ]; then
     /^[[:space:]]*@(Test|ParameterizedTest|RepeatedTest)([^A-Za-z]|$)/ { pending = 1; next }
     pending && /^[[:space:]]*[a-z].*\).*\{[[:space:]]*$/ { in_test = 1; depth = braces($0); asserted = 0; test_line = NR; test_text = $0; pending = 0 }
   ' "$file")
+  fi
   [ -n "$no_assertion" ] && flag "Test with no assertion — it passes whatever the code does" "$no_assertion"
   report "@Disabled with no reason" '@Disabled[[:space:]]*$'
   report "@DirtiesContext — rebuilds the Spring context; fix the shared state instead" '@DirtiesContext'

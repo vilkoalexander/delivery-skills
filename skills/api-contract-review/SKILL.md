@@ -36,7 +36,9 @@ this file.
 3. **`scripts/inventory.sh [contract-dir]`** — chain per entity, consumers
    per package, barrel gaps, Prisma ↔ schema enum drift.
 4. **`scripts/scan.sh <file-or-dir>`** — mechanical pre-scan. Flags, not a
-   verdict.
+   verdict. Its second line names the mode: with `mode: text` (no ast-grep),
+   wrapped code and comments can give wrong flags or miss one, so read the
+   schemas yourself.
 5. **Walk CHECKLIST.md** top to bottom.
 6. **Report** in the format below.
 

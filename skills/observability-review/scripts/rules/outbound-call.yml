@@ -1,0 +1,8 @@
+id: outbound-call
+language: TypeScript
+severity: info
+rule:
+  kind: call_expression
+  has:
+    field: function
+    regex: '^(fetch|axios|got)$|(^|\.)\s*(axios|got|httpService)\s*\.\s*(get|post|put|patch|delete|request)$|^this\s*\.\s*http\s*\.\s*(get|post|put|patch|delete|request)$|\.\s*(send|publish|sendMessage)$|[qQ]ueue\s*\.\s*add$'

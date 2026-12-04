@@ -1,0 +1,7 @@
+id: floating-prisma
+language: TypeScript
+severity: info
+rule:
+  kind: call_expression
+  has: { field: function, regex: '^(this\s*\.\s*prisma|tx)\s*\.\s*[a-zA-Z]+\s*\.\s*[a-zA-Z]+$' }
+  inside: { kind: expression_statement }

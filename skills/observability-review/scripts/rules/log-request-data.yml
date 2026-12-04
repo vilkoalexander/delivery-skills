@@ -1,0 +1,14 @@
+id: log-request-data
+language: TypeScript
+severity: info
+rule:
+  kind: call_expression
+  has: { field: function, regex: '__LOG_FN__' }
+  all:
+    - has:
+        field: arguments
+        has:
+          stopBy: end
+          any:
+            - { kind: member_expression, regex: '^(req|request)\s*\.\s*(headers|body)$' }
+            - { kind: subscript_expression, has: { field: object, regex: 'headers$' } }

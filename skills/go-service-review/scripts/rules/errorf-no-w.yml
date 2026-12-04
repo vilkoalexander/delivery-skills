@@ -1,0 +1,14 @@
+id: errorf-no-w
+language: Go
+severity: info
+rule:
+  kind: call_expression
+  has: { field: function, regex: '^fmt\.Errorf$' }
+  all:
+    - has:
+        field: arguments
+        has: { nthChild: { position: 1, reverse: true }, kind: identifier, regex: '^[a-zA-Z]*[eE]rr$' }
+    - not:
+        has:
+          field: arguments
+          has: { nthChild: 1, regex: '%w' }

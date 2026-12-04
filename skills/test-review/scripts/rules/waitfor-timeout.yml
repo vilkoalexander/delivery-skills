@@ -1,0 +1,13 @@
+id: waitfor-timeout
+language: Tsx
+severity: info
+rule:
+  kind: call_expression
+  all:
+    - has: { field: function, regex: '(^|\.)waitFor$' }
+    - has:
+        kind: pair
+        stopBy: end
+        all:
+          - has: { field: key, regex: '^timeout$' }
+          - has: { field: value, regex: '^[0-9]{4,}$' }

@@ -1,0 +1,24 @@
+id: body-without-valid
+language: Java
+severity: info
+rule:
+  kind: formal_parameter
+  has:
+    kind: modifiers
+    all:
+      - has:
+          any: [{ kind: annotation }, { kind: marker_annotation }]
+          has: { field: name, regex: '(^|\.)RequestBody$' }
+      - not:
+          has:
+            any: [{ kind: annotation }, { kind: marker_annotation }]
+            has: { field: name, regex: '(^|\.)(Valid|Validated)$' }
+  inside:
+    kind: formal_parameters
+    inside:
+      kind: method_declaration
+      has:
+        kind: modifiers
+        has:
+          any: [{ kind: annotation }, { kind: marker_annotation }]
+          has: { field: name, regex: '(^|\.)(Get|Post|Put|Patch|Delete|Request)Mapping$' }

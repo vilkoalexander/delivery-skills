@@ -6,7 +6,12 @@
 # react-hooks plugin, no jsx-key, no no-console, no a11y plugin. Check the
 # project's real lint config (SKILL.md, "Tooling coverage") before reporting.
 #
+# The file is parsed with ast-grep and the rules in rules/ when ast-grep is on
+# PATH; otherwise line patterns are used and the second line says so.
+#
 # Usage: scan.sh <path/to/Component.tsx>
+#   AST_GREP=<path>   ast-grep binary to use
+#   SCAN_TEXT_ONLY=1  use the line patterns even with ast-grep
 set -uo pipefail
 
 file="${1:-}"
@@ -18,6 +23,16 @@ if [ ! -f "$file" ]; then
   echo "not found: $file" >&2
   exit 1
 fi
+here=$(cd "$(dirname "$0")" && pwd)
+work=$(mktemp -d)
+trap 'rm -rf "$work"' EXIT
+
+. "$here/../../delivery-pipeline/scripts/ast-scan.sh"
+ast_scan "$file" "$here/sgconfig.yml" "$work"
+
+echo "scanning: $(basename "$file")"
+echo "$mode_line"
+echo
 
 found_any=0
 
@@ -40,47 +55,67 @@ has() {
   grep -qE "$1" "$file"
 }
 
+# check LABEL RULE REGEX — the ast-grep rule's lines as LINE:TEXT, or the line pattern
+check() {
+  local hits
+  if [ "$mode" = ast ]; then
+    hits=$(rule_text "$2")
+    [ -n "$hits" ] && flag "$1" "$hits"
+  else
+    report "$1" "$3"
+  fi
+}
+
+# in_file RULE REGEX — true when the file has a hit
+in_file() {
+  if [ "$mode" = ast ]; then
+    [ -n "$(rule_lines "$1")" ]
+  else
+    has "$2"
+  fi
+}
+
 # --- styling -----------------------------------------------------------------
-report "Raw hex colors — use a token / theme value" \
+check "Raw hex colors — use a token / theme value" hex-color \
   '#[0-9a-fA-F]{3,8}\b'
-report "Arbitrary utility values — use the project's scale" \
+check "Arbitrary utility values — use the project's scale" arbitrary-value \
   'className=.*-\['
-if has 'className=' && has 'style=\{\{|StyleSheet\.create'; then
+if in_file class-name 'className=' && { in_file style-object 'style=\{\{' || in_file stylesheet 'StyleSheet\.create'; }; then
   flag "Mixed styling systems — className and style objects in one file"
 fi
 
 # --- React 19 / hooks ---------------------------------------------------------
-report "forwardRef — obsolete on React 19, take ref as a normal prop (skip on React 18)" \
+check "forwardRef — obsolete on React 19, take ref as a normal prop (skip on React 18)" forward-ref \
   'forwardRef'
-report "Array index as key — breaks on reorder/insert" \
+check "Array index as key — breaks on reorder/insert" index-key \
   'key=\{(i|idx|index)\}'
-report "useEffect — check it against the anti-pattern table in CHECKLIST §2" \
+check "useEffect — check it against the anti-pattern table in CHECKLIST §2" use-effect \
   'useEffect\('
-report "Hook on the line of an if, for or while — verify rules-of-hooks by hand; a hook after an early return is not detected" \
-  '^[[:space:]]*(if|for|while)[[:space:]]*\(.*\buse[A-Z]'
+check "Hook on the line of an if, for or while — verify rules-of-hooks by hand; a hook after an early return is not detected" \
+  conditional-hook '^[[:space:]]*(if|for|while)[[:space:]]*\(.*\buse[A-Z]'
 
 # --- typescript --------------------------------------------------------------
-report "any / as any — type it or use unknown + guard" \
+check "any / as any — type it or use unknown + guard" any-type \
   ':[[:space:]]*any\b|as any\b'
-report "Non-null assertion — handle the null instead" \
+check "Non-null assertion — handle the null instead" non-null \
   '[]A-Za-z0-9_)]!(\.|\[)'
 
 # --- hygiene -----------------------------------------------------------------
-report "console.* left in" \
+check "console.* left in" console \
   'console\.(log|warn|debug|info)'
-report "Deep relative import — use the project's path alias" \
+check "Deep relative import — use the project's path alias" deep-import \
   "from ['\"]\.\./\.\./"
-report "TODO/FIXME — confirm intentional (a project may mandate some TODO shapes)" \
+check "TODO/FIXME — confirm intentional (a project may mandate some TODO shapes)" todo \
   '(TODO|FIXME|XXX)'
 
 # --- cross-cutting heuristics ------------------------------------------------
-if has 'ScrollView' && has '\.map\('; then
+if in_file scroll-view 'ScrollView' && in_file map-call '\.map\('; then
   flag ".map() inside a ScrollView — virtualize if the list is unbounded"
 fi
-if has '<(Pressable|TouchableOpacity|TouchableHighlight)' && ! has 'accessibilityRole'; then
+if in_file pressable '<(Pressable|TouchableOpacity|TouchableHighlight)' && ! in_file a11y-role 'accessibilityRole'; then
   flag "Interactive element with no accessibilityRole anywhere in the file"
 fi
-if has "Platform\.OS *===? *['\"](ios|android)['\"]"; then
+if in_file platform-branch "Platform\.OS *===? *['\"](ios|android)['\"]"; then
   flag "Platform.OS branch — confirm the other platform has a path too"
 fi
 

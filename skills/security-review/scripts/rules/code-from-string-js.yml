@@ -1,0 +1,15 @@
+id: code-from-string-js
+language: Tsx
+severity: info
+rule:
+  any:
+    - kind: call_expression
+      has: { field: function, regex: '^((window|globalThis|global|self)\.)?eval$' }
+    - kind: new_expression
+      has: { field: constructor, regex: '^(Function|vm\.Script)$' }
+    - kind: call_expression
+      has: { field: function, regex: '^vm\.runIn' }
+    - kind: call_expression
+      all:
+        - has: { field: function, regex: '(^|\.)(setTimeout|setInterval)$' }
+        - has: { field: arguments, has: { nthChild: 1, any: [ { kind: string }, { kind: template_string } ] } }

@@ -33,6 +33,8 @@ reaches both through `review-routing` and never loads this file.
 3. **`scripts/inventory.sh [root]`** — settings, base classes, the
    conventions the majority of entities follow, the last migrations.
 4. **`scripts/scan.sh <file>`** — mechanical pre-scan. Flags, not a verdict.
+   Its second line names the mode: with `mode: text` (no ast-grep), wrapped
+   code and comments can give wrong flags or miss one, so read the Java file yourself.
 5. **Walk CHECKLIST.md** — the sections for this kind of file.
 6. **Report** in the format below.
 

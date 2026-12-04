@@ -1,0 +1,6 @@
+id: log-call
+language: TypeScript
+severity: info
+rule:
+  kind: call_expression
+  has: { field: function, regex: '__LOG_FN__' }

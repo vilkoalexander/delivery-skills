@@ -1,0 +1,8 @@
+id: style-object
+language: Tsx
+severity: info
+rule:
+  kind: jsx_attribute
+  all:
+    - has: { kind: property_identifier, regex: '^style$' }
+    - has: { kind: jsx_expression, has: { kind: object } }

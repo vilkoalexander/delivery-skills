@@ -1,0 +1,6 @@
+id: prisma-code-literal
+language: TypeScript
+severity: info
+rule:
+  kind: string
+  regex: '^[''"`]P2[0-9]{3}[''"`]$'

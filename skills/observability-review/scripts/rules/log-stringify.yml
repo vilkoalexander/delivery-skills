@@ -1,0 +1,10 @@
+id: log-stringify
+language: TypeScript
+severity: info
+rule:
+  kind: call_expression
+  has: { field: function, regex: '__LOG_FN__' }
+  all:
+    - has:
+        field: arguments
+        has: { kind: call_expression, stopBy: end, has: { field: function, regex: '^JSON\s*\.\s*stringify$' } }

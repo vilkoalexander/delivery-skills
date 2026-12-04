@@ -1,0 +1,7 @@
+id: forbidden-exception
+language: TypeScript
+severity: info
+rule:
+  kind: new_expression
+  has: { field: constructor, regex: '^ForbiddenException$' }
+  inside: { kind: throw_statement }

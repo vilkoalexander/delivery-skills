@@ -1,0 +1,22 @@
+id: sql-built
+language: Go
+severity: info
+rule:
+  kind: call_expression
+  any:
+    - all:
+        - has: { field: function, regex: '(^|\.)Sprintf$' }
+        - has:
+            field: arguments
+            has:
+              nthChild: 1
+              any: [{ kind: interpreted_string_literal }, { kind: raw_string_literal }]
+              regex: '(SELECT|INSERT|UPDATE|DELETE|WHERE|ORDER BY|select|insert|update|delete|where|order by)\s'
+    - all:
+        - has: { field: function, regex: '(Query|QueryRow|Exec)[A-Za-z]*$' }
+        - has:
+            field: arguments
+            has:
+              kind: binary_expression
+              regex: '["`]\s*\+'
+              stopBy: end

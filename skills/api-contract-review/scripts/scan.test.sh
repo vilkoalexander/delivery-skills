@@ -103,6 +103,44 @@ out=$(cd / && bash "$scan" "$tmp/double quoted/$spaced/order.schema.ts")
 sees "paths are relative to the target's repository" '^packages/my schemas/src/lib/order.schema.ts:6:' "$out"
 cd "$tmp/project" || exit 1
 
+echo "# mode line"
+out=$(SCAN_TEXT_ONLY=1 bash "$scan" "$schemas/id.schema.ts")
+sees "names the file" '^scanning: id.schema.ts$' "$out"
+sees "text mode says so" '^mode: text — SCAN_TEXT_ONLY is set$' "$out"
+out=$(bash "$scan" libs/shared/schemas)
+sees "a directory names its file count" '^scanning: libs/shared/schemas \(2 files\)$' "$out"
+out=$(env -u SCAN_TEXT_ONLY AST_GREP=/nonexistent/ast-grep bash "$scan" "$schemas/user.schema.ts")
+sees "a broken ast-grep falls back to text" '^mode: text — ast-grep failed' "$out"
+flags "Request/response schema strictness"
+
+if [ -n "${AST_GREP:-$(command -v ast-grep 2>/dev/null)}" ] && [ -z "${SCAN_TEXT_ONLY:-}" ]; then
+  echo "# ast mode: wrapped schemas"
+  cat > "$schemas/order.schema.ts" <<'TS'
+import { z } from 'zod';
+export const createOrderSchema = z
+  .object({
+    amountMinor: z
+      .number()
+      .int(),
+  })
+  .strip();
+export const updateOrderSchema = z.object({ note: z.string() });
+export const orderResponseSchema = z
+  .object({ id: z.string() })
+  .strict();
+TS
+  out=$(bash "$scan" "$schemas/order.schema.ts")
+  sees  "names the mode" '^mode: ast \(ast-grep ' "$out"
+  sees  "a prettier-chained request schema"  "order.schema.ts:2: request schema createOrderSchema is not .strict\(\)" "$out"
+  sees  "a one-line request schema"          "order.schema.ts:9: request schema updateOrderSchema is not .strict\(\)" "$out"
+  sees  "a chained strict response schema"   "order.schema.ts:10: response schema orderResponseSchema is .strict\(\)" "$out"
+  flags "Unbounded integer on a request field"
+  sees  "the wrapped integer is located" 'order.schema.ts:4: +amountMinor' "$(under 'Unbounded integer')"
+  rm "$schemas/order.schema.ts"
+else
+  echo "# skip ast mode: ast-grep not installed"
+fi
+
 echo "# input"
 mkdir empty
 has "no argument"     1 '^usage: scan.sh <file-or-dir>$' bash "$scan"

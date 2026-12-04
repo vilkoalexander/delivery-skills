@@ -1,0 +1,20 @@
+id: conditional-assertion
+language: Tsx
+severity: info
+rule:
+  any:
+    - kind: if_statement
+      has: { field: consequence, matches: has-assertion }
+    - { kind: else_clause, matches: has-assertion }
+    - { kind: catch_clause, matches: has-assertion }
+    - kind: property_identifier
+      regex: '^catch$'
+      inside:
+        kind: member_expression
+        inside: { kind: call_expression, has: { field: arguments, matches: has-assertion } }
+utils:
+  has-assertion:
+    has:
+      kind: call_expression
+      has: { field: function, regex: '^(expect|assert)(\.[A-Za-z]+)?$' }
+      stopBy: end

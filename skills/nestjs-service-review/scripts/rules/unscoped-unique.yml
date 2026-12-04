@@ -1,0 +1,14 @@
+id: unscoped-unique
+language: TypeScript
+severity: info
+rule:
+  kind: call_expression
+  has:
+    field: function
+    regex: '^(this\s*\.\s*prisma|prisma|tx)\s*\.\s*[a-zA-Z]+\s*\.\s*findUnique$'
+  not:
+    any:
+      - has: { field: function, regex: '^(this\s*\.\s*prisma|prisma|tx)\s*\.\s*(__EXEMPT__)\s*\.' }
+      - has: { field: arguments, has: { stopBy: end, kind: property_identifier, regex: '^(__TENANT__)$' } }
+      - has: { field: arguments, has: { stopBy: end, kind: shorthand_property_identifier, regex: '^(__TENANT__)$' } }
+      - has: { field: arguments, has: { stopBy: end, kind: identifier, regex: '^(__TENANT__)$' } }

@@ -1,0 +1,29 @@
+id: modifying-stale
+language: Java
+severity: info
+utils:
+  query:
+    kind: annotation
+    has: { field: name, regex: '(^|\.)Query$' }
+  modifying:
+    any: [{ kind: annotation }, { kind: marker_annotation }]
+    has: { field: name, regex: '(^|\.)Modifying$' }
+  pageable:
+    kind: formal_parameters
+    has: { kind: formal_parameter, has: { field: type, regex: '(^|\.)Pageable$' } }
+rule:
+  kind: identifier
+  inside:
+    kind: method_declaration
+    field: name
+    has:
+      kind: modifiers
+      all:
+        - has: { matches: query }
+        - has:
+            matches: modifying
+            not:
+              has:
+                stopBy: end
+                kind: element_value_pair
+                has: { field: key, regex: '^(clear|flush)Automatically$' }

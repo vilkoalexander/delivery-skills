@@ -1,0 +1,8 @@
+id: limit-max
+language: TypeScript
+severity: info
+rule:
+  kind: pair
+  all:
+    - has: { field: key, regex: 'limit$' }
+    - has: { field: value, regex: '\.\s*max\s*\(' }

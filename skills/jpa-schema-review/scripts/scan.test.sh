@@ -240,6 +240,68 @@ has "a repeatable migration"                   0 '^clean' bash "$scan" $migratio
 cp $migrations/add_table.sql $migrations/2024_01_add.sql
 has "MIGRATION_NAME sets the project's pattern" 0 '^clean' env MIGRATION_NAME='^[0-9_]+[a-z]+\.sql$' bash "$scan" $migrations/2024_01_add.sql
 
+echo "# mode line"
+out=$(bash "$scan" $model/OrderEntity.java)
+sees "the file is named first" '^scanning: OrderEntity.java$' "$(head -1 <<< "$out")"
+out=$(SCAN_TEXT_ONLY=1 bash "$scan" $model/OrderEntity.java)
+sees "text mode says so" '^mode: text — SCAN_TEXT_ONLY is set$' "$(sed -n 2p <<< "$out")"
+out=$(env -u SCAN_TEXT_ONLY AST_GREP=/nonexistent/ast-grep bash "$scan" $model/OrderEntity.java)
+sees "a broken ast-grep falls back to text" '^mode: text — ast-grep failed' "$out"
+sees "and still scans" '^clean' "$out"
+out=$(bash "$scan" $migrations/R__views.sql)
+sees "a migration is read as SQL" '^mode: text — a migration is read as SQL statements$' "$(sed -n 2p <<< "$out")"
+
+if [ -n "${AST_GREP:-$(command -v ast-grep 2>/dev/null)}" ] && [ -z "${SCAN_TEXT_ONLY:-}" ]; then
+  echo "# ast mode: comments and strings in annotations"
+  cat > $model/MapEntity.java <<'JAVA'
+package shop;
+
+@Entity
+public class MapEntity {
+    @Id
+    private UUID id;
+
+    @ManyToOne // TODO switch to LAZY
+    private CustomerEntity customer;
+
+    @Enumerated(EnumType.ORDINAL) // not STRING yet
+    private MapKind kind;
+
+    @Column(columnDefinition = "varchar(10) default '(none'")
+    private String label;
+
+    @ManyToOne
+    private OrganizationEntity organization;
+}
+JAVA
+  out=$(SCAN_TEXT_ONLY=1 bash "$scan" $model/MapEntity.java)
+  sees  "text mode: comments and a paren in a string hide all three" '^clean' "$out"
+  out=$(bash "$scan" $model/MapEntity.java)
+  sees  "names the mode" '^mode: ast \(ast-grep ' "$out"
+  eq    "LAZY in a comment is not LAZY, and the string does not swallow the next field" \
+    "$(under '@ManyToOne / @OneToOne without fetch = LAZY')" "$(printf '%s\n' '9: private CustomerEntity customer;' '18: private OrganizationEntity organization;')"
+  eq    "STRING in a comment is not STRING" "$(under '@Enumerated without STRING')" "12: private MapKind kind;"
+
+  cat > $model/MapRepository.java <<'JAVA'
+package shop;
+
+public interface MapRepository extends JpaRepository<MapEntity, UUID> {
+
+    @Query("select m from MapEntity m where m.label = '" +
+            LABEL + "'")
+    Optional<MapEntity> findLabelled();
+
+    List<MapEntity> findAllByKind(MapKind kind,
+                                  Pageable pageable);
+}
+JAVA
+  out=$(bash "$scan" $model/MapRepository.java)
+  flags "String concatenation in a query"
+  unflags "Entity list from a finder with no Pageable"
+else
+  echo "# skip ast mode: ast-grep not installed"
+fi
+
 echo "# usage"
 echo "public class InvoiceService {}" > $model/InvoiceService.java
 has "a class of another kind"                  1 'use spring-service-review' bash "$scan" $model/InvoiceService.java

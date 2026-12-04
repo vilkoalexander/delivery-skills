@@ -1,0 +1,9 @@
+id: self-call
+language: Java
+severity: info
+rule:
+  any:
+    - kind: method_invocation
+      not: { has: { field: object, regex: '.' } }
+    - kind: method_invocation
+      has: { field: object, kind: this }

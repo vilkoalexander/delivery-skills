@@ -1,0 +1,19 @@
+id: swallowed-catch
+language: Java
+severity: info
+rule:
+  kind: catch_clause
+  all:
+    - has: { kind: catch_formal_parameter, has: { field: name, pattern: $E } }
+    - not:
+        has:
+          stopBy: end
+          any:
+            - kind: throw_statement
+            - kind: return_statement
+            - kind: method_invocation
+              has: { field: name, regex: '^(fail|set[A-Z].*)$' }
+            - kind: method_invocation
+              all:
+                - has: { field: object, regex: '^log(ger)?$' }
+                - has: { field: arguments, has: { pattern: $E } }

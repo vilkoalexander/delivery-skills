@@ -1,0 +1,14 @@
+id: proxied-method
+language: Java
+severity: info
+rule:
+  kind: identifier
+  inside:
+    kind: method_declaration
+    field: name
+    inside: { kind: class_body }
+    has:
+      kind: modifiers
+      has:
+        any: [{ kind: annotation }, { kind: marker_annotation }]
+        has: { field: name, regex: '^(Transactional|Async|Cacheable|CacheEvict|CachePut|Retryable|PreAuthorize|PostAuthorize)$' }

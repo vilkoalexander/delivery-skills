@@ -1,0 +1,12 @@
+id: mutable-field
+language: Java
+severity: info
+rule:
+  kind: identifier
+  inside:
+    kind: variable_declarator
+    field: name
+    inside:
+      kind: field_declaration
+      inside: { kind: class_body, inside: { kind: class_declaration } }
+      not: { has: { kind: modifiers, has: { regex: '^(static|final)$' } } }

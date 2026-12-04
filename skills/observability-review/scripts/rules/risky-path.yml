@@ -1,0 +1,10 @@
+id: risky-path
+language: TypeScript
+severity: info
+rule:
+  any:
+    - kind: catch_clause
+    - kind: await_expression
+      has:
+        kind: call_expression
+        has: { field: function, regex: '\.\s*(post|get|put|patch|delete|send|publish|add|emit|request)$' }

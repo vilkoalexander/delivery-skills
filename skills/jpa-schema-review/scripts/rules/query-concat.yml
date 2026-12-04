@@ -1,0 +1,21 @@
+id: query-concat
+language: Java
+severity: info
+rule:
+  any:
+    - kind: binary_expression
+      has: { stopBy: end, kind: string_literal }
+      all:
+        - has: { field: operator, regex: '^\+$' }
+        - has: { any: [{ kind: identifier }, { kind: field_access }, { kind: method_invocation }] }
+      inside:
+        stopBy: end
+        any:
+          - kind: annotation
+            has: { field: name, regex: '(^|\.)Query$' }
+          - kind: method_invocation
+            has: { field: name, regex: '^create(Native)?Query$' }
+    - kind: method_invocation
+      all:
+        - has: { field: object, regex: '(^|\.)JpaSort$' }
+        - has: { field: name, regex: '^unsafe$' }

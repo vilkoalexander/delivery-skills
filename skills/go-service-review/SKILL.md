@@ -38,6 +38,8 @@ reaches both through `review-routing` and never loads this file.
    analyzers, packages, shared primitives, middleware, remote clients, test
    helpers.
 4. **`bash scripts/scan.sh <file>`** — mechanical pre-scan. Flags, not a verdict.
+   Its second line names the mode: with `mode: text` (no ast-grep), wrapped
+   code and comments can give wrong flags or miss one, so read the file yourself.
 5. **Walk CHECKLIST.md** top to bottom.
 6. **Report** in the format below.
 

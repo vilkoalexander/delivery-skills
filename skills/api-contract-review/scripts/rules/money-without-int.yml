@@ -1,0 +1,9 @@
+id: money-without-int
+language: TypeScript
+severity: info
+rule:
+  kind: pair
+  all:
+    - has: { field: key, regex: '(amount|price|delta|total|unitPrice|fee|cost)[A-Za-z]*$' }
+    - has: { field: value, regex: '^z\s*\.\s*number\s*\(\s*\)' }
+    - not: { has: { field: value, regex: '\.\s*int\s*\(' } }

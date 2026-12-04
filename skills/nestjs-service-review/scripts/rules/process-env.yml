@@ -1,0 +1,6 @@
+id: process-env
+language: TypeScript
+severity: info
+rule:
+  kind: member_expression
+  regex: '^process\s*\.\s*env$'

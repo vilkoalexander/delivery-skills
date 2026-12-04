@@ -1,0 +1,7 @@
+id: raw-request
+language: TypeScript
+severity: info
+rule:
+  any:
+    - { kind: decorator, regex: '^@Req\(\s*\)$' }
+    - { kind: member_expression, regex: '^req\s*\.\s*(user|tenant|org)' }

@@ -1,0 +1,15 @@
+id: unbounded-find-many
+language: TypeScript
+severity: info
+rule:
+  kind: call_expression
+  has: { field: function, regex: '^(this\s*\.\s*prisma|prisma|tx)\s*\.\s*[a-zA-Z]+\s*\.\s*findMany$' }
+  not:
+    has:
+      field: arguments
+      has:
+        kind: object
+        has:
+          any:
+            - { kind: pair, has: { field: key, regex: '^take$' } }
+            - { kind: shorthand_property_identifier, regex: '^take$' }

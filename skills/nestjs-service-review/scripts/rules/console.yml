@@ -1,0 +1,6 @@
+id: console
+language: TypeScript
+severity: info
+rule:
+  kind: call_expression
+  has: { field: function, regex: '^console\s*\.\s*(log|warn|debug|info|error)$' }

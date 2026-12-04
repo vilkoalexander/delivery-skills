@@ -1,0 +1,19 @@
+id: enum-ordinal
+language: Java
+severity: info
+rule:
+  kind: identifier
+  any:
+    - inside:
+        kind: variable_declarator
+        field: name
+        inside: { kind: field_declaration, has: { kind: modifiers, has: { matches: annotation } } }
+    - inside:
+        kind: method_declaration
+        field: name
+        has: { kind: modifiers, has: { matches: annotation } }
+utils:
+  annotation:
+    any: [{ kind: annotation }, { kind: marker_annotation }]
+    has: { field: name, regex: '(^|\.)Enumerated$' }
+    not: { has: { stopBy: end, kind: identifier, regex: '^STRING$' } }

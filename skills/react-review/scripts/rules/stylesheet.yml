@@ -1,0 +1,6 @@
+id: stylesheet
+language: Tsx
+severity: info
+rule:
+  kind: call_expression
+  has: { field: function, regex: '^StyleSheet\.create$' }

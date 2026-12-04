@@ -1,0 +1,12 @@
+id: error-string-only
+language: TypeScript
+severity: info
+rule:
+  kind: call_expression
+  has: { field: function, regex: '^(this\s*\.\s*)?(logger|log)\s*\.\s*error$' }
+  all:
+    - has:
+        field: arguments
+        all:
+          - has: { nthChild: 1, any: [ { kind: string }, { kind: template_string } ] }
+          - not: { has: { nthChild: 2 } }

@@ -1,0 +1,6 @@
+id: logger-without-context
+language: TypeScript
+severity: info
+rule:
+  kind: new_expression
+  regex: '^new\s+Logger\s*\(\s*\)$'

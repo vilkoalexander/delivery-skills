@@ -34,7 +34,9 @@ observability rubrics; this one does not repeat them.
    baseline.
 3. **`scripts/inventory.sh [root]`** — what security plumbing exists.
 4. **`scripts/scan.sh <file>`** — mechanical pre-scan. Flags, not a verdict:
-   a flag is a finding only when outside input reaches the line.
+   a flag is a finding only when outside input reaches the line. Its second
+   line names the mode: with `mode: text` (no ast-grep), wrapped code and
+   comments can give wrong flags or miss one, so read the file yourself.
 5. **Walk CHECKLIST.md** top to bottom, the trust-boundary questions first.
 6. **Report** in the format below.
 

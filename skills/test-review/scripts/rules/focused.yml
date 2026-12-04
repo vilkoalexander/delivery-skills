@@ -1,0 +1,6 @@
+id: focused
+language: Tsx
+severity: info
+rule:
+  kind: call_expression
+  has: { field: function, regex: '^(it|test|describe)\.(only|skip)\b|^[xf](it|test|describe)$' }

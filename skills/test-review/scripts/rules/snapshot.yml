@@ -1,0 +1,6 @@
+id: snapshot
+language: Tsx
+severity: info
+rule:
+  kind: call_expression
+  has: { field: function, regex: '\.toMatch(Inline)?Snapshot$' }

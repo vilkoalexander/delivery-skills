@@ -1,0 +1,6 @@
+id: prisma-access
+language: TypeScript
+severity: info
+rule:
+  kind: member_expression
+  has: { field: object, regex: '^(this\s*\.\s*)?prisma$' }

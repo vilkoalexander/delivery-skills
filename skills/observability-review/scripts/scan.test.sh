@@ -100,6 +100,49 @@ has "a default scan sees nothing"       0 '^clean — no mechanical smells$' bas
 has "LOG_CALL names the log function"   0 '^## Log calls present'          env LOG_CALL='audit\.write\(' bash "$scan" audit.ts
 has "SECRETS adds field names"          0 '^## Possible secret in a log call' env LOG_CALL='audit\.write\(' SECRETS=pin bash "$scan" audit.ts
 
+echo "# mode line"
+out=$(SCAN_TEXT_ONLY=1 bash "$scan" quiet.ts)
+sees "names the file" '^scanning: quiet.ts$' "$out"
+sees "text mode says so" '^mode: text — SCAN_TEXT_ONLY is set$' "$out"
+out=$(env -u SCAN_TEXT_ONLY AST_GREP=/nonexistent/ast-grep bash "$scan" refunds.service.ts)
+sees "a broken ast-grep falls back to text" '^mode: text — ast-grep failed' "$out"
+flags "console.\* — bypasses level"
+
+if [ -n "${AST_GREP:-$(command -v ast-grep 2>/dev/null)}" ] && [ -z "${SCAN_TEXT_ONLY:-}" ]; then
+  echo "# ast mode: wrapped code and comments"
+  cat > auth.service.ts <<'TS'
+export class AuthService {
+  // tenantId is not logged on purpose
+  async login(dto, id) {
+    this.logger.info({
+      password: dto.password,
+      requestId: dto.requestId,
+    });
+    this.logger.error(
+      `login failed for ${id}`,
+    );
+    for (const user of dto.users) {
+      check(user);
+      this.logger
+        .info('checked');
+    }
+  }
+}
+TS
+  out=$(bash "$scan" auth.service.ts)
+  sees  "names the mode" '^mode: ast \(ast-grep ' "$out"
+  flags "Possible secret in a log call"
+  eq    "the wrapped secret is located" "$(under 'Possible secret' | cut -d: -f1)" 4
+  flags "String interpolation in a log call"
+  eq    "the wrapped interpolation is located" "$(under 'String interpolation' | cut -d: -f1)" 8
+  flags "logger.error with a string only"
+  unflags "Tenant-scoped file"
+  flags "Per-item info log in a loop"
+  sees  "the chained log and its loop are located" '^13: info-level log inside a loop \(opened line 11\)$' "$(under 'Per-item info log')"
+else
+  echo "# skip ast mode: ast-grep not installed"
+fi
+
 echo "# input"
 has "no argument"  1 '^usage: scan.sh <backend file>$' bash "$scan"
 has "missing file" 1 '^not found: nope.ts$'            bash "$scan" nope.ts

@@ -1,0 +1,14 @@
+id: unbounded-finder
+language: Java
+severity: info
+rule:
+  kind: identifier
+  regex: '^find'
+  inside:
+    kind: method_declaration
+    field: name
+    has: { field: type, regex: '^(List|Collection|Set|Stream)<.*Entity>$' }
+    not:
+      has:
+        kind: formal_parameters
+        has: { kind: formal_parameter, has: { field: type, regex: '(^|\.)(Pageable|Limit)$' } }

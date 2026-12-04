@@ -1,0 +1,6 @@
+id: id-param-without-pipe
+language: TypeScript
+severity: info
+rule:
+  kind: decorator
+  regex: '^@Param\(\s*[''"][a-zA-Z]*[iI]d[''"]\s*\)$'

@@ -176,6 +176,67 @@ sees   "an error object sent"                '^3:' "$detail"
 misses "a response object is not an error"   '^1:' "$detail"
 misses "a word that ends in e"               '^2:' "$detail"
 
+echo "# mode line"
+out=$(SCAN_TEXT_ONLY=1 bash "$scan" reply.ts)
+sees "names the file"     '^scanning: reply.ts$' "$out"
+sees "text mode says so"  '^mode: text — SCAN_TEXT_ONLY is set$' "$out"
+eq   "mode is line 2"     "$(sed -n 2p <<< "$out" | cut -c1-5)" "mode:"
+out=$(env -u SCAN_TEXT_ONLY AST_GREP=/nonexistent/ast-grep bash "$scan" orders.controller.ts)
+sees "a broken ast-grep falls back to text" '^mode: text — ast-grep failed' "$out"
+sees "and still scans" '^clean — no mechanical smells$' "$out"
+
+cat > audit.controller.ts <<'TS'
+// TODO: add @UseGuards(JwtAuthGuard) once auth lands
+@Controller('audit')
+export class AuditController {
+  @Get(':name')
+  read(@Param() params) {
+    const hint = 'never call eval( on input';
+    const m = /x/.exec(params.name);
+    return this.db.query(
+      `select * from audit where n = '${params.name}'`,
+    );
+  }
+  @UseGuards(AdminGuard)
+  @Post()
+  write() {}
+}
+TS
+cat > AuditRepo.java <<'JAVA'
+class AuditRepo {
+    List<Row> find(String name) throws Exception {
+        Runtime.getRuntime()
+            .exec(name);
+        return jdbc.query("select * from audit where n = '"
+            + name + "'", mapper);
+    }
+}
+JAVA
+
+if [ -n "${AST_GREP:-$(command -v ast-grep 2>/dev/null)}" ] && [ -z "${SCAN_TEXT_ONLY:-}" ]; then
+  echo "# ast mode: wrapped code, comments and strings"
+  out=$(bash "$scan" audit.controller.ts)
+  sees    "names the mode" '^mode: ast \(ast-grep ' "$out"
+  flags   "SQL built from a string"
+  eq      "the wrapped query is located" "$(under 'SQL built from a string' | cut -d: -f1)" 8
+  unflags "Code run from a string"
+  unflags "Shell command"
+  flags   "Handlers and no guard or public marker in the file"
+  eq      "only the unguarded handler, despite the comment" "$(under 'Handlers and no guard')" "5:  read(@Param() params) {"
+  out=$(GUARD='@UseGuards' bash "$scan" audit.controller.ts)
+  unflags "Handlers and no guard"
+  out=$(bash "$scan" AuditRepo.java)
+  eq      "the wrapped Java query is located" "$(under 'SQL built from a string' | cut -d: -f1)" 5
+  eq      "the wrapped exec is located" "$(under 'Shell command' | cut -d: -f1)" 3
+  echo 'fun run() = Runtime.getRuntime().exec("ls")' > Run.kt
+  has     "a language with no rules is text" 0 '^mode: text — no ast-grep rules for \.kt$' bash "$scan" Run.kt
+  printf '%s\n' 'const id = <string>req.query.id;' 'db.query(`SELECT * FROM t WHERE id = ${req.params.id}`);' > cast.ts
+  out=$(bash "$scan" cast.ts)
+  eq      "an angle-bracket cast does not hide the next line" "$(under 'SQL built from a string' | cut -d: -f1)" 2
+else
+  echo "# skip ast mode: ast-grep not installed"
+fi
+
 echo "# input"
 has "no argument"  1 '^usage: scan.sh <source file>$' bash "$scan"
 has "missing file" 1 '^not found: nope.ts$'           bash "$scan" nope.ts

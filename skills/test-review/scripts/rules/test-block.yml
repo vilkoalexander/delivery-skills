@@ -1,0 +1,9 @@
+id: test-block
+language: Tsx
+severity: info
+rule:
+  kind: call_expression
+  has:
+    field: function
+    regex: '^(it|test)(\.[A-Za-z]+)*$'
+    not: { regex: '^(it|test)\.(skip|todo)\b' }

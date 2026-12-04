@@ -1,0 +1,15 @@
+id: tenant-log
+language: TypeScript
+severity: info
+rule:
+  kind: call_expression
+  has: { field: function, regex: '__LOG_FN__' }
+  all:
+    - has:
+        field: arguments
+        has:
+          stopBy: end
+          any:
+            - { kind: identifier, regex: '^(tenantId|tenant_id|organizationId|orgId|workspaceId)$' }
+            - { kind: property_identifier, regex: '^(tenantId|tenant_id|organizationId|orgId|workspaceId)$' }
+            - { kind: shorthand_property_identifier, regex: '^(tenantId|tenant_id|organizationId|orgId|workspaceId)$' }

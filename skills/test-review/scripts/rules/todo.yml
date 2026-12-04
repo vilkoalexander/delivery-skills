@@ -1,0 +1,6 @@
+id: todo
+language: Tsx
+severity: info
+rule:
+  kind: comment
+  regex: '(TODO|FIXME|XXX)'

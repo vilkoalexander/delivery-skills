@@ -1,0 +1,5 @@
+id: tautology
+language: Tsx
+severity: info
+rule:
+  pattern: expect($A).toBe($A)

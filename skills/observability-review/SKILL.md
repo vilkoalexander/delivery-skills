@@ -29,6 +29,8 @@ does one log line say what failed, for whom, and with which request?**
    sibling file in the same directory as the consistency baseline.
 3. **`scripts/inventory.sh [root]`** — what observability plumbing exists.
 4. **`scripts/scan.sh <file>`** — mechanical pre-scan. Flags, not a verdict.
+   Its second line names the mode: with `mode: text` (no ast-grep), wrapped
+   code and comments can give wrong flags or miss one, so read the file yourself.
 5. **Walk CHECKLIST.md** top to bottom.
 6. **Report** in the format below.
 

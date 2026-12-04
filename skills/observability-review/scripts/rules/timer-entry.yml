@@ -1,0 +1,6 @@
+id: timer-entry
+language: TypeScript
+severity: info
+rule:
+  kind: decorator
+  regex: '^@(Cron|Interval|Process|Processor|OnQueueActive|EventPattern|MessagePattern)\b'

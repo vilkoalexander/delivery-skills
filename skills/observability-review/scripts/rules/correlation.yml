@@ -1,0 +1,11 @@
+id: correlation
+language: TypeScript
+severity: info
+rule:
+  any:
+    - { kind: identifier, regex: '^(reqId|requestId|correlationId|traceId|trace_id|request_id|ClsService|AsyncLocalStorage)$' }
+    - { kind: property_identifier, regex: '^(reqId|requestId|correlationId|traceId|trace_id|request_id)$' }
+    - { kind: shorthand_property_identifier, regex: '^(reqId|requestId|correlationId|traceId|trace_id|request_id)$' }
+    - { kind: shorthand_property_identifier_pattern, regex: '^(reqId|requestId|correlationId|traceId|trace_id|request_id)$' }
+    - { kind: type_identifier, regex: '^(ClsService|AsyncLocalStorage)$' }
+    - { kind: member_expression, regex: '(^|\.)\s*cls\s*\.\s*get$' }
