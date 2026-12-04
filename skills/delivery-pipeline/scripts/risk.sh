@@ -14,14 +14,14 @@
 #   RISK_MEDIUM  extra ERE for paths that are always medium
 #                (default for both: risk.high and risk.medium in docs/review/delivery.json)
 #
-# With TYPESAFE_API_KEY set, the path class becomes a floor and risk-content.sh
+# With TYPESAFE_API_KEY set and RISK_CONTENT=on, the path class becomes a floor and risk-content.sh
 # reads the hunks for the escalators (signature changed, caller sees a change,
 # production data path, deletes data, auth or money). The last line then says
 # who owns the escalators: `escalators: jev` when the content pass ran,
 # `escalators: controller` when it did not and the controller must apply the
 # escalator bullets from SKILL.md itself.
 #
-#   RISK_CONTENT=off    skip the content pass even with a key
+#   RISK_CONTENT=on     send hunks to TypeSafe; off by default, code leaves the machine
 #   RISK_DIFF_RANGE     base..head for the content pass (default: working tree)
 #   RISK_DIFF_FILE      read the diff from this file instead of git
 set -uo pipefail
@@ -170,7 +170,7 @@ if [ "$dependency_paths" -gt 0 ] && [ "$dependency_paths" -lt "$file_count" ]; t
 fi
 
 # ---------------------------------------------------------------- router
-if [ -z "${TYPESAFE_API_KEY:-}" ] || [ "${RISK_CONTENT:-on}" = "off" ]; then
+if [ -z "${TYPESAFE_API_KEY:-}" ] || [ "${RISK_CONTENT:-off}" != "on" ]; then
   echo "class: $class$note"
   echo "escalators: controller"
   exit 0

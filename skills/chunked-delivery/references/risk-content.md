@@ -5,7 +5,8 @@ Read when `risk.sh` ends with `escalators: jev`, or to change its settings.
 ## When it runs
 
 `risk.sh` sends the hunks through `delivery-pipeline/scripts/risk-content.sh`
-when `TYPESAFE_API_KEY` is set. That script asks the Jev model of TypeSafe the
+when `TYPESAFE_API_KEY` is set and `RISK_CONTENT=on`. The hunks leave the
+machine, so it is off by default. That script asks the Jev model of TypeSafe the
 escalators as yes or no questions, for each changed file:
 
 - Did a signature change?
@@ -34,7 +35,7 @@ human decides it. Apart from these lines, the class is final.
 ## When it does not run
 
 The last line is `escalators: controller` when there is no key, when
-`RISK_CONTENT=off`, or when the content pass failed. Then examine the escalators
+`RISK_CONTENT` is not `on`, or when the content pass failed. Then examine the escalators
 in `references/plan.md` yourself.
 
 ## Settings

@@ -181,8 +181,11 @@ assert_contains "no key: path class still printed" "$out" "class: medium"
 out=$(TYPESAFE_API_KEY=x RISK_CONTENT=off bash "$here/risk.sh" src/users/users.service.ts 2>&1)
 assert_contains "RISK_CONTENT=off: controller" "$out" "escalators: controller"
 
+out=$(TYPESAFE_API_KEY=x bash "$here/risk.sh" src/users/users.service.ts 2>&1)
+assert_contains "key without RISK_CONTENT=on: nothing sent, controller" "$out" "escalators: controller"
+
 set_answers '{}'
-out=$(TYPESAFE_API_KEY=x RISK_DIFF_FILE="$diff_two_files" bash "$here/risk.sh" src/features/profile/Avatar.tsx src/users/users.service.ts 2>&1)
+out=$(TYPESAFE_API_KEY=x RISK_CONTENT=on RISK_DIFF_FILE="$diff_two_files" bash "$here/risk.sh" src/features/profile/Avatar.tsx src/users/users.service.ts 2>&1)
 assert_contains "router: content pass starts from each file's path class (low)" "$out" "low     src/features/profile/Avatar.tsx  (no escalator)"
 assert_contains "router: content pass starts from each file's path class (medium)" "$out" "medium  src/users/users.service.ts  (no escalator)"
 
@@ -197,7 +200,7 @@ repo="$tmp/repo"; mkdir -p "$repo/src" && (
   git mv src/old.ts src/renamed.ts; echo 'export const brandNew = 1' > src/new.ts
 ) >/dev/null 2>&1
 set_answers '{}'
-out=$(cd "$repo" && TYPESAFE_API_KEY=x bash "$here/risk.sh" src/a.ts src/renamed.ts src/new.ts 2>&1)
+out=$(cd "$repo" && TYPESAFE_API_KEY=x RISK_CONTENT=on bash "$here/risk.sh" src/a.ts src/renamed.ts src/new.ts 2>&1)
 content=$(printf '%s' "$out" | sed -n '/--- content/,$p')
 n_a=$(printf '%s\n' "$content" | grep -cE '^(low|medium|high) +src/a.ts ')
 n_new=$(printf '%s\n' "$content" | grep -cE '^(low|medium|high) +src/new.ts ')
@@ -208,7 +211,7 @@ assert_not_contains "real repo: no broken pipe noise" "$out" "Broken pipe"
 assert_contains "real repo: files count is three" "$content" "files: 3"
 
 set_answers '{"src/features/profile/Avatar.tsx":{"auth_or_money":0.92}}'
-out=$(TYPESAFE_API_KEY=x RISK_DIFF_FILE="$diff_two_files" bash "$here/risk.sh" src/features/profile/Avatar.tsx 2>&1)
+out=$(TYPESAFE_API_KEY=x RISK_CONTENT=on RISK_DIFF_FILE="$diff_two_files" bash "$here/risk.sh" src/features/profile/Avatar.tsx 2>&1)
 assert_contains "with key: escalators jev" "$out" "escalators: jev"
 assert_contains "with key: path floor line kept" "$out" "low     src/features/profile/Avatar.tsx  (feature-local UI)"
 assert_contains "with key: content raised the set" "$out" "class: high"

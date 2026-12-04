@@ -180,8 +180,9 @@ has no skill of its own.
 - `bash scripts/token-budget.sh` shows what each dispatch loads.
 - Set `CLAUDE_CODE_ENABLE_TODO_TOOLS=1` to see the chunks of a run in the
   task list of Claude Code. Without it the run works the same.
-- Set `TYPESAFE_API_KEY` and `risk.sh` classifies from the diff content, not
-  only from paths. Classes are only ever raised.
+- Set `TYPESAFE_API_KEY` and `RISK_CONTENT=on` and `risk.sh` classifies from the
+  diff content, not only from paths. This sends diff hunks to TypeSafe, so it is
+  off by default. Classes are only ever raised.
 
 ## License
 

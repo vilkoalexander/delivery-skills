@@ -2,3 +2,6 @@
 reports/
 research_notes/
 .idea/
+.claude/
+.gstack/
+docs/
