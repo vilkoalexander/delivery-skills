@@ -29,9 +29,49 @@ ledger_tables="${LEDGER_TABLES:-__none__}"
 
 found_any=0
 
-# flag LABEL LINES — prints a finding with the lines that caused it
+source_file=$file
+kind=sql
+[[ $file == *.prisma ]] && kind=prisma
+file=$(mktemp)
+trap 'rm -f "$file"' EXIT
+
+# Blanks // and /// comments in a schema, -- and /* */ in SQL, outside quotes; keeps the line count.
+awk -v kind="$kind" '
+  {
+    out = ""; n = length($0)
+    for (i = 1; i <= n; i++) {
+      c = substr($0, i, 1)
+      if (in_block) {
+        if (substr($0, i, 2) == "*/") { in_block = 0; i++ }
+        continue
+      }
+      if (quote != "") { out = out c; if (c == quote) quote = ""; continue }
+      if (c == "\"" || (kind == "sql" && c == "\047")) { quote = c; out = out c; continue }
+      if (kind == "prisma" && substr($0, i, 2) == "//") break
+      if (kind == "sql" && substr($0, i, 2) == "--") break
+      if (kind == "sql" && substr($0, i, 2) == "/*") { in_block = 1; i++; continue }
+      out = out c
+    }
+    if (kind == "prisma") quote = ""
+    print out
+  }
+' "$source_file" > "$file"
+
+# flag LABEL LINES — prints a finding with the lines that caused it; a "N:" or "N: " line shows line N as written
 flag() {
-  printf '## %s\n%s\n\n' "$1" "$2"
+  local lines
+  lines=$(printf '%s\n' "$2" | awk '
+    FILENAME == ARGV[1] { written[FNR] = $0; next }
+    FILENAME == ARGV[2] { clean[FNR] = $0; next }
+    match($0, /^[0-9]+:/) {
+      n = substr($0, 1, RLENGTH); rest = substr($0, RLENGTH + 1); at = n + 0
+      if (rest ~ /^ / && substr(rest, 1, length(clean[at])) != clean[at]) { n = n " "; rest = substr(rest, 2) }
+      if (substr(rest, 1, length(clean[at])) == clean[at]) rest = written[at] substr(rest, length(clean[at]) + 1)
+      $0 = n rest
+    }
+    { print }
+  ' "$source_file" "$file" -)
+  printf '## %s\n%s\n\n' "$1" "$lines"
   found_any=1
 }
 
@@ -67,7 +107,7 @@ tenant_scoping_gaps() {
     }
     model != "" {
       if ($1 == tenant) scoped = 1
-      if ($0 ~ /@@(index|unique)\(\[/) {
+      if ($0 ~ /@@(index|unique)\((fields:[[:space:]]*)?\[/) {
         columns = $0
         sub(/.*(@@index|@@unique)/, "", columns)
         sub(/\).*/, ")", columns)
@@ -227,7 +267,7 @@ scan_migration() {
   fi
 }
 
-if [[ $file == *.prisma ]]; then
+if [ "$kind" = prisma ]; then
   scan_schema
 else
   scan_migration

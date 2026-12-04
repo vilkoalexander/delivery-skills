@@ -128,6 +128,41 @@ misses "a NOT NULL with a DEFAULT"             '^9:' "$not_null"
 misses "a nullable column"                     '^11:' "$not_null"
 misses "a column of a new table"               '^[23]:' "$not_null"
 
+echo "# comments are not schema"
+cat > commented.prisma <<'PRISMA'
+/// Prices were Float once; now Int minor units.
+model Product {
+  id         String @id @default(cuid())
+  tenantId   String
+  // price Float
+  priceMinor Int    // was Decimal
+  url        String @default("https://example.com//x")
+  @@index(fields: [customerId])
+  @@index(fields: [tenantId, sku])
+}
+PRISMA
+out=$(bash "$scan" commented.prisma)
+unflags "Float/Decimal in the schema"
+unflags "A money-ish field without a minor-unit suffix"
+sees   "the named fields: form is checked"     '^  model Product: index \(fields: \[customerId\]\) does not lead with tenantId$' "$out"
+misses "a fields: index that leads with it"    'index \(fields: \[tenantId' "$out"
+printf '%s\n' 'model Rate {' '  id String @id' '  tenantId String' '  rate Float // fx' '}' > kept.prisma
+out=$(bash "$scan" kept.prisma)
+eq     "a flagged line is shown as written"    "$(under 'Float/Decimal in the schema')" '4:  rate Float // fx'
+
+cat > commented.sql <<'SQL'
+-- was DOUBLE PRECISION, see the old DROP COLUMN
+/* ALTER TABLE "orders" DROP COLUMN "legacy";
+CREATE INDEX CONCURRENTLY "x" ON "orders"("status"); */
+ALTER TABLE "orders" ADD COLUMN "note" TEXT DEFAULT '-- not a comment';
+ALTER TABLE "orders" ADD COLUMN "rate" NUMERIC; -- money
+ALTER TABLE "orders" DROP COLUMN "old"; -- gone
+SQL
+out=$(bash "$scan" commented.sql)
+eq     "only the live destructive statement"   "$(under 'Destructive statement')" '6: ALTER TABLE "orders" DROP COLUMN "old"; -- gone'
+unflags "CONCURRENTLY"
+eq     "only the live numeric column"          "$(under 'Float/numeric column')" '5:ALTER TABLE "orders" ADD COLUMN "rate" NUMERIC; -- money'
+
 echo "# input"
 has "no argument"  1 '^usage: scan.sh <file.prisma\|migration.sql>$' bash "$scan"
 has "missing file" 1 '^not found: nope.prisma$'                     bash "$scan" nope.prisma

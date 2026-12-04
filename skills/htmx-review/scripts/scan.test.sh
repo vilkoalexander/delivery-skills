@@ -134,6 +134,34 @@ sees  "nothing to flag"                        '^clean — no mechanical smells$
 echo '{"dependencies":{"htmx.org":"^4.0.2"}}' > package.json
 has "the version from package.json"            0 '^htmx: 4 \(from package.json\)' bash "$scan" web/templates/row.gohtml
 
+echo "# comments are not markup"
+cat > web/templates/notes.gohtml <<'HTML'
+<!-- <div hx-on="click: go()"></div> -->
+<!--
+<a href="/x" hx-post="/cart/clear">Clear</a>
+-->
+{{/* <div hx-get="/cart/items">Show</div> */}}
+{{- /* <span hx-get="/s" hx-trigger="every 2s"></span>
+<p>{{ .Note | safeHTML }}</p> */ -}}
+{# <div hx-optimistic="true"></div> #}
+<button hx-get="/more">More</button> <!-- hx-on="x" -->
+<div hx-get="/after"><!-- a <b>note</b> --></div>
+HTML
+out=$(HTMX_VERSION=2 bash "$scan" web/templates/notes.gohtml)
+unflags "hx-on=\"…\""
+unflags "hx-optimistic"
+unflags "Escaping bypass in a template"
+unflags "Link that sends a write"
+unflags "Polling"
+flags "Request on an element that is not interactive"
+passive=$(under 'Request on an element that is not interactive')
+eq    "only the live div"                      "$passive" '10:<div hx-get="/after">'
+rm web/templates/notes.gohtml
+printf '%s\n' '<div hx-on="click: go()"></div> <!-- old -->' > web/templates/kept.gohtml
+out=$(HTMX_VERSION=2 bash "$scan" web/templates/kept.gohtml)
+eq    "a flagged line is shown as written"     "$(under 'hx-on="…"')" '1:<div hx-on="click: go()"></div> <!-- old -->'
+rm web/templates/kept.gohtml
+
 echo "# usage"
 has "no argument"                              1 'usage: scan.sh' bash "$scan"
 has "a missing file"                           1 'not found: nope.html' bash "$scan" nope.html

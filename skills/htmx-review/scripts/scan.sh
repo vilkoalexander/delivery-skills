@@ -59,16 +59,45 @@ echo
 
 found_any=0
 
+clean=$(mktemp)
+trap 'rm -f "$clean"' EXIT
+
+# Blanks <!-- -->, {{/* */}} and {# #} comments, keeping the line count.
+awk '
+  {
+    line = $0; out = ""
+    while (line != "") {
+      if (closer != "") {
+        end = index(line, closer)
+        if (end == 0) { line = ""; break }
+        line = substr(line, end + length(closer)); closer = ""
+        if (go) { sub(/^ ?-?}}/, "", line); go = 0 }
+        continue
+      }
+      html = index(line, "<!--"); jinja = index(line, "{#"); gotpl = 0
+      if (match(line, /\{\{(- )?\/\*/)) gotpl = RSTART
+      start = 0
+      if (html && (!start || html < start)) { start = html; skip = 4; next_closer = "-->" }
+      if (jinja && (!start || jinja < start)) { start = jinja; skip = 2; next_closer = "#}" }
+      if (gotpl && (!start || gotpl < start)) { start = gotpl; skip = RLENGTH; next_closer = "*/" }
+      if (!start) { out = out line; break }
+      out = out substr(line, 1, start - 1)
+      line = substr(line, start + skip); closer = next_closer; go = (next_closer == "*/")
+    }
+    print out
+  }
+' "$file" > "$clean"
+
 # flag LABEL LINES — prints a finding with the lines that caused it
 flag() {
   printf '## %s\n%s\n\n' "$1" "$2"
   found_any=1
 }
 
-# report LABEL REGEX — flags every line of the file that matches
+# report LABEL REGEX — flags every line that matches outside a comment, as written in the file
 report() {
   local matches
-  matches=$(grep -nE -- "$2" "$file")
+  matches=$(grep -nE -- "$2" "$clean" | cut -d: -f1 | awk -F: 'NR == FNR { keep[$1] = 1; next } FNR in keep { print FNR ":" $0 }' - "$file")
   [ -n "$matches" ] && flag "$1" "$matches"
 }
 
@@ -93,7 +122,7 @@ tags=$(awk '
     }
     if (in_tag) tag = tag " "
   }
-' "$file" | sed -E 's/[[:space:]]+/ /g')
+' "$clean" | sed -E 's/[[:space:]]+/ /g')
 
 # tags_where LABEL HAS [LACKS] — flags every tag that matches HAS and not LACKS
 tags_where() {
@@ -178,8 +207,8 @@ elif [ "$major" = 2 ]; then
   report "innerMorph / outerMorph — built into htmx 4; htmx 2 needs the idiomorph extension and hx-swap=\"morph\"" \
     'hx-swap="(inner|outer)Morph'
 else
-  both=$(grep -cE 'hx-disabled-elt|hx-ext=|htmx:[a-z]+[A-Z]' "$file")
-  other=$(grep -cE ':inherited|hx-ignore|hx-status:|htmx:[a-z]+:[a-z]+' "$file")
+  both=$(grep -cE 'hx-disabled-elt|hx-ext=|htmx:[a-z]+[A-Z]' "$clean")
+  other=$(grep -cE ':inherited|hx-ignore|hx-status:|htmx:[a-z]+:[a-z]+' "$clean")
   if [ "$both" -gt 0 ] && [ "$other" -gt 0 ]; then
     flag "htmx 2 and htmx 4 syntax in one file" "  $both line(s) of htmx 2 syntax, $other of htmx 4"
   fi
