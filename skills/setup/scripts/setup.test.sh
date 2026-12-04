@@ -4,13 +4,20 @@ source "$here/../../../scripts/test-lib.sh"
 setup="$here/setup.mjs"
 first_run="$here/../../../hooks/first-run.sh"
 
-export CLAUDE_CONFIG_DIR="$tmp/config" CLAUDE_PLUGIN_DATA="$tmp/data"
+export CLAUDE_CONFIG_DIR="$tmp/config" CLAUDE_PLUGIN_DATA="$tmp/delivery-skills-test"
 settings="$CLAUDE_CONFIG_DIR/settings.json"
 deny() { node -e 'const s=require(process.argv[1]);console.log((s.permissions.deny||[]).join("\n"))' "$settings"; }
 
 echo "# first run"
 has "hook offers setup before it ran"  0 'delivery-skills:setup' bash "$first_run"
 has "status before setup"              0 '^setup not done$' node "$setup" status
+
+echo "# nothing off leaves settings alone"
+mkdir -p "$CLAUDE_CONFIG_DIR"
+printf '{"permissions":{"allow":["Read"]}}' > "$settings"
+has "all stacks on" 0 '^off: none$' node "$setup" apply frontend node java go
+eq  "settings file not rewritten" "$(cat "$settings")" '{"permissions":{"allow":["Read"]}}'
+rm -rf "$CLAUDE_CONFIG_DIR" "$CLAUDE_PLUGIN_DATA"
 
 echo "# apply with no settings file"
 has "keeps the picked stacks on" 0 '^off: frontend, java$' node "$setup" apply node go
@@ -51,5 +58,12 @@ has "hook offers again after uninstall" 0 'setup' bash "$first_run"
 has "skip"                     0 '' node "$setup" skip
 has "hook is quiet after skip" 0 '' bash "$first_run"
 has "hook quiet outside a plugin" 0 '' env -u CLAUDE_PLUGIN_DATA bash "$first_run"
+
+echo "# another plugin's data folder"
+other="$tmp/codex-openai-codex"
+mkdir -p "$other"
+CLAUDE_PLUGIN_DATA=$other node "$setup" skip
+eq "writes nothing there" "$(ls "$other")" ""
+[ -f "$CLAUDE_CONFIG_DIR/plugins/data/delivery-skills-vilkoalexander/setup-done" ] && ok "uses its own folder" || nok "uses its own folder" "no marker"
 
 finish

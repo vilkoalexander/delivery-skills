@@ -2,7 +2,7 @@
 // Usage: node setup.mjs status | apply [group...] | skip
 // apply takes the groups to keep on; every other group's skills get a deny rule.
 import { copyFileSync, existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { basename, join } from 'node:path';
 import { homedir } from 'node:os';
 
 const GROUPS = {
@@ -15,7 +15,11 @@ const rule = (skill) => `Skill(delivery-skills:${skill})`;
 
 const config = process.env.CLAUDE_CONFIG_DIR || join(homedir(), '.claude');
 const settingsPath = join(config, 'settings.json');
-const data = process.env.CLAUDE_PLUGIN_DATA || join(config, 'plugins', 'data', 'delivery-skills-vilkoalexander');
+// Another plugin's hook can leave its own CLAUDE_PLUGIN_DATA in the shell.
+const given = process.env.CLAUDE_PLUGIN_DATA;
+const data = given && basename(given).startsWith('delivery-skills')
+  ? given
+  : join(config, 'plugins', 'data', 'delivery-skills-vilkoalexander');
 const statePath = join(data, 'setup.json');
 const markerPath = join(data, 'setup-done');
 
@@ -62,16 +66,17 @@ function apply(keep) {
   const settings = readJson(settingsPath, {});
   const state = readJson(statePath, { off: [], denied: [] });
   if (typeof settings !== 'object' || Array.isArray(settings) || settings === null) fail(`${settingsPath} is not a JSON object`);
-  settings.permissions ??= {};
-  const before = Array.isArray(settings.permissions.deny) ? settings.permissions.deny : [];
+  const before = Array.isArray(settings.permissions?.deny) ? settings.permissions.deny : [];
   const ours = new Set(state.denied);
   const kept = before.filter((entry) => !ours.has(entry));
   const added = denied.filter((entry) => !kept.includes(entry));
-  settings.permissions.deny = [...kept, ...added];
-
-  mkdirSync(config, { recursive: true });
-  if (existsSync(settingsPath)) copyFileSync(settingsPath, `${settingsPath}.delivery-skills.bak`);
-  writeJson(settingsPath, settings);
+  if (added.length || kept.length !== before.length) {
+    settings.permissions ??= {};
+    settings.permissions.deny = [...kept, ...added];
+    mkdirSync(config, { recursive: true });
+    if (existsSync(settingsPath)) copyFileSync(settingsPath, `${settingsPath}.delivery-skills.bak`);
+    writeJson(settingsPath, settings);
+  }
   mkdirSync(data, { recursive: true });
   writeJson(statePath, { off, denied: added });
   markDone();
