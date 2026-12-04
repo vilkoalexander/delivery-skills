@@ -1,0 +1,9 @@
+id: teardown
+language: TypeScript
+severity: info
+rule:
+  any:
+    - { kind: identifier, regex: '^(takeUntilDestroyed|DestroyRef)$' }
+    - { kind: type_identifier, regex: '^DestroyRef$' }
+    - { pattern: take(1) }
+    - { pattern: first() }

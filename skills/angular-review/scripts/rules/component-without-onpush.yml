@@ -1,0 +1,8 @@
+id: component-without-onpush
+language: TypeScript
+severity: info
+rule:
+  kind: decorator
+  has: { kind: call_expression, has: { field: function, regex: '^Component$' } }
+  not:
+    has: { kind: member_expression, regex: '^ChangeDetectionStrategy\.OnPush$', stopBy: end }

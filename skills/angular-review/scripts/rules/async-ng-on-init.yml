@@ -1,0 +1,6 @@
+id: async-ng-on-init
+language: TypeScript
+severity: info
+rule:
+  kind: method_definition
+  regex: '^async\s+ngOnInit\b'

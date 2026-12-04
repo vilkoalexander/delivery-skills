@@ -1,0 +1,7 @@
+id: ctor-injection
+language: TypeScript
+severity: info
+rule:
+  kind: required_parameter
+  has: { kind: accessibility_modifier }
+  inside: { kind: method_definition, has: { field: name, regex: '^constructor$' }, stopBy: end }

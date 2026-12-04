@@ -1,0 +1,10 @@
+id: nested-subscribe
+language: TypeScript
+severity: info
+rule:
+  kind: call_expression
+  has: { field: function, regex: '\.subscribe$' }
+  inside:
+    kind: call_expression
+    has: { field: function, regex: '\.subscribe$' }
+    stopBy: end

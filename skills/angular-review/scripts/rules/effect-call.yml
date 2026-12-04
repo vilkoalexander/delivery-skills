@@ -1,0 +1,6 @@
+id: effect-call
+language: TypeScript
+severity: info
+rule:
+  kind: call_expression
+  has: { field: function, regex: '^effect$' }

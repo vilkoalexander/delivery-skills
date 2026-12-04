@@ -32,7 +32,9 @@ diff review reaches it through `review-routing` and never loads this file.
    directives, pipes and services with selectors, plus generation counts.
    [INVENTORY.md](INVENTORY.md) says how to read it.
 4. **`scripts/scan.sh <file.ts>`** — mechanical pre-scan; follows
-   `templateUrl` and `styleUrl` itself. Flags, not a verdict.
+   `templateUrl` and `styleUrl` itself. Flags, not a verdict. Its second
+   line names the mode: with `mode: text` (no ast-grep), wrapped code and
+   comments can give wrong flags or miss one, so read the class yourself.
 5. **Walk CHECKLIST.md** top to bottom.
 6. **Report** in the format below.
 

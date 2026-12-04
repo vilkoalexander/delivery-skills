@@ -1,0 +1,6 @@
+id: view-encapsulation-none
+language: TypeScript
+severity: info
+rule:
+  kind: member_expression
+  regex: '^ViewEncapsulation\.None$'

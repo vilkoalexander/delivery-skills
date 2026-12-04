@@ -1,0 +1,6 @@
+id: decorator-io
+language: TypeScript
+severity: info
+rule:
+  kind: decorator
+  regex: '^@(Input|Output)\('

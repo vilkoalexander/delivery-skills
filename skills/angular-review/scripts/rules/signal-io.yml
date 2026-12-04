@@ -1,0 +1,9 @@
+id: signal-io
+language: TypeScript
+severity: info
+rule:
+  kind: public_field_definition
+  has:
+    field: value
+    kind: call_expression
+    has: { field: function, regex: '^(input|output|model)(\.required)?$' }

@@ -1,0 +1,6 @@
+id: deep-import
+language: TypeScript
+severity: info
+rule:
+  kind: import_statement
+  has: { field: source, regex: '^.\.\./\.\./' }

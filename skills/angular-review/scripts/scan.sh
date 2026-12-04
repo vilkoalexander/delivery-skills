@@ -3,7 +3,13 @@
 # the template and stylesheet are scanned with the class. Heuristic — flags,
 # not a verdict; the project's API generation decides which flags matter.
 #
+# The class is parsed with ast-grep and the rules in rules/ when ast-grep is on
+# PATH; otherwise line patterns are used and the second line says so.
+# The template and styles are always read as text, without their comments.
+#
 # Usage: scan.sh <path/to/thing.component.ts>
+#   AST_GREP=<path>   ast-grep binary to use
+#   SCAN_TEXT_ONLY=1  use the line patterns even with ast-grep
 set -uo pipefail
 
 file="${1:-}"
@@ -15,7 +21,11 @@ if [ ! -f "$file" ]; then
   echo "not found: $file" >&2
   exit 1
 fi
+here=$(cd "$(dirname "$0")" && pwd)
 dir=$(dirname "$file")
+name=$(basename "$file")
+work=$(mktemp -d)
+trap 'rm -rf "$work"' EXIT
 
 # Resolve companion files declared in the decorator.
 quoted="['\"][^'\"]+['\"]"
@@ -34,12 +44,109 @@ while IFS= read -r style_url; do
   [ -n "$style_url" ] && [ -f "$dir/$style_url" ] && styles+=("$dir/$style_url")
 done <<< "$style_urls"
 
+# --- parse mode ----------------------------------------------------------------
+ast_grep=${AST_GREP:-$(command -v ast-grep 2>/dev/null || true)}
+[ -n "${SCAN_TEXT_ONLY:-}" ] && ast_grep=
+mode=text
+mode_line="mode: text — ast-grep not found; wrapped code and comments can give wrong flags (brew install ast-grep)"
+[ -n "${SCAN_TEXT_ONLY:-}" ] && mode_line="mode: text — SCAN_TEXT_ONLY is set"
+if [ -n "$ast_grep" ]; then
+  if "$ast_grep" scan -c "$here/sgconfig.yml" --report-style short "$file" > "$work/raw" 2> "$work/err"; then
+    mode=ast
+    mode_line="mode: ast ($("$ast_grep" --version 2>/dev/null))"
+    # file:LINE:COL: note[RULE]: → RULE<tab>LINE
+    awk 'match($0, /:[0-9]+:[0-9]+: [a-z]+\[[^]]+\]/) {
+      hit = substr($0, RSTART + 1, RLENGTH - 1)
+      split(hit, part, ":")
+      rule = hit; sub(/.*\[/, "", rule); sub(/\]$/, "", rule)
+      print rule "\t" part[1]
+    }' "$work/raw" | sort -u > "$work/hits"
+  else
+    mode_line="mode: text — ast-grep failed: $(head -1 "$work/err")"
+  fi
+fi
+
+# --- template and styles without comments ----------------------------------------
+# Drops <!-- --> and joins each tag onto the line it opens on; the lines it
+# spanned stay empty so line numbers still match the file.
+normalize_html() {
+  awk '
+    { all = all $0 "\n" }
+    END {
+      n = length(all); out = ""; owed = 0; state = "text"
+      for (i = 1; i <= n; i++) {
+        c = substr(all, i, 1)
+        if (state == "comment") {
+          if (substr(all, i, 3) == "-->") { state = "text"; i += 2 }
+          else if (c == "\n") owed++
+          continue
+        }
+        if (c == "\n") {
+          if (state == "text") {
+            printf "%s\n", out; out = ""
+            for (; owed > 0; owed--) print ""
+          } else { owed++; out = out " " }
+          continue
+        }
+        if (state == "text" && substr(all, i, 4) == "<!--") { state = "comment"; i += 3; continue }
+        if (state == "text" && c == "<" && substr(all, i + 1, 1) ~ /[A-Za-z\/]/) state = "tag"
+        else if (state == "tag" && (c == "\"" || c == "\047")) { state = "quote"; q = c }
+        else if (state == "quote" && c == q) state = "tag"
+        else if (state == "tag" && c == ">") state = "text"
+        out = out c
+      }
+      if (out != "") printf "%s\n", out
+      for (; owed > 0; owed--) print ""
+    }
+  ' "$1"
+}
+
+# Blanks /* */ and // comments, keeping the line count.
+strip_style_comments() {
+  awk '
+    {
+      line = $0; out = ""
+      while (line != "") {
+        if (in_block) {
+          end = index(line, "*/")
+          if (end == 0) { line = ""; break }
+          line = substr(line, end + 2); in_block = 0
+          continue
+        }
+        start = index(line, "/*")
+        if (start == 0) { out = out line; break }
+        out = out substr(line, 1, start - 1)
+        line = substr(line, start + 2); in_block = 1
+      }
+      sub(/(^|[[:space:]])\/\/.*$/, "", out)
+      print out
+    }
+  ' "$1"
+}
+
+if [ ${#template[@]} -gt 0 ]; then
+  template_name=$(basename "${template[0]}")
+  normalize_html "${template[0]}" > "$work/template"
+fi
+style_copies=()
+for style in ${styles[@]+"${styles[@]}"}; do
+  copy="$work/style-${#style_copies[@]}"
+  strip_style_comments "$style" > "$copy"
+  style_copies+=("$copy")
+done
+
+# --- output helpers ----------------------------------------------------------------
 found_any=0
 
 # flag LABEL LINES — prints a finding with the lines that caused it
 flag() {
   printf '## %s\n%s\n\n' "$1" "$2"
   found_any=1
+}
+
+# lines_in REGEX SHOWN_NAME FILE — NAME:LINE:TEXT for each line of FILE that matches
+lines_in() {
+  grep -nE "$1" "$3" 2>/dev/null | sed "s|^|$2:|"
 }
 
 # report LABEL REGEX file... — flags every line of the files that matches
@@ -53,12 +160,54 @@ report() {
   [ -n "$matches" ] && flag "$label" "$matches"
 }
 
-has() {
-  grep -qE "$1" "$2"
+# rule_lines RULE — line numbers in the class that the ast-grep rule hit
+rule_lines() {
+  awk -F'\t' -v rule="$1" '$1 == rule { print $2 }' "$work/hits" | sort -n -u
 }
 
-scanned="$(basename "$file")"
-[ ${#template[@]} -gt 0 ] && scanned="$scanned + $(basename "${template[0]}")"
+# rule_hits RULE [SUFFIX] — NAME:LINE:TEXT for each hit, or LINE: TEXT SUFFIX with a suffix
+rule_hits() {
+  local n
+  rule_lines "$1" | while read -r n; do
+    if [ -n "${2:-}" ]; then
+      printf '%s: %s  %s\n' "$n" "$(sed -n "${n}p" "$file")" "$2"
+    else
+      printf '%s:%s:%s\n' "$name" "$n" "$(sed -n "${n}p" "$file")"
+    fi
+  done
+}
+
+# check LABEL RULE REGEX — one class check: the ast-grep rule, or the line pattern
+check() {
+  local hits
+  if [ "$mode" = ast ]; then
+    hits=$(rule_hits "$2")
+    [ -n "$hits" ] && flag "$1" "$hits"
+  else
+    report "$1" "$3" "$file"
+  fi
+}
+
+# in_class RULE REGEX — true when the class has a hit
+in_class() {
+  if [ "$mode" = ast ]; then
+    [ -n "$(rule_lines "$1")" ]
+  else
+    grep -qE "$2" "$file"
+  fi
+}
+
+# with_template LABEL REGEX CLASS_LINES — class lines plus the template lines that match
+with_template() {
+  local found=$3
+  if [ ${#template[@]} -gt 0 ]; then
+    found=$(printf '%s\n%s' "$found" "$(lines_in "$2" "$template_name" "$work/template")" | sed '/^$/d')
+  fi
+  [ -n "$found" ] && flag "$1" "$found"
+}
+
+scanned="$name"
+[ ${#template[@]} -gt 0 ] && scanned="$scanned + $template_name"
 if [ ${#styles[@]} -gt 0 ]; then
   scanned="$scanned +"
   for style in "${styles[@]}"; do
@@ -66,6 +215,7 @@ if [ ${#styles[@]} -gt 0 ]; then
   done
 fi
 echo "scanning: $scanned"
+echo "$mode_line"
 echo
 
 decorator_io='@(Input|Output)\('
@@ -74,28 +224,29 @@ old_control_flow='\*ng(If|For)'
 new_control_flow='@(if|for)[[:space:]]*\('
 
 # --- API generation markers (decide against the project's generation) --------
-report "Decorator inputs/outputs — project on signals? then input()/output()/model()" \
-  "$decorator_io" "$file"
-report "Constructor parameter injection — project on inject()? then migrate" \
-  'constructor\([^)]*(private|public|protected|readonly)[[:space:]]' "$file"
-report "Structural directives — project on built-in control flow? then @if/@for/@switch" \
-  '\*ng(If|For|Switch)' "$file" ${template[@]+"${template[@]}"}
-report "ngClass/ngStyle — prefer direct [class.x] / [style.x] bindings" \
-  '\[ng(Class|Style)\]' "$file" ${template[@]+"${template[@]}"}
-report "standalone: false or NgModule declarations — on 19+ standalone is the default" \
-  'standalone:[[:space:]]*false|declarations:[[:space:]]*\[' "$file"
+check "Decorator inputs/outputs — project on signals? then input()/output()/model()" \
+  decorator-io "$decorator_io"
+check "Constructor parameter injection — project on inject()? then migrate" \
+  ctor-injection 'constructor\([^)]*(private|public|protected|readonly)[[:space:]]'
+# Inline templates are strings in the class, so these read the class as text in both modes.
+with_template "Structural directives — project on built-in control flow? then @if/@for/@switch" \
+  '\*ng(If|For|Switch)' "$(lines_in '\*ng(If|For|Switch)' "$name" "$file")"
+with_template "ngClass/ngStyle — prefer direct [class.x] / [style.x] bindings" \
+  '\[ng(Class|Style)\]' "$(lines_in '\[ng(Class|Style)\]' "$name" "$file")"
+check "standalone: false or NgModule declarations — on 19+ standalone is the default" \
+  ngmodule 'standalone:[[:space:]]*false|declarations:[[:space:]]*\['
 
 # Mixed generations inside ONE file are a finding on any project.
-if has "$decorator_io" "$file" && has "$signal_io" "$file"; then
+if in_class decorator-io "$decorator_io" && in_class signal-io "$signal_io"; then
   flag "Mixed input generations in one class — decorators and signal inputs together" "  pick one"
 fi
-if [ ${#template[@]} -gt 0 ] && has "$old_control_flow" "${template[0]}" && has "$new_control_flow" "${template[0]}"; then
+if [ ${#template[@]} -gt 0 ] && grep -qE "$old_control_flow" "$work/template" && grep -qE "$new_control_flow" "$work/template"; then
   flag "Mixed control flow in one template — *ngIf/*ngFor and @if/@for together" "  pick one"
 fi
 
 # --- signals & effects --------------------------------------------------------
-report "effect() — verify against CHECKLIST §2: syncing to a non-signal API only, never writing app state" \
-  '\beffect\(' "$file"
+check "effect() — verify against CHECKLIST §2: syncing to a non-signal API only, never writing app state" \
+  effect-call '\beffect\('
 
 # Follows the braces from each effect( to its end and prints the .set( / .update( lines inside.
 signal_writes_in_effects() {
@@ -118,23 +269,36 @@ signal_writes_in_effects() {
     }
   ' "$file"
 }
-writes=$(signal_writes_in_effects)
+if [ "$mode" = ast ]; then
+  writes=$(rule_hits signal-write-in-effect "<- signal write inside effect")
+else
+  writes=$(signal_writes_in_effects)
+fi
 [ -n "$writes" ] && flag "Signal written inside an effect — derived state is computed(), not an effect" "$writes"
 
-report "ngOnChanges — usually an input copied into a field; with signal inputs this is a computed()" \
-  'ngOnChanges' "$file"
+check "ngOnChanges — usually an input copied into a field; with signal inputs this is a computed()" \
+  ng-on-changes 'ngOnChanges'
 
 # --- change detection --------------------------------------------------------
-if grep -q '@Component(' "$file" && ! grep -q 'ChangeDetectionStrategy.OnPush' "$file"; then
-  flag "No OnPush — Default change detection on a component (hard if siblings are OnPush)" \
-    "  add changeDetection: ChangeDetectionStrategy.OnPush"
+if [ "$mode" = ast ]; then
+  no_onpush=$(rule_lines component-without-onpush)
+elif grep -q '@Component(' "$file" && ! grep -q 'ChangeDetectionStrategy.OnPush' "$file"; then
+  no_onpush=yes
+else
+  no_onpush=
 fi
-report "detectChanges()/setTimeout — forcing a render is a symptom of state mutated outside Angular" \
-  'detectChanges\(\)|setTimeout\(' "$file"
+[ -n "$no_onpush" ] && flag "No OnPush — Default change detection on a component (hard if siblings are OnPush)" \
+  "  add changeDetection: ChangeDetectionStrategy.OnPush"
+check "detectChanges()/setTimeout — forcing a render is a symptom of state mutated outside Angular" \
+  force-render 'detectChanges\(\)|setTimeout\('
 
 # --- rxjs --------------------------------------------------------------------
-subscribes=$(grep -nE '\.subscribe\(' "$file" || true)
-if [ -n "$subscribes" ] && ! has 'takeUntilDestroyed|DestroyRef|take\(1\)|first\(\)' "$file"; then
+if [ "$mode" = ast ]; then
+  subscribes=$(rule_lines subscribe | while read -r n; do printf '%s:%s\n' "$n" "$(sed -n "${n}p" "$file")"; done)
+else
+  subscribes=$(grep -nE '\.subscribe\(' "$file" || true)
+fi
+if [ -n "$subscribes" ] && ! in_class teardown 'takeUntilDestroyed|DestroyRef|take\(1\)|first\(\)'; then
   flag "Manual subscribe with no teardown anywhere in the file — takeUntilDestroyed, take(1), or the async pipe" "$subscribes"
 fi
 
@@ -152,46 +316,66 @@ nested_subscribes() {
     }
   ' "$file"
 }
-nested=$(nested_subscribes)
+if [ "$mode" = ast ]; then
+  nested=$(rule_hits nested-subscribe "<- subscribe inside subscribe")
+else
+  nested=$(nested_subscribes)
+fi
 [ -n "$nested" ] && flag "Nested subscribe — switchMap / concatMap / exhaustMap, chosen deliberately" "$nested"
 
-report "async ngOnInit — a rejected promise there is an unhandled rejection with no template feedback" \
-  'async ngOnInit' "$file"
+check "async ngOnInit — a rejected promise there is an unhandled rejection with no template feedback" \
+  async-ng-on-init 'async ngOnInit'
 
 # --- template ----------------------------------------------------------------
 if [ ${#template[@]} -gt 0 ]; then
-  template_file=${template[0]}
-  report "track \$index — breaks on reorder/insert/delete; track a stable id" \
-    'track \$index' "$template_file"
-  report "(click) on a div/span — needs a <button>, or role + tabindex + keyboard handler" \
-    '<(div|span)[^>]*\(click\)' "$template_file"
+  t="$work/template"
+  in_template() { local m; m=$(lines_in "$2" "$template_name" "$t"); [ -n "$m" ] && flag "$1" "$m"; }
+  in_template "track \$index — breaks on reorder/insert/delete; track a stable id" 'track \$index'
+  in_template "(click) on a div/span — needs a <button>, or role + tabindex + keyboard handler" \
+    '<(div|span)[^>]*\(click\)'
 
-  images_without_alt=$(grep -nE '<img\b' "$template_file" | grep -vE '\balt=' || true)
+  images_without_alt=$(lines_in '<img\b' "$template_name" "$t" | grep -vE '\balt=' || true)
   [ -n "$images_without_alt" ] && flag "<img> without alt" "$images_without_alt"
 
-  unlabelled_controls=$(grep -nE '<(input|select|textarea)\b' "$template_file" \
+  unlabelled_controls=$(lines_in '<(input|select|textarea)\b' "$template_name" "$t" \
     | grep -vE 'aria-label|\bid=|type="(hidden|submit)"' || true)
   [ -n "$unlabelled_controls" ] && flag "Form control with no label hook — needs <label for>, aria-label or aria-labelledby" "$unlabelled_controls"
 
-  report "ngModel — template-driven form; prefer typed reactive forms beyond a single field" \
-    '\[\(ngModel\)\]' "$template_file"
+  in_template "ngModel — template-driven form; prefer typed reactive forms beyond a single field" '\[\(ngModel\)\]'
 fi
 
 # --- styles ------------------------------------------------------------------
+in_styles() {
+  local found="" i
+  for i in "${!style_copies[@]}"; do
+    found=$(printf '%s\n%s' "$found" "$(lines_in "$2" "$(basename "${styles[$i]}")" "${style_copies[$i]}")")
+  done
+  found=$(printf '%s' "$found" | sed '/^$/d')
+  [ -n "$found" ] && flag "$1" "$found"
+}
 if [ ${#styles[@]} -gt 0 ]; then
-  report "::ng-deep — deprecated, leaks past encapsulation" '::ng-deep' "${styles[@]}"
-  report "!important — a specificity fight" '!important' "${styles[@]}"
-  report "Raw hex colors — use the project's tokens / custom properties" '#[0-9a-fA-F]{3,8}\b' "${styles[@]}"
+  in_styles "::ng-deep — deprecated, leaks past encapsulation" '::ng-deep'
+  in_styles "!important — a specificity fight" '!important'
+  in_styles "Raw hex colors — use the project's tokens / custom properties" '#[0-9a-fA-F]{3,8}\b'
 fi
-report "ViewEncapsulation.None — legitimate on a layout shell / theme root, a finding on a leaf" \
-  'ViewEncapsulation\.None' "$file"
+check "ViewEncapsulation.None — legitimate on a layout shell / theme root, a finding on a leaf" \
+  view-encapsulation-none 'ViewEncapsulation\.None'
 
 # --- typescript / hygiene ----------------------------------------------------
-report "any / as any — type it or use unknown + guard" ':[[:space:]]*any\b|as any\b' "$file"
-report "Non-null assertion — handle the null instead" '[]A-Za-z0-9_)]!(\.|\[)' "$file"
-report "console.* left in" 'console\.(log|warn|debug|info)' "$file"
-report "Deep relative import — use the project's path alias" "from ['\"]\.\./\.\./" "$file"
-report "TODO/FIXME — confirm intentional" '(TODO|FIXME|XXX)' "$file" ${template[@]+"${template[@]}"}
+check "any / as any — type it or use unknown + guard" any-type ':[[:space:]]*any\b|as any\b'
+check "Non-null assertion — handle the null instead" non-null '[]A-Za-z0-9_)]!(\.|\[)'
+check "console.* left in" console 'console\.(log|warn|debug|info)'
+check "Deep relative import — use the project's path alias" deep-import "from ['\"]\.\./\.\./"
+# TODOs live in comments, so the template is read raw here.
+if [ "$mode" = ast ]; then
+  todos=$(rule_hits todo)
+else
+  todos=$(lines_in '(TODO|FIXME|XXX)' "$name" "$file")
+fi
+if [ ${#template[@]} -gt 0 ]; then
+  todos=$(printf '%s\n%s' "$todos" "$(lines_in '(TODO|FIXME|XXX)' "$template_name" "${template[0]}")" | sed '/^$/d')
+fi
+[ -n "$todos" ] && flag "TODO/FIXME — confirm intentional" "$todos"
 
 [ "$found_any" -eq 0 ] && echo "clean — no mechanical smells"
 exit 0

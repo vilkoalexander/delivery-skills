@@ -1,0 +1,10 @@
+id: signal-write-in-effect
+language: TypeScript
+severity: info
+rule:
+  kind: call_expression
+  has: { field: function, regex: '\.(set|update)$' }
+  inside:
+    kind: call_expression
+    has: { field: function, regex: '^effect$' }
+    stopBy: end

@@ -1,0 +1,6 @@
+id: todo
+language: TypeScript
+severity: info
+rule:
+  kind: comment
+  regex: '(TODO|FIXME|XXX)'

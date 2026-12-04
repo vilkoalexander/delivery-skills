@@ -1,0 +1,6 @@
+id: force-render
+language: TypeScript
+severity: info
+rule:
+  kind: call_expression
+  has: { field: function, regex: '(^|\.)detectChanges$|^setTimeout$' }

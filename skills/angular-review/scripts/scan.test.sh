@@ -146,6 +146,77 @@ TS
 out=$(bash "$scan" plain.component.ts)
 unflags "Mixed input generations in one class"
 
+echo "# template: comments skipped, wrapped tags joined"
+cat > wrap.component.ts <<'TS'
+@Component({ templateUrl: './wrap.component.html', changeDetection: ChangeDetectionStrategy.OnPush })
+export class WrapComponent {}
+TS
+cat > wrap.component.html <<'HTML'
+<!-- was <div *ngIf="x"> before the move -->
+<img
+  src="a.png"
+  alt="A">
+<input
+  aria-label="Qty">
+<img src="b.png">
+HTML
+out=$(bash "$scan" wrap.component.ts)
+unflags "Structural directives"
+unflags "Form control with no label hook"
+flags "<img> without alt"
+eq    "only the image without alt, on its own line" "$(under '<img> without alt')" "wrap.component.html:7:<img src=\"b.png\">"
+
+echo "# mode line"
+out=$(SCAN_TEXT_ONLY=1 bash "$scan" tidy.component.ts)
+sees "text mode says so" '^mode: text — SCAN_TEXT_ONLY is set$' "$out"
+out=$(env -u SCAN_TEXT_ONLY AST_GREP=/nonexistent/ast-grep bash "$scan" tidy.component.ts)
+sees "a broken ast-grep falls back to text" '^mode: text — ast-grep failed' "$out"
+sees "and still scans" '^clean — no mechanical smells$' "$out"
+
+if [ -n "${AST_GREP:-$(command -v ast-grep 2>/dev/null)}" ] && [ -z "${SCAN_TEXT_ONLY:-}" ]; then
+  echo "# ast mode: wrapped code and comments"
+  cat > ast.component.ts <<'TS'
+// TODO: drop @Input() once we move to signals; no console.log here
+@Component({ template: '' })
+export class AstComponent {
+  label = 'take(1) as any';
+  constructor(
+    private readonly http: HttpClient,
+  ) {
+    effect(() => {
+      if (this.on()) {
+        this.count
+          .set(1);
+      }
+    });
+  }
+  load() {
+    this.http
+      .get('/a')
+      .subscribe((a) => {
+        this.http.get('/b').subscribe();
+      });
+  }
+}
+TS
+  out=$(bash "$scan" ast.component.ts)
+  sees  "names the mode" '^mode: ast \(ast-grep ' "$out"
+  unflags "Decorator inputs/outputs"
+  unflags "console.\* left in"
+  unflags "any / as any"
+  flags "Constructor parameter injection"
+  eq    "the wrapped parameter is located" "$(under 'Constructor parameter injection' | cut -d: -f2)" 6
+  flags "Signal written inside an effect"
+  eq    "the chained write is located" "$(under 'Signal written inside an effect' | cut -d: -f1)" 10
+  flags "Manual subscribe with no teardown"
+  flags "Nested subscribe"
+  eq    "the inner subscribe is located" "$(under 'Nested subscribe' | cut -d: -f1)" 19
+  flags "No OnPush"
+  flags "TODO/FIXME"
+else
+  echo "# skip ast mode: ast-grep not installed"
+fi
+
 echo "# input"
 has "no argument"  1 '^usage: scan.sh <component.ts>$' bash "$scan"
 has "missing file" 1 '^not found: nope.ts$'            bash "$scan" nope.ts

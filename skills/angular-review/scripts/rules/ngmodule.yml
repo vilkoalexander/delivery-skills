@@ -1,0 +1,8 @@
+id: ngmodule
+language: TypeScript
+severity: info
+rule:
+  kind: pair
+  any:
+    - all: [ { has: { field: key, regex: '^standalone$' } }, { has: { field: value, kind: 'false' } } ]
+    - all: [ { has: { field: key, regex: '^declarations$' } }, { has: { field: value, kind: array } } ]

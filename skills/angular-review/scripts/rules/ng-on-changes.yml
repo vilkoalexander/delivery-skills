@@ -1,0 +1,6 @@
+id: ng-on-changes
+language: TypeScript
+severity: info
+rule:
+  kind: method_definition
+  has: { field: name, regex: '^ngOnChanges$' }
