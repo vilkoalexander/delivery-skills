@@ -1,0 +1,4 @@
+id: comment-tsx
+language: Tsx
+severity: info
+rule: { kind: comment }

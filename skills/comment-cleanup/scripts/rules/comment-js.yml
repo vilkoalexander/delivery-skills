@@ -1,0 +1,4 @@
+id: comment-js
+language: JavaScript
+severity: info
+rule: { kind: comment }

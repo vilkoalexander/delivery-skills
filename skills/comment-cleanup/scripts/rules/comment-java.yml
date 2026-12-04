@@ -1,0 +1,7 @@
+id: comment-java
+language: Java
+severity: info
+rule:
+  any:
+    - kind: line_comment
+    - kind: block_comment

@@ -1,0 +1,4 @@
+id: comment-ts
+language: TypeScript
+severity: info
+rule: { kind: comment }

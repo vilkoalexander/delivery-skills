@@ -105,6 +105,77 @@ has "a staged comment change"               0 '^ok: 1 file' bash "$verify"
 git reset -q
 reset
 
+echo "# a .ts file has no JSX comments"
+printf 'export function f(x: boolean) {\n  if (x) { /* skip */ }\n}\n' > src/e.ts
+commit_all ts-braces
+printf 'export function f(x: boolean) {\n  if (x)\n}\n' > src/e.ts
+has "braces around a block comment are code" 1 'CODE CHANGED — src/e.ts' bash "$verify"
+reset
+printf 'export function f(x: boolean) {\n  if (x) { }\n}\n' > src/e.ts
+has "only the comment inside the braces goes" 0 '^ok: 1 file' bash "$verify"
+reset
+
+echo "# java"
+cat > src/Query.java <<'JAVA'
+/**
+ * Builds the query.
+ * @param name the name
+ */
+@SuppressWarnings("unchecked")
+class Query {
+  String sql = """
+      // not a comment
+      /* nor this */ select 1
+      """;
+  char slash = '/'; char quote = '"';
+  String note = "// not a comment";
+  int ratio = a / b / c; // why the ratio
+  void skip() { /* nothing to do */ }
+  // NOSONAR the legacy client returns raw lists
+  int tail = 1;
+}
+JAVA
+commit_all java
+cat > src/Query.java <<'JAVA'
+@SuppressWarnings("unchecked")
+class Query {
+  String sql = """
+      // not a comment
+      /* nor this */ select 1
+      """;
+  char slash = '/'; char quote = '"';
+  String note = "// not a comment";
+  int ratio = a / b / c;
+  void skip() { }
+  // NOSONAR the legacy client returns raw lists
+  int tail = 1;
+}
+JAVA
+has "a comment-only change to a java file"  0 '^ok: 1 file' bash "$verify"
+reset
+jchange() { sed -i.bak "$1" src/Query.java && rm src/Query.java.bak; }
+jchange 's#^      // not a comment$#      // changed#'
+has "a // line inside a text block"         1 '^CODE CHANGED — src/Query.java$' bash "$verify"
+reset
+jchange 's#/\* nor this \*/ select 1#/* nor this */ select 2#'
+has "code after /* inside a text block"     1 '^CODE CHANGED — src/Query.java$' bash "$verify"
+reset
+jchange 's#a / b / c; // why the ratio#a / b; // why the ratio#'
+has "code next to a trailing comment"       1 '^CODE CHANGED — src/Query.java$' bash "$verify"
+reset
+jchange "s#'/'; char quote#'*'; char quote#"
+has "a char literal"                        1 '^CODE CHANGED — src/Query.java$' bash "$verify"
+reset
+jchange 's#{ /\* nothing to do \*/ }#/* nothing to do */#'
+has "braces around a block comment"         1 '^CODE CHANGED — src/Query.java$' bash "$verify"
+reset
+jchange '/NOSONAR/d'
+has "a removed NOSONAR"                     1 '^CODE CHANGED — src/Query.java$' bash "$verify"
+reset
+jchange 's#"unchecked"#"rawtypes"#'
+has "an annotation argument"                1 '^CODE CHANGED — src/Query.java$' bash "$verify"
+reset
+
 echo "# file names git would quote"
 printf '// note\nexport const k = 1;\n' > 'src/café one.ts'
 commit_all odd

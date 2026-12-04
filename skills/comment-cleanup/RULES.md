@@ -48,7 +48,8 @@ in a project that already documents its exports; it does not start one.
 - Talks to a plan or a reviewer: "as requested", "per task 3".
 - A banner, a divider, a step number.
 - Commented-out code. Git remembers it.
-- JSDoc that repeats the TypeScript types or the parameter names.
+- JSDoc that repeats the TypeScript types or the parameter names; Javadoc
+  that repeats the signature or the parameter names.
 
 ## Never touched
 
@@ -57,11 +58,14 @@ A comment a tool reads is code, and a cleanup leaves it alone:
 - Suppressions and directives: `eslint-disable*`, `@ts-expect-error`,
   `@ts-ignore`, `@ts-nocheck`, `prettier-ignore`, coverage `ignore` markers,
   bundler magic comments, `/// <reference`, test-environment pragmas, a
-  shebang. A suppression states its reason; one that does not is reported,
-  never guessed at.
+  shebang. In Java: `// NOSONAR`, `//noinspection`, `// CHECKSTYLE:OFF` /
+  `ON`, `// @formatter:off` / `on`, `// spotless:off` / `on`
+  (`@SuppressWarnings` is an annotation, not a comment). A suppression
+  states its reason; one that does not is reported, never guessed at.
 - Licence and copyright headers.
 - JSDoc tags tooling acts on: `@deprecated`, `@internal`, `@public`, and
-  `@type` / `@param {…}` in a `.js` file under `checkJs`.
+  `@type` / `@param {…}` in a `.js` file under `checkJs`. Javadoc
+  `@deprecated` and `{@inheritDoc}`.
 - Prisma `///` comments, which are generated into the client.
 - `TODO` / `FIXME`. They track work; they are listed, not judged.
 - Generated, vendored and snapshot files.

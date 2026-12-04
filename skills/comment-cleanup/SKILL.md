@@ -21,9 +21,11 @@ goes, and what is never touched.
    else.
 3. **`bash scripts/scan.sh <scope>`** — comment lines per file, densest first,
    then the mechanical flags as `file:line`. Flags, not a verdict.
+   Its second line names the mode: with `mode: text` (no ast-grep), comment
+   markers inside strings and template literals count as comments.
 4. **Project layer**, when the project has one. `CLAUDE.md` / `AGENTS.md` and
    the lint config, for the comment shapes this project mandates: a licence
-   header, a TODO marker, TSDoc on public API. Those stay.
+   header, a TODO marker, TSDoc or Javadoc on public API. Those stay.
 5. **Judge every comment in scope** against RULES.md, file by file: delete,
    shrink to one line, or keep. The scan's flags are where to start, not the
    whole list. A comment you cannot classify because you do not understand
@@ -48,8 +50,8 @@ and runs `verify.sh` itself.
 
 Scripts live next to this file; installed as a plugin, under
 `${CLAUDE_PLUGIN_ROOT}/skills/comment-cleanup/scripts/`. They read the
-JavaScript and TypeScript family by default; `COMMENT_EXT` widens the scan,
-and other languages are judged by hand.
+JavaScript and TypeScript family and Java by default; `COMMENT_EXT` widens
+the scan, and other languages are judged by hand.
 
 ## Output format
 

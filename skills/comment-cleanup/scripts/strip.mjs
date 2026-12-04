@@ -10,9 +10,12 @@ import { readFileSync } from 'node:fs';
 const name = process.argv[2] ?? '';
 const source = readFileSync(0, 'utf8');
 const markup = /\.(html?|vue|svelte|xml|svg)$/i.test(name);
+const java = /\.java$/i.test(name);
+// .js keeps it: React projects write JSX in .js files.
+const jsx = /\.(tsx|jsx|js|mjs|cjs)$/i.test(name);
 
 const directive =
-  /eslint-(disable|enable)|@ts-(expect-error|ignore|nocheck|check)|prettier-ignore|biome-ignore|(istanbul|c8|v8) ignore|webpack[A-Z]|@vite-ignore|<reference |@(jest|vitest)-environment|sourceMappingURL/;
+  /eslint-(disable|enable)|@ts-(expect-error|ignore|nocheck|check)|prettier-ignore|biome-ignore|(istanbul|c8|v8) ignore|webpack[A-Z]|@vite-ignore|<reference |@(jest|vitest)-environment|sourceMappingURL|NOSONAR|noinspection|CHECKSTYLE:|@formatter:|spotless:/;
 const regexMayFollow = new Set([...'(,=:[!&|?{};+-*%~^']);
 const regexMayFollowWord = /(^|[^A-Za-z0-9_$])(return|typeof|case|in|of|delete|void|throw|new|else|do)$/;
 
@@ -37,6 +40,16 @@ function quoted(quote) {
     end += source[end] === '\\' ? 2 : 1;
   }
   if (source[end] === quote) end += 1;
+  keepLiteral(source.slice(position, end));
+  position = end;
+}
+
+function textBlock() {
+  let end = position + 3;
+  while (end < source.length && !source.startsWith('"""', end)) {
+    end += source[end] === '\\' ? 2 : 1;
+  }
+  end = Math.min(end + 3, source.length);
   keepLiteral(source.slice(position, end));
   position = end;
 }
@@ -110,22 +123,24 @@ function code(until) {
       }
       continue;
     }
-    if (char === '{' && jsxComment()) continue;
+    if (jsx && char === '{' && jsxComment()) continue;
     if (source.startsWith('/*', position)) {
       const end = source.indexOf('*/', position + 2);
       const stop = end < 0 ? source.length : end + 2;
       comment(source.slice(position, stop));
       position = stop;
-    } else if (source.startsWith('//', position) && source[position - 1] !== ':') {
+    } else if (source.startsWith('//', position) && (java || source[position - 1] !== ':')) {
       const end = source.indexOf('\n', position);
       const stop = end < 0 ? source.length : end;
       comment(source.slice(position, stop));
       position = stop;
+    } else if (java && source.startsWith('"""', position)) {
+      textBlock();
     } else if (char === '"' || char === "'") {
       quoted(char);
-    } else if (char === '`') {
+    } else if (!java && char === '`') {
       template();
-    } else if (char === '/' && startsRegex() && regexLiteral()) {
+    } else if (!java && char === '/' && startsRegex() && regexLiteral()) {
       continue;
     } else {
       if (char === '{') depth += 1;
