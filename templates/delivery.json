@@ -1,6 +1,7 @@
 {
   "stack": ["nestjs", "react", "prisma"],
   "writing": "ste100",
+  "pages": "artifact",
   "workspaces": {
     "apps/api": {
       "typecheck": { "run": "npx --no-install tsc --noEmit -p tsconfig.json", "files": "\\.[cm]?tsx?$" },

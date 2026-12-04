@@ -34,6 +34,16 @@ say_writing() {
   fi
 }
 
+say_pages() {
+  local pages
+  pages=$(node "$here/../../delivery-pipeline/scripts/config.mjs" get pages 2>/dev/null || echo artifact)
+  case $pages in
+    file) echo "pages: file. Write a page to a local file and give the path. Publish no artifact." ;;
+    none) echo "pages: none. Make no page and publish no artifact. Reports stay in chat." ;;
+    *) echo "pages: artifact. Publish a page as a private artifact and give the link." ;;
+  esac
+}
+
 # Event files of runs that ended long ago hold command text nobody reads again.
 prune_old_events() {
   [ -d "$run_events_dir" ] || return 0
@@ -64,6 +74,7 @@ case $action in
       echo "run active on $run_root"
     fi
     say_writing
+    say_pages
     ;;
   mode)
     run_active || { echo "run: no run on $run_root" >&2; exit 1; }

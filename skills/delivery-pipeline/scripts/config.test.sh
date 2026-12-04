@@ -139,6 +139,18 @@ write <<'J'
 J
 has "an unknown writing value is refused" 2 "writing must be one of: ste100, free" node "$cfg" check
 
+echo "# pages"
+rm docs/review/delivery.json
+has "pages defaults to artifact with no file" 0 "^artifact$" node "$cfg" get pages
+write <<'J'
+{ "pages": "artifact", "workspaces": { ".": {} } }
+J
+has "pages reads the file"              0 "^artifact$" node "$cfg" get pages
+write <<'J'
+{ "pages": "claude", "workspaces": { ".": {} } }
+J
+has "an unknown pages value is refused" 2 "pages must be one of: none, file, artifact" node "$cfg" check
+
 echo "# init"
 init="$tmp/init"; mkdir -p "$init/apps/api/prisma" "$init/apps/web" "$init/packages/empty" && git -C "$init" init -q && cd "$init"
 echo '{"scripts":{"typecheck":"tsc -b"},"devDependencies":{"prettier":"3","eslint":"9"}}' > package.json
@@ -159,6 +171,7 @@ has "api: prisma step"                 0 'prisma validate' q 'workspaces|apps/ap
 has "web: vitest"                      0 'vitest related --run' q 'workspaces|apps/web|test|run'
 has "web: no typecheck guessed"        0 '^undefined$' q 'workspaces|apps/web|typecheck'
 has "init states the writing default"   0 "\"writing\": \"ste100\"" cat docs/review/delivery.json
+has "init states the pages default"     0 "\"pages\": \"artifact\"" cat docs/review/delivery.json
 has "init never overwrites"            2 "exists; edit it" bash "$gate" init
 
 echo "# init, a Java repository"

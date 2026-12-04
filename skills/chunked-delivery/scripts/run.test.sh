@@ -18,6 +18,9 @@ sees "start reports the checkout"   "run active on $tmp/project" "$out"
 sees "start names the writing rule" "^writing: ste100\. Read references/writing.md now" "$out"
 mkdir -p docs/review && echo '{"stack":["node"],"writing":"free","workspaces":{".":{}}}' > docs/review/delivery.json
 has "a resumed start obeys a free setting" 0 "^writing: free$"   bash "$run" start --resume
+has "pages default to an artifact"     0 "^pages: artifact\. Publish a page" bash "$run" start --resume
+echo '{"stack":["node"],"pages":"file","workspaces":{".":{}}}' > docs/review/delivery.json
+has "pages: file publishes nothing"     0 "^pages: file\. .*Publish no artifact\.$" bash "$run" start --resume
 rm -r docs
 eq  "one marker file"               "$(ls "$DELIVERY_RUN_DIR" | wc -l | tr -d ' ')" 1
 marker="$DELIVERY_RUN_DIR/$(ls "$DELIVERY_RUN_DIR")"

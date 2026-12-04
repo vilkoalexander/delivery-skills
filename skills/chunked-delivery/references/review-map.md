@@ -92,9 +92,9 @@ the chunk staged that way.
 
 One HTML file, no build step, mermaid from a CDN. Write it fresh each time
 to `$WORKSPACE/chunk-$N-map.html`, next to the snapshots and outside the
-working tree, and publish that file; republishing the same file keeps the
-link. The page holds paths, counts and notes. It points at the diff by
-command and never embeds it.
+working tree. With `pages: file`, give that path. With `pages: artifact`,
+publish that file; republishing the same file keeps the link. The page holds
+paths, counts and notes. It points at the diff by command and never embeds it.
 
 ## Style
 
@@ -104,7 +104,7 @@ on a file row says why the file is in that tier, not what it contains.
 ## Where the rows come from
 
 Derive the map from the snapshots: file rows from the current
-`snapshot.sh stat "$N"`. Republish
-after each fix round from a fresh numstat, never by editing the old counts. The
+`snapshot.sh stat "$N"`. Write it again
+after each fix round from a fresh numstat, never by editing the old counts. A
 published link goes into the chunk's ledger entry, so a resumed run republishes
 to the same page.

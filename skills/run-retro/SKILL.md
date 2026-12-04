@@ -33,7 +33,9 @@ this plugin. It changes nothing until the human picks.
    the controller's is thousands of lines.
 5. **Give each cause one destination** from the table below.
 6. **Report** in the format below, worst first, ten items at most. Write
-   nothing.
+   nothing. The report goes in chat; publish it as an artifact only when
+   `node ${CLAUDE_PLUGIN_ROOT}/skills/delivery-pipeline/scripts/config.mjs get pages`
+   prints `artifact`.
 7. **On a pick, do that item** and show the diff. An issue is drafted, and
    filed only on a yes.
 

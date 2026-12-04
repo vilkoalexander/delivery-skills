@@ -9,7 +9,8 @@ Opens a dashboard of memory health across every project on the machine,
 audits the current project's memory in depth, and leaves a numbered list of
 cleanup actions in chat. Nothing is applied until the user names an action.
 The page is a local file with every memory inlined. Its charts load Chart.js
-from cdnjs; offline the charts are absent and the rest works.
+from cdnjs; offline the charts are absent and the rest works. Never publish it
+or the report as an artifact, whatever the `pages` setting: memory is private.
 Memory dirs are not under git. `apply.py` prints old and new content before it
 writes and copies the old files to `$OUT/backup/<time>/`; that copy is the
 undo.

@@ -145,6 +145,14 @@ has no skill of its own.
   sentences, one instruction each, active voice, one word for one thing. Code
   and tool output stay as they are. `"writing": "free"` in the same file sets
   it off.
+- A page a run makes, such as a review map, is published as a private
+  claude.ai artifact and the run gives its link. `"pages": "file"` in the same
+  file writes it to a local file instead; `"none"` makes no page. The artifact
+  lands in the claude.ai account Claude Code is logged in with, so on a company
+  account it stays with the company. Claude Code itself may still offer to
+  publish finished work; to block that outright, add
+  `"permissions": { "deny": ["Artifact", "mcp__claude-artifacts"] }` to
+  `~/.claude/settings.json`.
 - Tell the rubrics about your codebase: one file per rubric at
   `docs/review/<rubric>.md`. Starting points in [`templates/`](templates/README.md).
 - Write the verify recipe once: ask for one and the `verify-recipe` skill

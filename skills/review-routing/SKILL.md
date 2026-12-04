@@ -174,3 +174,10 @@ Each checklist's **severity floor** lists findings that are always 🔴 at any
 effort; a project's review SOP may add more, also Critical. Each checklist's **Do NOT
 report** list still binds in diff review and excludes out-of-scope
 suggestions and restated project instructions.
+
+## Where the review goes
+
+The review goes in your reply. Publish it as an artifact only when
+`node ${CLAUDE_PLUGIN_ROOT}/skills/delivery-pipeline/scripts/config.mjs get pages`
+prints `artifact`, the default; `file` and `none` publish nothing. A dispatched
+reviewer never publishes.

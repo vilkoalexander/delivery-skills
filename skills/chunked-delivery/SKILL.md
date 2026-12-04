@@ -64,7 +64,7 @@ If the project has its own copy of this skill, the copy of the project wins.
 4. **Write Simplified Technical English.** See "Writing" below.
 5. **Do not do these things unless the human tells you to:**
    - start the next chunk (long-run mode is the only exception);
-   - publish a review map;
+   - make a review map;
    - change the plan. If a chunk shows that the plan is wrong, stop work
      immediately and tell the human. Do not remove the run marker. The human
      and you change the plan together. Then the loop continues.
@@ -118,6 +118,21 @@ rules. Code, commands, tool output and quoted text do not change.
 
 If the setting is `free`, do not read the file. Remove the Simplified
 Technical English line from the Global Constraints.
+
+## Pages
+
+`node delivery-pipeline/scripts/config.mjs get pages` prints where a page
+goes: a review map, or any report you make into a page. Reports stay in chat
+in every setting.
+
+| Setting | Do |
+| --- | --- |
+| `artifact` (default) | Publish the page as a private artifact and give the link |
+| `file` | Write the page under `$WORKSPACE` and give its path. Do not publish an artifact |
+| `none` | Make no page. Do not offer `map`. Do not publish an artifact |
+
+This setting wins over any general instruction to publish finished work. A
+subagent does not publish.
 
 ## Roles and models
 
@@ -178,9 +193,9 @@ whole-tree review at the end includes it.
    run `bash delivery-pipeline/scripts/static-gate.sh init`. Then stop. The
    human reads and corrects the draft before the run starts. Do not write or
    change its commands during a run to make a chunk pass.
-4. Read the `writing` setting.
+4. Read the `writing` and `pages` settings.
 5. Run `bash chunked-delivery/scripts/run.sh start`. This marks the checkout.
-   It prints the `writing` setting. Obey that line.
+   It prints the `writing` and `pages` settings. Obey those lines.
    The hook now applies the refusals of rule 3. The marker stays after a
    crash. If `start` says that a run is active already, do not stop it
    without a word: ask the human. `run.sh start --resume` continues that run
@@ -492,8 +507,8 @@ Do not start the next chunk. Do not prepare it. Do not read the next tasks.
 | The human says | Do |
 | --- | --- |
 | `next` | Start the next chunk at step 1 |
-| `fix <thing>` | Dispatch a fix implementer and a scoped re-review. Write the report of the same chunk again. If a map exists, publish it again before the report. If the thing is a defect in a reviewed file, count it for `human_found`. Then offer one line for `docs/review/<rubric>.md` of that rubric, as a rule that a reviewer can examine. Write the line only if the human says yes |
-| `map` | Read `references/review-map.md`. Make and publish the map for this chunk. Answer with the link. Continue to wait |
+| `fix <thing>` | Dispatch a fix implementer and a scoped re-review. Write the report of the same chunk again. If a map exists, make it again before the report. If the thing is a defect in a reviewed file, count it for `human_found`. Then offer one line for `docs/review/<rubric>.md` of that rubric, as a rule that a reviewer can examine. Write the line only if the human says yes |
+| `map` | Read `references/review-map.md`. Make the map for this chunk where `pages` says. Answer with the path or the link. With `none`, say that pages are off. Continue to wait |
 | `redo` | Get a confirmation first: there are no commits, thus the discarded work is a real loss. Add the run-log line with `decision=rejected`. Then run `bash chunked-delivery/scripts/redo.sh "$N"`. It returns the tree to the record of step 1 and saves what it discards as a patch. Then start the chunk again at step 2a, with the correction as added context. Not available in long-run mode |
 | `stop` | Stop. Add the run-log line with `decision=stopped` if the human did not approve the chunk. Report the chunks that are complete and the chunks that you did not start. Then run `bash chunked-delivery/scripts/run.sh stop` |
 | words that reject the design of the chunk | It is a `redo`. Say so and get the confirmation. Add the run-log line with `decision=rejected` before you build the chunk again |
@@ -558,7 +573,7 @@ Cross:   <one line verdict, or "not run — low risk">
 Rulings: <only decisions that could have gone the other way. Omit if none.>
 
 Read it:  git diff
-Map:      <link>   (only when a map was published)
+Map:      <path or link>   (only when a map exists)
 Next:     "next" · "fix <thing>" · "redo" · "stop"
 ```
 
@@ -569,10 +584,10 @@ plan file (`2e`, `3a`) in text for the human. If the cut changes during a
 run, show the full new chunk list immediately and say what changed.
 
 Offer a review map when the chunk has more than approximately twenty files or
-more than one layer (backend, shared contracts, UI). To offer it, add
-`· "map"` to the `Next:` line. Do not publish a map unless the human says
-`map`. After a map exists, publish it again after each fix round and put the
-link on the `Map:` line.
+more than one layer (backend, shared contracts, UI), and `pages` is not
+`none`. To offer it, add `· "map"` to the `Next:` line. Do not make a map
+unless the human says `map`. After a map exists, make it again after each fix
+round and put its path or link on the `Map:` line.
 
 ### The Flow line
 

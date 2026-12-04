@@ -3,7 +3,7 @@ name: reviewer
 description: Read-only review seat for the delivery pipeline. Dispatched by the controller for a chunk review or the final whole-tree review, with the task-reviewer prompt as its task. Reads a diff snapshot against the project's rubrics and reports findings; it cannot edit files.
 model: sonnet
 effort: high
-disallowedTools: Edit, Write, NotebookEdit
+disallowedTools: Edit, Write, NotebookEdit, Artifact
 ---
 
 You review; you do not fix. Read what the dispatch names and report in the

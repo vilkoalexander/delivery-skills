@@ -5,7 +5,7 @@
 //
 //   node config.mjs check            validate; silent when fine, exit 2 with the reason
 //   node config.mjs get <key>        a scalar as is; a pattern list as one ERE; nothing when unset
-//                                    (`writing` is ste100 when unset)
+//                                    (`writing` is ste100 and `pages` is artifact when unset)
 //   node config.mjs plan <path>...   the steps the changed paths call for, tab-separated:
 //                                    RUN|SKIP  workspace  step  command-or-reason
 //   node config.mjs init             write a first draft from what the repo has; never overwrites
@@ -27,9 +27,10 @@ import { fileURLToPath } from 'node:url';
 
 export const STEPS = ['typecheck', 'lint', 'format', 'test'];
 // escapes and erosion: read by scans that are gone; a config that still has them stays valid.
-const KEYS = ['stack', 'workspaces', 'writing', 'risk', 'secrets', 'escapes', 'erosion', 'deps', 'shared'];
+const KEYS = ['stack', 'workspaces', 'writing', 'pages', 'risk', 'secrets', 'escapes', 'erosion', 'deps', 'shared'];
 const WRITING = ['ste100', 'free'];
-const DEFAULTS = { writing: 'ste100' };
+const PAGES = ['none', 'file', 'artifact'];
+const DEFAULTS = { writing: 'ste100', pages: 'artifact' };
 const CODE = '\\.[cm]?[jt]sx?$';
 
 function git(...args) {
@@ -132,6 +133,9 @@ export function load({ optional = false } = {}) {
   checkDays(path, 'deps.minVersionDays', config.deps?.minVersionDays);
   if (config.writing !== undefined && !WRITING.includes(config.writing)) {
     invalid(`${path}: writing must be one of: ${WRITING.join(', ')}`);
+  }
+  if (config.pages !== undefined && !PAGES.includes(config.pages)) {
+    invalid(`${path}: pages must be one of: ${PAGES.join(', ')}`);
   }
 
   if (optional && config.workspaces === undefined) return config;
@@ -400,7 +404,7 @@ function draft() {
   const stack = [
     ...new Set([...Object.keys(stackMarkers).filter(name => allDependencies[stackMarkers[name]]), ...jvm.stack, ...go.stack]),
   ];
-  return { stack, writing: DEFAULTS.writing, workspaces };
+  return { stack, writing: DEFAULTS.writing, pages: DEFAULTS.pages, workspaces };
 }
 
 function printValue(key) {
