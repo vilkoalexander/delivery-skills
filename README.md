@@ -19,11 +19,15 @@ Or install it yourself, inside Claude Code:
    Node first.
 2. Run `claude plugin marketplace add vilkoalexander/delivery-skills`, then
    `claude plugin install delivery-skills@vilkoalexander`.
-3. Check `ast-grep --version`. If missing, ask the user whether to run
-   `brew install ast-grep`. Without it the review scans fall back to text
-   matching, which still works.
+3. Run the setup wizard now. The plugin's skills load only in the next
+   session, so take the `installPath` of `delivery-skills@vilkoalexander` from
+   `claude plugin list --json`, read `skills/setup/SKILL.md` there and follow
+   it, with `${CLAUDE_PLUGIN_ROOT}` meaning that path. It asks which stacks
+   the user works in, turns the other stacks' review skills off and offers to
+   install `ast-grep`.
 4. Tell the user to start a new Claude Code session so the skills load, and
-   that `claude plugin update delivery-skills@vilkoalexander` updates it.
+   that `claude plugin update delivery-skills@vilkoalexander` updates the
+   plugin and `/delivery-skills:setup` changes the stacks later.
 
 Claude Code skills for building with subagents while you stay the one who
 accepts the code. You bring the idea and make the decisions. Agents turn it
@@ -133,6 +137,7 @@ goes to the next model up.
 | `comment-cleanup` | Removes comments a reader does not need. |
 | `reuse-guardrails` | Audits whether the project stops agents rewriting what already exists. |
 | `memory-dash` | Dashboard and audit of Claude Code auto-memory across projects. |
+| `setup` | Turns the review skills for stacks you do not use on or off for this machine. The first session after install offers it. |
 | `verify-recipe` | Writes how an agent starts the app, drives it and shows what happened, and a feature map with one file per feature. The verifier reads both and does not rediscover the project each chunk. |
 | `run-retro` | Looks back at one run: what you had to fix or decide late, and the check, rubric line or glossary term that prevents it next time. |
 | `factory-floor` | Local page that shows a run live: stations, gate steps, agents, tokens, refusals. |
