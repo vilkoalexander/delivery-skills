@@ -1,5 +1,30 @@
 # delivery-skills
 
+Paste this into Claude Code:
+
+```
+Install the Claude Code plugin from https://github.com/vilkoalexander/delivery-skills by following the "Install steps for Claude" in its README.
+```
+
+Or install it yourself, inside Claude Code:
+
+```
+/plugin marketplace add vilkoalexander/delivery-skills
+/plugin install delivery-skills@vilkoalexander
+```
+
+### Install steps for Claude
+
+1. Check `node --version` works. If not, stop and tell the user to install
+   Node first.
+2. Run `claude plugin marketplace add vilkoalexander/delivery-skills`, then
+   `claude plugin install delivery-skills@vilkoalexander`.
+3. Check `ast-grep --version`. If missing, ask the user whether to run
+   `brew install ast-grep`. Without it the review scans fall back to text
+   matching, which still works.
+4. Tell the user to start a new Claude Code session so the skills load, and
+   that `claude plugin update delivery-skills@vilkoalexander` updates it.
+
 Claude Code skills for building with subagents while you stay the one who
 accepts the code. You bring the idea and make the decisions. Agents turn it
 into a plan, build one small chunk at a time, and stop so you can read the
@@ -10,16 +35,6 @@ diff. Nothing is committed for you.
 | You | The idea, every decision, the final read of each diff |
 | Agents | Edge cases as questions, the code, a first review, running the change |
 | Scripts | Everything that has one right answer |
-
-## Install
-
-```
-/plugin marketplace add vilkoalexander/delivery-skills
-/plugin install delivery-skills@vilkoalexander
-```
-
-Skills show up as `delivery-skills:<name>`. Start a run by asking for a plan
-to be built in chunks.
 
 ## A run
 
