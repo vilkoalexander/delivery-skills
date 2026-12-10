@@ -222,5 +222,7 @@ touch .golangci.yml && rm docs/review/delivery.json && bash "$gate" init > /dev/
 has "go: golangci-lint when configured" 0 '^golangci-lint run \./\.\.\.$' q 'workspaces|.|lint|run'
 printf 'module shop\n' > go.mod && rm internal/cart/cart.templ docs/review/delivery.json && bash "$gate" init > /dev/null
 has "plain go: no templ, no htmx"      0 '^\["go"\]$' q stack
+mkdir -p infra && touch infra/main.tf && rm docs/review/delivery.json && bash "$gate" init > /dev/null
+has "a .tf file adds terraform"       0 '^\["go","terraform"\]$' q stack
 
 finish

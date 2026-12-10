@@ -33,6 +33,7 @@ directory depth: backend units nest.
 | `*_test.go` | `go-service-review` (its §7 Tests) |
 | `*.html`, `*.gohtml`, `*.tmpl`, `*.templ` that carry `hx-` attributes or load htmx, and the layout they fill | `htmx-review` |
 | A shared contract package consumed by more than one app — `libs/shared/**`, `packages/shared/**`, `packages/contracts/**`, `packages/api-types/**`, or whatever the project names it | `api-contract-review` |
+| `*.tf` under a Terraform root or module, and a saved `terraform plan` output | `terraform-review` |
 | `*.tsx` under a React or React Native app | `react-review` |
 | `*.component.ts`, `*.directive.ts`, `*.pipe.ts` with an `@Component`/`@Directive`/`@Pipe` decorator, and their `.html` templates, under an Angular app | `angular-review` |
 | `*.spec.ts`, `*.test.ts`, `*.test.tsx`, anything under `__tests__/`, `test/`, `tests/`, `e2e/` | `test-review` |
@@ -43,7 +44,7 @@ The two Java rows are routed by content when the name does not say: open the
 first thirty lines and route on `@Entity` or `extends …Repository`. The other
 rubrics are written for TypeScript: a Java file is not routed to
 `test-review`, `observability-review` or `api-contract-review`.
-`security-review` reads both languages. A request or
+`security-review` reads both languages. A `.tf` file goes to `terraform-review` alone: it holds its own sections for secrets and access. A request or
 response class that a TypeScript client mirrors by hand is a contract change
 all the same; name the client file that must change with it.
 

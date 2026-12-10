@@ -5,3 +5,5 @@ research_notes/
 .claude/
 .gstack/
 docs/
+__pycache__/
+*.pyc

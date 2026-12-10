@@ -15,12 +15,12 @@ has "status before setup"              0 '^setup not done$' node "$setup" status
 echo "# nothing off leaves settings alone"
 mkdir -p "$CLAUDE_CONFIG_DIR"
 printf '{"permissions":{"allow":["Read"]}}' > "$settings"
-has "all stacks on" 0 '^off: none$' node "$setup" apply frontend node java go
+has "all stacks on" 0 '^off: none$' node "$setup" apply frontend node java go infra
 eq  "settings file not rewritten" "$(cat "$settings")" '{"permissions":{"allow":["Read"]}}'
 rm -rf "$CLAUDE_CONFIG_DIR" "$CLAUDE_PLUGIN_DATA"
 
 echo "# apply with no settings file"
-has "keeps the picked stacks on" 0 '^off: frontend, java$' node "$setup" apply node go
+has "keeps the picked stacks on" 0 '^off: frontend, java, infra$' node "$setup" apply node go
 out=$(deny)
 sees   "denies a frontend skill"  '^Skill\(delivery-skills:react-review\)$' "$out"
 sees   "denies a java skill"      '^Skill\(delivery-skills:jpa-schema-review\)$' "$out"
@@ -33,7 +33,7 @@ node -e '
 const fs=require("fs"),p=process.argv[1],s=JSON.parse(fs.readFileSync(p));
 s.permissions.deny.unshift("Bash(rm -rf:*)","Skill(delivery-skills:go-service-review)");
 s.model="opus";fs.writeFileSync(p,JSON.stringify(s));' "$settings"
-has "switches stacks" 0 '^off: node$' node "$setup" apply frontend java go
+has "switches stacks" 0 '^off: node$' node "$setup" apply frontend java go infra
 out=$(deny)
 sees   "foreign Bash rule stays"           '^Bash\(rm -rf:\*\)$' "$out"
 sees   "user's own deny of a skill stays"  '^Skill\(delivery-skills:go-service-review\)$' "$out"
@@ -43,7 +43,7 @@ eq     "other settings stay" "$(node -e 'console.log(require(process.argv[1]).mo
 [ -f "$settings.delivery-skills.bak" ] && ok "backs up settings" || nok "backs up settings" "no backup"
 
 echo "# everything on"
-has "no stack off" 0 '^off: none$' node "$setup" apply frontend node java go
+has "no stack off" 0 '^off: none$' node "$setup" apply frontend node java go infra
 eq  "only foreign rules left" "$(deny | tr '\n' ' ')" 'Bash(rm -rf:*) Skill(delivery-skills:go-service-review) '
 
 echo "# refusals"

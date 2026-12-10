@@ -10,6 +10,7 @@ const GROUPS = {
   node: ['nestjs-service-review', 'prisma-schema-review', 'api-contract-review'],
   java: ['spring-service-review', 'jpa-schema-review'],
   go: ['go-service-review'],
+  infra: ['terraform-review'],
 };
 const rule = (skill) => `Skill(delivery-skills:${skill})`;
 

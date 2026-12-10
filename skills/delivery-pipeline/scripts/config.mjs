@@ -404,6 +404,7 @@ function draft() {
   const stack = [
     ...new Set([...Object.keys(stackMarkers).filter(name => allDependencies[stackMarkers[name]]), ...jvm.stack, ...go.stack]),
   ];
+  if (tracked('*.tf')) stack.push('terraform');
   return { stack, writing: DEFAULTS.writing, pages: DEFAULTS.pages, workspaces };
 }
 

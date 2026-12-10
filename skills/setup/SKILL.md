@@ -1,6 +1,6 @@
 ---
 name: setup
-description: Use when the user runs /delivery-skills:setup, when a SessionStart note says delivery-skills setup has not run, or when the user asks to turn delivery-skills review skills on or off for a stack (frontend, Node backend, Java, Go).
+description: Use when the user runs /delivery-skills:setup, when a SessionStart note says delivery-skills setup has not run, or when the user asks to turn delivery-skills review skills on or off for a stack (frontend, Node backend, Java, Go, Terraform).
 ---
 
 # Setup
@@ -19,6 +19,7 @@ The script is `${CLAUDE_PLUGIN_ROOT}/skills/setup/scripts/setup.mjs`.
    - `node`: NestJS, Prisma, shared API contracts
    - `java`: Spring, JPA and Flyway
    - `go`: Go services
+   - `infra`: Terraform
 
    Always on, not asked: the delivery pipeline, review routing, and the
    security, observability, test, comment-cleanup, reuse-guardrails and

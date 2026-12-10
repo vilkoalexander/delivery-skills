@@ -73,7 +73,7 @@ rules=(
   'high :: money path :: (?i)(payment|billing|ledger|invoice|checkout|wallet|stripe|subscription)'
   'high :: env or secrets :: (^|/)\.env(\.|$)'
   'high :: env or secrets :: (?i)(^|[^a-z])(secrets?|credentials?)([^a-z]|$)'
-  'high :: CI, deploy, infra :: (^|/)\.github/workflows/|(^|/)(Dockerfile|docker-compose[^/]*|helm|terraform|k8s|deploy|infra)(/|\.|$)'
+  'high :: CI, deploy, infra :: (^|/)\.github/workflows/|(^|/)(Dockerfile|docker-compose[^/]*|helm|terraform|k8s|deploy|infra)(/|\.|$)|\.tf$|\.tfvars$'
 
   # low — local, visible, cheap
   'low :: tests :: \.(spec|test)\.[cm]?[jt]sx?$|(^|/)(__tests__|test|tests|e2e|cypress|playwright|testFixtures|integrationTest)/|(Test|Tests|IT)\.(java|kt)$|_test\.go$'

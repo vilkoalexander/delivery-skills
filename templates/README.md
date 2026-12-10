@@ -33,6 +33,7 @@ will skim both.
 | `test-review.md` | `docs/review/test-review.md` |
 | `observability-review.md` | `docs/review/observability-review.md` |
 | `security-review.md` | `docs/review/security-review.md` |
+| `terraform-review.md` | `docs/review/terraform-review.md` |
 | `react-screen-authoring.md` | `docs/review/react-screen-authoring.md` |
 | `verify.md` | `docs/review/verify.md` — not a rubric layer: how an agent starts, drives and cleans up the app. The `verify-recipe` skill writes it |
 | `verify-feature.md` | `docs/review/features/<feature>.md` — one per user-facing feature, with a `README.md` index beside them |
@@ -54,7 +55,7 @@ commit is gone; the check then uses the last commit of the document.
 
 | Key | Read by | Meaning |
 | --- | --- | --- |
-| `stack` | `review-routing` | frameworks in the repo; a rubric for one not listed is not routed. `spring` and `jpa` are the Java ones; `go`, `templ` and `htmx` the Go ones |
+| `stack` | `review-routing` | frameworks in the repo; a rubric for one not listed is not routed. `spring` and `jpa` are the Java ones; `terraform` the infrastructure one; `go`, `templ` and `htmx` the Go ones |
 | `writing` | `chunked-delivery` | `ste100` (default): reports, findings, questions, comments and documents of a run are ASD-STE100 Simplified Technical English. `free` sets it off |
 | `workspaces.<dir>.<step>` | `static-gate.sh check` | the command for `typecheck`, `lint`, `format`, `test` or any step you name, run in `<dir>`. A string runs whenever the workspace changed; `{ "run", "files" }` runs only when a changed path matches `files`; `false` says the workspace has none. `{files}` becomes the changed paths that still exist, relative to `<dir>`. A changed path belongs to the longest `<dir>` that contains it; `.` is the root |
 | `risk.high`, `risk.medium` | `risk.sh` | patterns for paths that are always that class |
@@ -80,7 +81,8 @@ The rubric scripts take project-specific names from the environment:
 | `REVIEW_FILES` | nestjs, spring, go | space-separated files under review; limits the missing-spec check to them |
 | `LOG_CALL`, `SECRETS` | observability | regex for the project's log call; extra field names that must never be logged |
 | `INPUT`, `GUARD` | security | extra names that hold outside input; regex for what authorizes a handler or marks it public, `""` when a global guard or URL rules decide |
-| `AUTHZ` | spring | regex for the annotations that authorize a handler; `""` when the project authorizes by URL |
+| `AUTHZ` | spring, nestjs | regex for the annotations or decorators that authorize a handler; `""` when the project authorizes by URL or a global guard alone |
+| `PUBLIC_PORTS` | terraform | ports that may take `0.0.0.0/0` ingress, `\|`-separated (default `80\|443`) |
 | `REMOTE_CALL` | spring, go | regex for calls that leave the process: HTTP, object store, bot, mail |
 | `HANDLER` | go | regex for what marks a handler signature, for a router that is not `net/http`, gin, echo or fiber |
 | `HTMX_VERSION` | htmx | `2` or `4`, when the scan cannot read the htmx major from a script tag, `package.json` or a vendored file |
