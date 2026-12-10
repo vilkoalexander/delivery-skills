@@ -85,6 +85,13 @@ to omit scoping.
   *authorization* failures: no membership, wrong role.
 - **[hard] Nested writes and `include` / `select` reach other models** — a
   relation traversal must not escape the tenant. Check the include tree.
+- **[hard] A one-row write through a scoped `updateMany` / `deleteMany`
+  checks `count`.** `count === 0` answers 404: the row is gone or belongs to
+  another tenant. That branch is the race guard, not dead code.
+- **[context] A new compound unique that includes `<tenant>` is registered
+  with the query-time backstop**, when the project has one that decides
+  whether a `findUnique` is scoped. Unregistered, a scoped lookup reads as
+  unscoped and throws 500.
 - **[context] Guard-time queries run before the tenant context exists.** A
   guard's own membership lookup is unscoped by design. Do not flag it; do not
   copy the pattern into a service.
@@ -140,6 +147,19 @@ No type-aware lint here, so nothing but this review catches the following.
 - **[hard] Guard stack order matches the siblings** — an auth guard before a
   tenant guard that reads `req.user`, plus whatever interceptor sets the
   request-scoped tenant context. The project layer names the exact stack.
+- **[hard] Every write route is authorized, or public on purpose.** With a
+  global guard a route is covered and only the public marker opens it;
+  without one, each handler or its class carries the guard or permission
+  decorator. A write route bare beside decorated siblings is open, or dead
+  behind a guard that refuses an unlabeled route. Always 🔴 when open.
+  `scripts/scan.sh` flags the bare ones (`AUTHZ` sets the decorator regex).
+- **[hard] A request body never sets a server-owned field** — owner,
+  tenant, role, status, price, `createdBy`. The DTO omits it; the service
+  sets it from the context.
+- **[prefer] Authorization is declared, not hand-written.** A route asks for
+  a permission through a guard or decorator; `if (user.role === …)` inside a
+  service method drifts from the declared map. Object-level ownership checks
+  in the service are a different thing and stay there.
 - **[hard] Read the request context through the project's decorator**
   (`@CurrentUser()`, `@TenantCtx()`), not by reaching into `req` — the
   decorator carries the "guard must have run" assertion.
@@ -275,3 +295,5 @@ In this stack:
   do not propose them as gaps.
 - Renaming things after sprints or tickets.
 - TODO shapes the project mandates.
+- The not-found branch after a scoped `updateMany` / `deleteMany` count, as
+  dead code.

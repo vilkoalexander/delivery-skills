@@ -121,6 +121,11 @@ scheme the schema uses. The rule is consistency with the siblings.
 - **[prefer] One table-naming scheme** — `@@map` to snake_case plural, or no
   `@@map` anywhere. Mixed is the finding.
 - **[prefer] Enums over free-text status columns**, values SCREAMING_SNAKE.
+- **[hard] A lifecycle state is one `status` enum, not `is*` / `has*`
+  booleans.** Two booleans allow states that cannot exist (`isActive` and
+  `isArchived` both true), and moving to an enum later is a backfill. Soft
+  removal is a nullable `archivedAt` / `deletedAt` timestamp, which also says
+  when. A boolean for a true yes/no preference is fine.
 - **[hard] Every non-obvious column carries a why-comment** (`///`). A new
   column with a non-obvious purpose and no comment is a finding. The project
   layer names the model that sets the bar.
@@ -185,6 +190,9 @@ A schema is wrong if the queries it must serve cannot use an index.
 - **[hard] Every `SUM(delta)` read path has an index** covering the grouping
   key, e.g. `@@index([<tenant>, accountId, currency, createdAt])`.
 - **[prefer] A new filterable column gets an index with `<tenant>` leading.**
+- **[hard] No order or cursor on `id` alone unless ids are time-ordered.**
+  uuid v4 and cuid do not sort by creation, and neither does a mix after an
+  id-strategy change. Sort by `createdAt` with `id` as the tie-breaker.
 - **[context] Do not add an index per column.** Every index costs write
   throughput and only the leading columns are usable. Name the query it
   serves, in a comment, or do not add it.

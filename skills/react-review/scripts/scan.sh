@@ -84,6 +84,11 @@ if in_file class-name 'className=' && { in_file style-object 'style=\{\{' || in_
   flag "Mixed styling systems — className and style objects in one file"
 fi
 
+if grep -qs '"nativewind"' package.json "$(dirname "$file")/../package.json" "$(git rev-parse --show-toplevel 2>/dev/null)/package.json"; then
+  report "space-x / space-y / divide on NativeWind — use gap-*; child selectors are only partly supported on native" \
+    'className=.*[^a-z-](space-[xy]-|divide-[xy]?)'
+fi
+
 # --- React 19 / hooks ---------------------------------------------------------
 check "forwardRef — obsolete on React 19, take ref as a normal prop (skip on React 18)" forward-ref \
   'forwardRef'
@@ -99,6 +104,11 @@ check "any / as any — type it or use unknown + guard" any-type \
   ':[[:space:]]*any\b|as any\b'
 check "Non-null assertion — handle the null instead" non-null \
   '[]A-Za-z0-9_)]!(\.|\[)'
+
+# --- data access -------------------------------------------------------------
+if has 'getToken\(' && has '\bfetch\('; then
+  flag "getToken() and fetch() in a component — go through the project's API client or query hook" "$(grep -nE 'getToken\(|\bfetch\(' "$file")"
+fi
 
 # --- hygiene -----------------------------------------------------------------
 check "console.* left in" console \

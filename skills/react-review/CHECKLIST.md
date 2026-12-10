@@ -122,7 +122,8 @@ compiler already does.
 ### Role fit
 
 `react-screen-authoring/CHECKLIST.md` §1 is the roles table: container, view,
-primitive, builder, behaviour hook, query hook, and what each may import.
+primitive, builder, row container, behaviour hook, query hook, and what each
+may import.
 This rubric judges a finished file against that table; the two must never
 describe different shapes. Apply this subsection when the project has
 adopted the split — its lint config carries the role blocks, or
@@ -142,6 +143,9 @@ in one line.
 - **[hard] Builders take `t`, `locale`, domain labels and clock values as
   arguments**, never as imports. An imported singleton or `Date.now()` inside
   a builder makes its spec untestable in Node.
+- **[prefer] A write that belongs to one row is that row's.** A screen that
+  keeps a pending-id set or an error map keyed by row id to show per-row
+  progress → a row container that owns its mutation.
 - **[prefer] Line caps, code lines only:** container 150, view and primitive
   250, hook 100. Over the cap without a file-level exception and its why →
   report; with one → do not.
@@ -163,6 +167,13 @@ in one line.
   the fetch to the container, the rest a view.
 - **[prefer] Prop drilling** — a prop threaded through 3+ layers untouched →
   context or composition.
+- **[hard] A component never builds an authenticated request itself.** A
+  `getToken()` + `fetch` in a component bypasses the project's API client or
+  query hook: the retry, the error mapping and the token refresh are gone,
+  and it double-fetches when the auth SDK re-creates its token getter.
+- **[context] An error boundary reports what it catches** to the project's
+  crash or error reporter, or says it is display-only. A boundary that only
+  renders a fallback hides the failure from everyone but the user.
 
 ## 3. Comment quality
 
@@ -216,6 +227,15 @@ siblings use — the rule is consistency with it, not a preference.
 - **[hard] Mixed styling systems** — a `style={{}}` object in a codebase that
   styles with classes, or a class string in one that uses StyleSheet. One
   system per file, matching the siblings.
+- **[prefer] A theme-value hook only where classes cannot reach** — an
+  icon `color`, `android_ripple`, an animated value. Ordinary styling goes
+  through the classes or tokens the siblings use.
+- **[prefer] NativeWind: `gap-*`, not `space-x-*` / `space-y-*` /
+  `divide-*`.** Those utilities rely on child selectors that native support
+  only partly, so the spacing silently disappears on a device.
+- **[context] Do not fight a wrapper that owns layout.** A child that pads
+  itself inside a screen wrapper that already pads doubles the inset; use
+  the wrapper's escape-hatch prop.
 - **[context] Conditional styles** — declare both branches rather than only the
   "on" state. A class that only appears conditionally can leave the base style
   undefined instead of reset.
@@ -265,6 +285,10 @@ Skip this section for a web-only component; the a11y rules move to
   when the project drives UI tests. Add `accessibilityState` for
   selected/disabled/checked controls. A `Pressable` marked `accessible` must
   carry the full spoken label — children are not individually focusable.
+- **[hard] The pressable owns role and state.** When an indicator (a
+  checkbox square, a radio dot, a chevron) sits inside a `Pressable`,
+  `accessibilityRole` and `accessibilityState` go on the `Pressable`; the
+  indicator is decoration.
 - **[hard] Label quality** — the label is a noun phrase naming the control, not
   the visible text dumped verbatim and not "button" (the role already says that).
 - **[hard] Tap target** — interactive rows/buttons meet the 44pt minimum.
@@ -276,11 +300,28 @@ Skip this section for a web-only component; the a11y rules move to
 - **[hard] No single-platform code paths** unless the project ships to one
   platform only. `Platform.OS === 'ios'` with no Android branch is a finding
   on a two-platform app.
+- **[hard] Expo in a monorepo: a native package is a direct dependency of
+  the app.** Autolinking reads only the app's own `package.json`. A native
+  module that arrives transitively (through an auth or UI SDK) is bundled by
+  Metro and works in Expo Go, then crashes a standalone build with `Cannot
+  find native module`. Add it to the app's `package.json`, at the version the
+  root already resolves.
+- **[hard] The splash screen is hidden above the error boundary.** On Expo
+  SDK 52+ it no longer hides itself; a `hideAsync()` in a component under the
+  boundary never runs when that component throws, and the splash covers the
+  error screen.
+- **[context] Edge-to-edge on Android** — when the app draws under the status
+  bar, insets are per screen; a fixed top padding on one platform only is a
+  finding.
 
 ## 8. Codebase consistency
 
 AI code type-checks and still drifts from house style. Compare to the sibling.
 
+- **[hard] User-facing text goes through the project's i18n layer** when it
+  has one — JSX text and the string props a user reads or hears
+  (`accessibilityLabel`, `placeholder`, `title`). A JSX-only lint rule does
+  not see a string built in a `.ts` helper.
 - **[hard] Imports** — use the project's path aliases, never deep relative
   paths (`../../..`).
 - **[prefer] Naming & ordering** — handler names (`handleX`), prop order, export
@@ -304,5 +345,7 @@ AI code type-checks and still drifts from house style. Compare to the sibling.
 - Deep performance analysis (list virtualization internals, re-render
   profiling, Hermes) — name the concern once and point at the project's perf
   guidance, do not duplicate it.
+- Arbitrary values inside a design-system primitive's own file — that is
+  its implementation. Flag them at call sites, and never copy them outward.
 - Style-only rewrites of untouched sibling/legacy code. Review the file in front
   of you; do not commission a migration.

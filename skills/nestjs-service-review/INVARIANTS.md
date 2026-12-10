@@ -43,7 +43,7 @@ through `where`.
 | A `'P2002'` string literal | a `PRISMA_ERROR_CODES` constant |
 | An English error string | an i18n function or a messages constant |
 | Reading `req.user` / `req.tenant` directly | a param decorator |
-| A role check | an `assertRole`-style helper on the tenant service |
+| A role check in a service body | a permission decorator and guard; an `assertRole`-style helper only where the role decides data, not access |
 | A hand-built context object in a test | a test-utils factory |
 | A hand-written type for a query result | `Prisma.validator` + `Prisma.XGetPayload` |
 | A Prisma middleware (`$use`) | a client extension (`$extends`) |

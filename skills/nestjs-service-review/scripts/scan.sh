@@ -13,6 +13,9 @@
 # Env:   TENANT_FIELD   tenant key (default: tenantId; "" = skip scoping checks)
 #        EXEMPT_MODELS  Prisma model accessors deliberately unscoped, |-separated,
 #                       in client-property case (user|tenant|apiToken)
+#        AUTHZ          regex for a route-level authorization decorator
+#                       (default: @UseGuards|@Roles|@Permissions|@Public|...;
+#                       "" = skip the write-route check)
 #        AST_GREP       ast-grep binary to use
 #        SCAN_TEXT_ONLY=1  use the line patterns even with ast-grep
 set -uo pipefail
@@ -202,6 +205,27 @@ if [[ $file == *.controller.ts ]]; then
   check "Prisma access in a controller — belongs in the service" prisma-access 'prisma\.'
   check "Route id param without a Parse*Pipe" id-param-without-pipe "@Param\('[a-zA-Z]*[iI]d'\)[[:space:]]*[a-zA-Z]+:"
   check "req.* read directly — use the project's param decorator" raw-request '@Req\(\)|req\.(user|tenant|org)'
+fi
+
+# A write route bare beside guarded siblings is open or dead. Judged against the
+# file's own routes, so a project that relies on a global guard sees nothing.
+authz="${AUTHZ-@(UseGuards|Roles|Permissions?|RequirePermissions?|Public|Authorize|CheckPolicies|Auth)\(}"
+if [[ $file == *.controller.ts ]] && [ -n "$authz" ]; then
+  bare=$(AUTHZ_RE="$authz" awk '
+    BEGIN { authz = ENVIRON["AUTHZ_RE"] }
+    { L[NR] = $0 }
+    END {
+      for (i = 1; i <= NR; i++) {
+        if (L[i] !~ /^[[:space:]]*@(Get|Post|Patch|Put|Delete)\(/) continue
+        found = 0
+        for (j = i - 3; j <= i + 3; j++) if (j > 0 && L[j] ~ authz) found = 1
+        if (found) guarded++
+        else if (L[i] ~ /@(Post|Patch|Put|Delete)\(/) bare = bare sprintf("%d: %s\n", i, L[i])
+      }
+      if (guarded) printf "%s", bare
+    }
+  ' "$file")
+  [ -n "$bare" ] && flag "Write route with no authorization decorator while its siblings have one — open, or refused by the guard" "$bare"
 fi
 
 # --- ForbiddenException in a service ----------------------------------------

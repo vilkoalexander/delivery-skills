@@ -165,6 +165,20 @@ scan_schema() {
   local id_strategies
   id_strategies=$(grep -oE '@id[[:space:]]+@default\([a-z]+\(' "$file" | sort -u | wc -l | tr -d ' ')
   [ "$id_strategies" -gt 1 ] && flag "More than one id strategy in this file — match the siblings" "$(grep -nE '@id[[:space:]]+@default' "$file")"
+
+  # --- lifecycle as booleans ------------------------------------------------
+  report "A lifecycle state as a Boolean — one status enum, or a nullable archivedAt" \
+    '^[[:space:]]*(is|has)(Active|Inactive|Archived|Deleted|Removed|Enabled|Disabled|Cancel+ed|Completed|Closed|Open|Published|Draft|Suspended|Blocked|Paid|Approved|Rejected|Pending|Verified|Expired)[A-Za-z]*[[:space:]]+Boolean'
+
+  # --- table naming ----------------------------------------------------------
+  local unmapped
+  unmapped=$(awk '
+    /^model [A-Za-z0-9_]+/ { name = $2; line = FNR; mapped = 0; models++ }
+    /@@map\(/ { mapped = 1; maps++ }
+    /^}/ && name != "" { if (!mapped) list = list sprintf("%d: model %s has no @@map\n", line, name); name = "" }
+    END { if (maps > 0 && list != "") printf "%s", list }
+  ' "$file")
+  [ -n "$unmapped" ] && flag "Model without @@map beside models that have one — one table-naming scheme" "$unmapped"
 }
 
 # --------------------------------------------------------------- migration

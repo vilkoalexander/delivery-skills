@@ -26,6 +26,7 @@ model Order {
 model Entry {
   id        String   @id @default(uuid())
   delta     Int
+  isArchived Boolean
   updatedAt DateTime @updatedAt
   @@map("ledger_entries")
 }
@@ -36,6 +37,9 @@ flags "Float/Decimal in the schema"
 flags "A stored balance column"
 flags "A money-ish field without a minor-unit suffix"
 flags "Tenant scoping"
+flags "Model without @@map beside models that have one"
+flags "A lifecycle state as a Boolean"
+sees  "names the unmapped model" '^1: model Order has no @@map$' "$out"
 sees  "a model without the tenant key"       '^  model Entry has no tenantId — must be a documented exemption$' "$out"
 sees  "an index that does not lead with it"  '^  model Order: index \(\[status\]\) does not lead with tenantId$' "$out"
 misses "a unique key is not held to that"    'model Order: index \(unique\)' "$out"

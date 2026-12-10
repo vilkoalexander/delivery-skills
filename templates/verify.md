@@ -15,6 +15,7 @@ Surface: `<web app at http://localhost:4200>` · also: `<API at :3000, not drive
 - Ready when: `<GET http://localhost:3000/health answers 200 and the log prints "Nest application successfully started">`
 - Needs: `<.env copied from .env.example; DATABASE_URL points at the compose db>`
 - Sign in as: `<demo@example.test / the password in .env.example>`
+- Mobile build: `<a dev build through npx expo run:android, never Expo Go>` · emulator to host: `<http://10.0.2.2:3000>`
 - A second instance: `<not possible, the port is fixed — do not start one while another answers>`
 
 ## Doctor

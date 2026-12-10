@@ -79,6 +79,24 @@ flags  "Platform.OS branch"
 unflags "Hook on the line of an if, for or while"
 unflags "useEffect"
 
+echo "# NativeWind spacing and hand-built requests"
+mkdir -p "$tmp/nw" && cd "$tmp/nw"
+echo '{"dependencies":{"nativewind":"4"}}' > package.json
+cat > List.tsx <<'TSX'
+export function List() {
+  const token = await getToken();
+  fetch('/api/x', { headers: { Authorization: token } });
+  return <View className="flex space-y-2 gap-2" />;
+}
+TSX
+out=$(bash "$scan" List.tsx)
+flags "space-x / space-y / divide on NativeWind"
+flags "getToken\\(\\) and fetch\\(\\) in a component"
+rm package.json
+out=$(bash "$scan" List.tsx)
+unflags "space-x / space-y / divide on NativeWind"
+cd "$tmp/app"
+
 echo "# mode line"
 out=$(SCAN_TEXT_ONLY=1 bash "$scan" Tidy.tsx)
 sees "text mode says so" '^mode: text — SCAN_TEXT_ONLY is set$' "$out"

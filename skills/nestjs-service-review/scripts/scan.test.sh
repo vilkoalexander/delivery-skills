@@ -86,6 +86,24 @@ flags "Prisma access in a controller"
 flags "Route id param without a Parse\*Pipe"
 flags "req.\* read directly"
 unflags "ForbiddenException in a service"
+unflags "Write route with no authorization decorator"
+
+echo "# a bare write route beside guarded ones"
+cat > items.controller.ts <<'TS'
+export class ItemsController {
+  @Roles('admin')
+  @Post()
+  create() {}
+
+  @Delete(':id')
+  remove() {}
+}
+TS
+out=$(bash "$scan" items.controller.ts)
+flags "Write route with no authorization decorator"
+sees  "names the bare route" "^6:   @Delete\\(':id'\\)$" "$out"
+out=$(AUTHZ= bash "$scan" items.controller.ts)
+unflags "Write route with no authorization decorator"
 
 echo "# mode line"
 out=$(SCAN_TEXT_ONLY=1 bash "$scan" orders.controller.ts)

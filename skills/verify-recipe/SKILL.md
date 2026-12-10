@@ -38,6 +38,13 @@ nothing left as a placeholder.
      or Detox flows, a request collection, a debug port. Only when there is
      none, a generic way: a browser tool for web, plain HTTP for a service,
      a PTY for a CLI.
+     A mobile app has three traps the recipe must name. Expo Go, or any
+     client that pre-bundles native modules, hides standalone-build bugs:
+     drive a development or release build. The Android emulator reaches the
+     host at `10.0.2.2`, not `localhost`, and a release build needs cleartext
+     allowed for that host only. A native edit (a gradle property, a release
+     manifest) that `prebuild --clean` regenerates away goes under `Gotchas`
+     with how to re-apply it.
    - *Observe.* What can be captured: screenshots, response bodies, log
      lines, exit codes, rows in the database.
    - *Isolate.* Whether two instances can run side by side. If not, the
