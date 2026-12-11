@@ -59,7 +59,7 @@ deny() {
 }
 
 deny_during_run() {
-  deny "delivery run active on $root: $1. The human commits after handoff; to end the run: bash <chunked-delivery>/scripts/run.sh stop"
+  deny "delivery run active on $root: $1. If the human asked for this after the final report, end the run yourself, then do it: bash <chunked-delivery>/scripts/run.sh stop. Before the final report, ask the human first"
 }
 
 deny_read_only() {

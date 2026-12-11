@@ -70,6 +70,7 @@ out=$(cd "$repo" && bash "$run" status 2>&1); code=$?
 # ---------------------------------------------------------------- git writes, run active
 hook "commit blocked"            2 "$(bash_json 'git commit -m "x"')"
 grep -qi "run.sh stop" <<< "$last_err" && ok "reason says how to end the run" || nok "reason says how to end the run" "$last_err"
+grep -qi "asked for this after the final report, end the run yourself" <<< "$last_err" && ok "reason says who ends the run" || nok "reason says who ends the run" "$last_err"
 hook "add blocked"               2 "$(bash_json 'git add .')"
 grep -q "snapshot.sh" <<< "$last_err" && ok "add: the reason names snapshot.sh" || nok "add: the reason names snapshot.sh" "$last_err"
 hook "add -N blocked"            2 "$(bash_json 'git add -N .')"

@@ -69,4 +69,9 @@ human reads it, commits what is correct, and ships it in the way of the
 project.
 
 End the handoff with one line: `retro` looks at this run with the `run-retro`
+A request to commit, push or open a pull request after the final report says
+that there is no `fix`. Run `run.sh stop` yourself as its own command, then do
+what the human asked. Do not ask for a second approval, and do not give the
+human the commands to type.
+
 skill. Do not start it unless the human says so.

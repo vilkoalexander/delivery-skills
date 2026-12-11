@@ -37,6 +37,9 @@ If the project has its own copy of this skill, the copy of the project wins.
    `git add`, `git push`, `git merge` or opens a pull request. This applies to
    each task, to the end of a clean run, and to a worktree branch. A ruling
    cannot change this rule. The work stays in the working tree for the human.
+   The rule ends with the run. When the human asks for a commit, a push or a
+   pull request, obey the `commit` row of step 9. Do not give the human the
+   commands to type.
 2. **Do not read a diff snapshot.** Your sources are the implementer reports,
    the reviewer reports and `git diff --stat`. A chunk diff stays in the most
    expensive context for the remaining run.
@@ -532,6 +535,7 @@ in a report. Take the counts from the line that `snapshot.sh after "$N"`
 prints. Take the `Files` line from
 `DELIVERY_BASE=$(bash chunked-delivery/scripts/snapshot.sh base "$N") bash delivery-pipeline/scripts/risk.sh`. Take the
 `Changed` lines from the implementer reports and the reviewer reports. Do not
+| `commit`, `push`, `open a PR`, `ship` | After the final report, this is the approval of the work and the end of the run: run `bash chunked-delivery/scripts/run.sh stop` as its own command, then do what the human asked. Do not ask again. Before the final report, ask one question: end the run now, with the chunks that did not start and the `redo` records lost? On a yes, do the `stop` row, then what the human asked |
 read the diff to write the report. If `risk.sh` prints a `mixed:` line, put it
 on the `Rulings:` line: a dependency change shares the chunk with other work.
 
