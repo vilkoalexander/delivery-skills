@@ -227,6 +227,24 @@ whole-tree review at the end includes it.
 
 Then do phase 2: read `references/plan.md`.
 
+## Parts of other skills
+
+`skills` in `docs/review/delivery.json` can name files of another installed
+skill for a step: `plan`, `tests`, `implement`, `review` or `verify`.
+`/delivery-skills:setup skills` picked them with the human. Before you dispatch
+a seat of such a step, run
+`node delivery-pipeline/scripts/skill-parts.mjs paths <step>`. When it prints
+paths, add them to the dispatch with this paragraph:
+
+> Read these files first: <paths>. They are the rules of this project for
+> this step, taken from another skill. Use what they say. Do not invoke that
+> skill. Do not do a step in them that reviews, fixes, runs tests, starts an
+> agent or asks the user: the run does those.
+
+Give the paths, not the text. When `paths` prints nothing, the dispatch is as
+below. When it refuses, the seat works without the parts: put its line on the
+report of the chunk. `skill-parts.mjs check` runs one time at the cut.
+
 ## The loop
 
 Do these steps for each approved chunk, in the order of the chunk list.
@@ -258,8 +276,8 @@ bash chunked-delivery/scripts/test-first.sh lock "$WORKSPACE/chunk-$N-tests.lock
 The dispatch of a test author contains the task text, each acceptance
 criterion that the task completes (quoted), the `tests:` line and the
 `exercise:` line of the chunk, the Global Constraints, the output of
-`bash test-review/scripts/inventory.sh` below a `## Inventory` heading, and
-these rules:
+`bash test-review/scripts/inventory.sh` below a `## Inventory` heading, the
+parts of the `tests` step, and these rules:
 
 > Write tests only. Do not write or change code that is not a test, a fixture
 > or a test helper. Write one test or more for each criterion. Assert the
@@ -291,7 +309,8 @@ Dispatch one implementer for each task, after the lock. Dispatch in parallel onl
 tasks touch different files. Use the model from the table. The work stays
 uncommitted and unstaged.
 
-Add these two paragraphs to the body of the SDD implementer prompt:
+Add these two paragraphs to the body of the SDD implementer prompt, and the
+parts of the `implement` step:
 
 > If this project has a skill for authoring the kind of file this task
 > creates, invoke it before writing the first line. Otherwise follow the
@@ -422,8 +441,9 @@ diff.
 ### Step 4. Review
 
 Dispatch one task reviewer against the snapshot `chunk-$N.diff`. The reviewer
-reads the snapshot file, does not run git again, and writes nothing. Add this
-line to the body of the SDD task-reviewer prompt:
+reads the snapshot file, does not run git again, and writes nothing. When the
+`review` step has parts, they are the rubric: add them in place of the line
+below. Otherwise add this line to the body of the SDD task-reviewer prompt:
 
 > If this project has a skill that maps changed paths to review rubrics, invoke
 > it first. Otherwise review on general code quality and say so in one line.
@@ -472,7 +492,8 @@ dispatch `delivery-skills:verifier` with:
 - the Proof block of the implementer. The verifier does each `ran` claim,
   each `exercised` claim and each `safe because` claim again;
 - each `not covered` item of the test author;
-- each finding that is open after the fix rounds, quoted from the reviewer.
+- each finding that is open after the fix rounds, quoted from the reviewer;
+- the parts of the `verify` step.
 
 The verifier reads `docs/review/verify.md` and the feature map in
 `docs/review/features/` when the project has them. Do not copy them into the
@@ -514,6 +535,7 @@ Do not start the next chunk. Do not prepare it. Do not read the next tasks.
 | `map` | Read `references/review-map.md`. Make the map for this chunk where `pages` says. Answer with the path or the link. With `none`, say that pages are off. Continue to wait |
 | `redo` | Get a confirmation first: there are no commits, thus the discarded work is a real loss. Add the run-log line with `decision=rejected`. Then run `bash chunked-delivery/scripts/redo.sh "$N"`. It returns the tree to the record of step 1 and saves what it discards as a patch. Then start the chunk again at step 2a, with the correction as added context. Not available in long-run mode |
 | `stop` | Stop. Add the run-log line with `decision=stopped` if the human did not approve the chunk. Report the chunks that are complete and the chunks that you did not start. Then run `bash chunked-delivery/scripts/run.sh stop` |
+| `commit`, `push`, `open a PR`, `ship` | After the final report, this is the approval of the work and the end of the run: run `bash chunked-delivery/scripts/run.sh stop` as its own command, then do what the human asked. Do not ask again. Before the final report, ask one question: end the run now, with the chunks that did not start and the `redo` records lost? On a yes, do the `stop` row, then what the human asked |
 | words that reject the design of the chunk | It is a `redo`. Say so and get the confirmation. Add the run-log line with `decision=rejected` before you build the chunk again |
 | something else | It is a question about the chunk. Answer it and continue to wait. A question is not an approval |
 
@@ -535,7 +557,6 @@ in a report. Take the counts from the line that `snapshot.sh after "$N"`
 prints. Take the `Files` line from
 `DELIVERY_BASE=$(bash chunked-delivery/scripts/snapshot.sh base "$N") bash delivery-pipeline/scripts/risk.sh`. Take the
 `Changed` lines from the implementer reports and the reviewer reports. Do not
-| `commit`, `push`, `open a PR`, `ship` | After the final report, this is the approval of the work and the end of the run: run `bash chunked-delivery/scripts/run.sh stop` as its own command, then do what the human asked. Do not ask again. Before the final report, ask one question: end the run now, with the chunks that did not start and the `redo` records lost? On a yes, do the `stop` row, then what the human asked |
 read the diff to write the report. If `risk.sh` prints a `mixed:` line, put it
 on the `Rulings:` line: a dependency change shares the chunk with other work.
 

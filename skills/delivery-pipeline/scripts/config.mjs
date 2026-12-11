@@ -20,6 +20,9 @@
 // Two pattern dialects, by who reads the pattern. `check` compiles each one with its reader:
 //   POSIX ERE (grep, bash)   risk.high, risk.medium, secrets.allow, shared
 //   JavaScript RegExp (node) a step's `files`, deps.allow
+//
+// `skills` names, per delivery step, the files of another installed skill that the
+// seat of that step reads; skill-parts.mjs resolves them and checks for drift.
 import { execFileSync, spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative } from 'node:path';
@@ -27,7 +30,9 @@ import { fileURLToPath } from 'node:url';
 
 export const STEPS = ['typecheck', 'lint', 'format', 'test'];
 // escapes and erosion: read by scans that are gone; a config that still has them stays valid.
-const KEYS = ['stack', 'workspaces', 'writing', 'pages', 'risk', 'secrets', 'escapes', 'erosion', 'deps', 'shared'];
+const KEYS = ['stack', 'workspaces', 'writing', 'pages', 'risk', 'secrets', 'escapes', 'erosion', 'deps', 'shared', 'skills'];
+export const SKILL_STEPS = ['plan', 'tests', 'implement', 'review', 'verify'];
+export const SKILL_NAME = /^[A-Za-z0-9._-]+(:[A-Za-z0-9._-]+)?$/;
 const WRITING = ['ste100', 'free'];
 const PAGES = ['none', 'file', 'artifact'];
 const DEFAULTS = { writing: 'ste100', pages: 'artifact' };
@@ -45,7 +50,7 @@ export const root = () => git('rev-parse', '--show-toplevel') || process.cwd();
 export const file = () => process.env.DELIVERY_CONFIG || join(root(), 'docs/review/delivery.json');
 export const ere = patterns => (patterns || []).map(pattern => `(${pattern})`).join('|');
 
-class Invalid extends Error {}
+export class Invalid extends Error {}
 
 function invalid(message) {
   throw new Invalid(message);
@@ -104,6 +109,35 @@ function checkWorkspaces(path, workspaces) {
   }
 }
 
+// A step holds one entry or a list of them: { skill, hash, use: [file relative to the skill directory] }.
+export const skillEntries = (config, step) => [config.skills?.[step] ?? []].flat();
+
+function checkSkills(path, skills) {
+  if (skills === undefined) return;
+  if (!skills || typeof skills !== 'object' || Array.isArray(skills)) invalid(`${path}: skills must be an object of steps`);
+  for (const [step, value] of Object.entries(skills)) {
+    if (!SKILL_STEPS.includes(step)) invalid(`${path}: skills.${step} is not a step (known: ${SKILL_STEPS.join(', ')})`);
+    const entries = [value].flat();
+    if (!entries.length) invalid(`${path}: skills.${step} must name at least one skill`);
+    for (const entry of entries) {
+      const where = `${path}: skills.${step}`;
+      if (!entry || typeof entry !== 'object' || Array.isArray(entry)) invalid(`${where} must be { skill, hash, use } or a list of them`);
+      for (const key of Object.keys(entry)) {
+        if (!['skill', 'hash', 'use'].includes(key)) invalid(`${where}: unknown key "${key}" (known: skill, hash, use)`);
+      }
+      if (typeof entry.skill !== 'string' || !SKILL_NAME.test(entry.skill)) invalid(`${where}.skill must be a skill name, or plugin:skill`);
+      if (entry.hash !== undefined && !(typeof entry.hash === 'string' && /^[0-9a-f]{12}$/.test(entry.hash))) {
+        invalid(`${where}.hash must be the 12 hex digits skill-parts.mjs set writes`);
+      }
+      const files = Array.isArray(entry.use) && entry.use.length && entry.use.every(file => typeof file === 'string' && file.trim());
+      if (!files) invalid(`${where}.use must list at least one file of ${entry.skill}`);
+      for (const file of entry.use) {
+        if (file.startsWith('/') || file.split('/').includes('..')) invalid(`${where}.use: ${file} must be a path inside the skill directory`);
+      }
+    }
+  }
+}
+
 // Reads and validates the config. `optional` is for callers that only want a
 // pattern or a setting: no file is then an empty config, and workspaces may be missing.
 export function load({ optional = false } = {}) {
@@ -131,6 +165,7 @@ export function load({ optional = false } = {}) {
   checkPatternList(path, 'deps.allow', config.deps?.allow, 'js');
   checkDays(path, 'deps.minAgeDays', config.deps?.minAgeDays);
   checkDays(path, 'deps.minVersionDays', config.deps?.minVersionDays);
+  checkSkills(path, config.skills);
   if (config.writing !== undefined && !WRITING.includes(config.writing)) {
     invalid(`${path}: writing must be one of: ${WRITING.join(', ')}`);
   }

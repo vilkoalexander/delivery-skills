@@ -173,6 +173,12 @@ has no skill of its own.
   publish finished work; to block that outright, add
   `"permissions": { "deny": ["Artifact", "mcp__claude-artifacts"] }` to
   `~/.claude/settings.json`.
+- Use parts of your own team's skills in the steps of a run:
+  `/delivery-skills:setup skills` reads such a skill with you, keeps the files
+  that add knowledge (checklists, test rules, a browser driver) and drops what
+  the run already does (its own review, fix loop or agents). The picks go to
+  `skills` in `docs/review/delivery.json`, and a seat reads only those files.
+  When the skill changes, the cut of the next run lists it as `DRIFT`.
 - Tell the rubrics about your codebase: one file per rubric at
   `docs/review/<rubric>.md`. Starting points in [`templates/`](templates/README.md).
 - Write the verify recipe once: ask for one and the `verify-recipe` skill

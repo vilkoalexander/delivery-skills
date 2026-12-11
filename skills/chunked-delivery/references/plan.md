@@ -234,6 +234,10 @@ Before the first dispatch:
      there is code, one for each criterion. Write `none — <reason>` only for
      a task with no behaviour: a rename, config, copy, docs, tooling, or a
      task that is tests only.
+
+   When the `plan` step has parts (`skill-parts.mjs paths plan`), read them
+   before you write the `exercise:` and `tests:` lines. Add each case that
+   their rules call for.
 4. Add each `unsure:` line and each `Assumed:` line.
    If `bash verify-recipe/scripts/check.sh` does not end with `ok`, add its
    last line. With no recipe, each verifier finds again how to start the
@@ -242,6 +246,9 @@ Before the first dispatch:
    Add each `DRIFT` line of `bash delivery-pipeline/scripts/stamp.sh check`.
    The code changed after that document was last confirmed, thus a verifier
    or a reviewer that reads it can be wrong.
+   If `node delivery-pipeline/scripts/skill-parts.mjs check` does not end with
+   `ok` or `none`, add each line that does not start with `ok`. A skill whose
+   parts drifted can tell a seat to do a step that the run already does.
 5. End the list with `Approve: "go" · "long" (no stop after a clean chunk)`.
 6. **Wait for the approval.** A list without the sizes and the three lines
    is not ready for approval.

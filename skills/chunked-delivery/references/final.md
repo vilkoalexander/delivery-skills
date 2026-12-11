@@ -12,8 +12,8 @@ each step of this pass with a mark that has no `chunk`:
 ## Do these three steps, one time, in this order
 
 1. **Verify the whole tree.** Dispatch the verifier with each acceptance
-   criterion of the plan. In long-run mode, also give it the `exercise:` line
-   of each low-risk chunk. Its lines become the `Spec:` line of the report. A
+   criterion of the plan and the parts of the `verify` step. In long-run
+   mode, also give it the `exercise:` line of each low-risk chunk. Its lines become the `Spec:` line of the report. A
    criterion that nobody ran is not met.
 2. **Review the whole tree.** Take a snapshot of all that the run changed:
    `bash chunked-delivery/scripts/snapshot.sh final` writes
@@ -24,6 +24,7 @@ each step of this pass with a mark that has no `chunk`:
    - the Global Constraints;
    - the lines of the whole-tree verifier;
    - each `Assumed:` line of the plan;
+   - the parts of the `review` step, as in a chunk review;
    - if the project has `jscpd`, its console report for the full branch, below
      the heading `## Duplicates`, with this line: "every duplicate block here
      is a finding unless both copies predate the branch".
@@ -68,10 +69,10 @@ writes are then permitted again. The working tree belongs to the human: the
 human reads it, commits what is correct, and ships it in the way of the
 project.
 
-End the handoff with one line: `retro` looks at this run with the `run-retro`
 A request to commit, push or open a pull request after the final report says
 that there is no `fix`. Run `run.sh stop` yourself as its own command, then do
 what the human asked. Do not ask for a second approval, and do not give the
 human the commands to type.
 
+End the handoff with one line: `retro` looks at this run with the `run-retro`
 skill. Do not start it unless the human says so.
