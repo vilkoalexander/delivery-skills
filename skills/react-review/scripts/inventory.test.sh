@@ -57,6 +57,12 @@ mkdir -p apps/web/src/hooks
 echo "export const useA = 1;" > apps/web/src/hooks/useA.ts
 has "finds an app in a monorepo" 0 '^src root: apps/web/src$' bash "$inventory"
 has "takes a directory"          0 'useA.ts +useA$'           bash "$inventory" apps/web/src
+mkdir -p apps/core-e2e/src apps/web/src/features/team
+has "REVIEW_FILES picks its own app" 0 '^src root: apps/web/src$' env REVIEW_FILES="apps/web/src/features/team/Team.tsx" bash "$inventory"
+mkdir -p apps/web/src/components/app
+echo "export function CondensedBar() {}" > apps/web/src/components/app/CondensedBar.tsx
+has "a components subfolder is listed" 0 'CondensedBar.tsx +CondensedBar$' bash "$inventory" apps/web/src
+has "REVIEW_FILES outside any src"   0 '^src root: apps/core-e2e/src$' env REVIEW_FILES="README.md" bash "$inventory"
 has "a missing directory"        1 '^src root not found — pass it: inventory.sh <src-dir>$' bash "$inventory" nope
 new_repo bare
 has "no source root"             1 '^src root not found'      bash "$inventory"

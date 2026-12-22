@@ -4,7 +4,8 @@
 # building something that already ships.
 #
 # Usage: scripts/inventory.sh [src-root]
-#   src-root defaults to the first of: ./src, apps/*/src, packages/*/src.
+#   src-root defaults to the src folder above the first of REVIEW_FILES that has
+#   one, else the first of: ./src, apps/*/src, packages/*/src.
 # Reporting script: a grep with no match is a normal outcome, not an error.
 set -uo pipefail
 
@@ -21,7 +22,9 @@ cap() {
 }
 
 root=$(git rev-parse --show-toplevel 2>/dev/null || pwd)
-src="${1:-}"
+source "$(dirname "${BASH_SOURCE[0]}")/../../delivery-pipeline/scripts/lib/scope.sh"
+is_src() { [ "${1##*/}" = src ]; }
+src="${1:-$(scope_of "$root" is_src)}"
 if [ -z "$src" ]; then
   for candidate in "$root/src" "$root"/apps/*/src "$root"/packages/*/src; do
     if [ -d "$candidate" ]; then
@@ -66,7 +69,12 @@ list_modules() {
   done
 }
 
-for layer in components/ui components ui hooks lib utils constants shared; do
+layers=(components/ui components)
+for dir in "$src"/components/*/; do
+  [ -d "$dir" ] && [ "${dir%/}" != "$src/components/ui" ] && layers+=("components/$(basename "$dir")")
+done
+layers+=(ui hooks lib utils constants shared)
+for layer in "${layers[@]}"; do
   [ -d "$src/$layer" ] || continue
   echo
   echo "=== $layer"

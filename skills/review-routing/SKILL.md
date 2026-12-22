@@ -103,9 +103,10 @@ primitives and ceilings.
 - **Run the mechanical scans, bounded by the diff.** `scripts/scan.sh <file>`
   per changed file the rubric owns, `scripts/inventory.sh` once per rubric
   (capped at `INVENTORY_LIMIT` lines per section, default 40). Pass the
-  changed file or root where the script takes one; set `REVIEW_FILES` for the
-  NestJS, the Spring and the Go one so the missing-test check covers only the files
-  under review. Script output is flags to judge, never a verdict.
+  changed file or root where the script takes one, and set `REVIEW_FILES` to
+  the changed files for each. In a monorepo the script takes its app from
+  them; the NestJS, the Spring and the Go one also limit the missing-test
+  check to them. Script output is flags to judge, never a verdict.
 - **Read the reuse flags once over the whole diff.** `bash
   ${CLAUDE_PLUGIN_ROOT}/skills/reuse-guardrails/scripts/reuse-scan.sh` takes
   the changed paths (or `REUSE_DIFF_RANGE=base..head`). When the dispatch

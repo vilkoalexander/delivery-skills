@@ -24,9 +24,15 @@ indent() {
 }
 
 root=$(git rev-parse --show-toplevel 2>/dev/null || pwd)
+source "$(dirname "${BASH_SOURCE[0]}")/../../delivery-pipeline/scripts/lib/scope.sh"
+has_package() { [ -f "$1/package.json" ]; }
 tenant="${TENANT_FIELD-tenantId}"
 
 target="${1:-}"
+if [ -z "$target" ]; then
+  first_schema=$(find "$(scope_of "$root" has_package || echo /nonexistent)" -maxdepth 4 -name '*.prisma' -not -path '*/node_modules/*' -not -path '*/migrations/*' 2>/dev/null | head -1)
+  [ -n "$first_schema" ] && target=$(dirname "$first_schema")
+fi
 if [ -z "$target" ]; then
   first_schema=$(find "$PWD" "$root" -maxdepth 5 -name '*.prisma' -not -path '*/node_modules/*' -not -path '*/migrations/*' 2>/dev/null | head -1)
   [ -n "$first_schema" ] && target=$(dirname "$first_schema")

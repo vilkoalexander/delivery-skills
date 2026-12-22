@@ -22,13 +22,16 @@ cap() {
 }
 
 root=$(git rev-parse --show-toplevel 2>/dev/null || pwd)
+source "$(dirname "${BASH_SOURCE[0]}")/../../delivery-pipeline/scripts/lib/scope.sh"
+has_app_folder() { [ -d "$1/src/app" ]; }
 
 # The directory given, else the shared layers under the current directory, else under the repo root.
 layers=()
 if [ -n "${1:-}" ]; then
   layers=("$1")
 else
-  for base in "$PWD" "$root"; do
+  app=$(scope_of "$root" has_app_folder)
+  for base in ${app:+"$app"} "$PWD" "$root"; do
     for layer in "$base/libs" "$base/packages" "$base/src/app/shared" "$base/src/app/core" "$base/src/app/ui"; do
       [ -d "$layer" ] && layers+=("$layer")
     done

@@ -78,7 +78,7 @@ The rubric scripts take project-specific names from the environment:
 | `CLIENT_LIBS` | api-contract | package dirs that reach a client bundle |
 | `INVENTORY_LIMIT` | all `inventory.sh` | lines per section before the output is cut with an overflow count (default 40) |
 | `INVENTORY_DOCS` | react, angular | `1` adds each module's first doc-comment line |
-| `REVIEW_FILES` | nestjs, spring, go | space-separated files under review; limits the missing-spec check to them |
+| `REVIEW_FILES` | react, angular, nestjs, prisma, terraform, go, spring | space-separated files under review; the app of a monorepo is taken from them (all but spring), and the missing-spec check covers only them (nestjs, spring, go) |
 | `LOG_CALL`, `SECRETS` | observability | regex for the project's log call; extra field names that must never be logged |
 | `INPUT`, `GUARD` | security | extra names that hold outside input; regex for what authorizes a handler or marks it public, `""` when a global guard or URL rules decide |
 | `AUTHZ` | spring, nestjs | regex for the annotations or decorators that authorize a handler; `""` when the project authorizes by URL or a global guard alone |

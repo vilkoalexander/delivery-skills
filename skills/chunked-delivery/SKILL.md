@@ -338,7 +338,8 @@ of the chunk. Do not dispatch the same prompt again.
 
 **Each implementer prompt has an `## Inventory` section.** One time for each
 chunk, run the inventory script of each rubric that the paths of the chunk go
-to. `review-routing` has the table of paths and rubrics. Paste the output
+to, with `REVIEW_FILES` set to those paths: in a monorepo it picks the app
+from them. `review-routing` has the table of paths and rubrics. Paste the output
 below that heading in each implementer prompt. The script sets the maximum
 length. If the plan task names a helper, the task text also names it by export
 and path. The Global Constraints line "the shared-layer inventory shows none"

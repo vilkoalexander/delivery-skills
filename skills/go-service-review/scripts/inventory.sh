@@ -30,7 +30,9 @@ or_none() {
   awk '{ print; seen = 1 } END { if (!seen) print "  none" }'
 }
 
-root="${1:-}"
+source "$(dirname "${BASH_SOURCE[0]}")/../../delivery-pipeline/scripts/lib/scope.sh"
+has_go_mod() { [ -f "$1/go.mod" ]; }
+root="${1:-$(scope_of "$(git rev-parse --show-toplevel 2>/dev/null || pwd)" has_go_mod)}"
 if [ -z "$root" ]; then
   dir=$PWD
   while [ "$dir" != / ]; do

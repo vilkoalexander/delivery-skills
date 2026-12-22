@@ -34,7 +34,9 @@ exported_names() {
 }
 
 root=$(git rev-parse --show-toplevel 2>/dev/null || pwd)
-app="${1:-}"
+source "$(dirname "${BASH_SOURCE[0]}")/../../delivery-pipeline/scripts/lib/scope.sh"
+has_app_module() { [ -f "$1/app.module.ts" ]; }
+app="${1:-$(scope_of "$root" has_app_module)}"
 if [ -z "$app" ]; then
   app_module=$(find "$PWD" "$root" -maxdepth 6 -name 'app.module.ts' -not -path '*/node_modules/*' 2>/dev/null | head -1)
   [ -n "$app_module" ] && app=$(dirname "$app_module")

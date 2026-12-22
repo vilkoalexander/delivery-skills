@@ -23,8 +23,10 @@ indent() {
 }
 
 root=$(git rev-parse --show-toplevel 2>/dev/null || pwd)
+source "$(dirname "${BASH_SOURCE[0]}")/../../delivery-pipeline/scripts/lib/scope.sh"
 
-tf="${1:-}"
+has_tf() { compgen -G "$1/*.tf" > /dev/null; }
+tf="${1:-$(scope_of "$root" has_tf)}"
 if [ -z "$tf" ]; then
   first=$(grep -rlE '^terraform *\{' --include='*.tf' "$root" 2>/dev/null | grep -v '/\.terraform/' | awk '{ print length($0) "\t" $0 }' | sort -n | head -1 | cut -f2)
   [ -n "$first" ] && tf=$(dirname "$first")
