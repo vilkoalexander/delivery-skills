@@ -1,5 +1,18 @@
 # delivery-skills
 
+Claude Code skills for building with subagents while you stay the one who
+accepts the code. You bring the idea and make the decisions. Agents turn it
+into a plan, build one small chunk at a time, and stop so you can read the
+diff. Nothing is committed unless you say so.
+
+| Who | Does |
+| --- | --- |
+| You | The idea, every decision, the final read of each diff |
+| Agents | Edge cases as questions, the code, a first review, running the change |
+| Scripts | Everything that has one right answer |
+
+## Install
+
 Paste this into Claude Code:
 
 ```
@@ -29,17 +42,6 @@ Or install it yourself, inside Claude Code:
    that `claude plugin update delivery-skills@vilkoalexander` updates the
    plugin and `/delivery-skills:setup` changes the stacks later.
 
-Claude Code skills for building with subagents while you stay the one who
-accepts the code. You bring the idea and make the decisions. Agents turn it
-into a plan, build one small chunk at a time, and stop so you can read the
-diff. Nothing is committed for you.
-
-| Who | Does |
-| --- | --- |
-| You | The idea, every decision, the final read of each diff |
-| Agents | Edge cases as questions, the code, a first review, running the change |
-| Scripts | Everything that has one right answer |
-
 ## A run
 
 1. **Answer the questions.** Every decision the plan made without you comes
@@ -53,8 +55,8 @@ diff. Nothing is committed for you.
    which side is wrong. Scripts check the result. Then a reviewer reads it
    against the rubrics and a verifier runs it. Failures go back, up to a cap.
 4. **Read the report and the diff.** Which files need a close read, what was
-   run, what was fixed, what was left. Say `next`, `fix <thing>`, `redo` or
-   `stop`.
+   run, what was fixed, what was left. Say `next`, `fix <thing>`, `redo`,
+   `commit` or `stop`.
 5. **After the last chunk** the whole tree is verified against every
    acceptance criterion, reviewed, then read by a second model family.
 
@@ -121,10 +123,12 @@ Risk comes from what a change touches, not how hard it looks.
 | --- | --- | --- | --- | --- | --- | --- |
 | low | feature-local UI, tests, docs | Haiku | none | none | 0 | no |
 | medium | services, shared helpers, data fetching | Haiku or Sonnet | Sonnet | Sonnet | 3 | no |
-| high | schema, auth, money, shared contracts | Opus | Opus | Sonnet | 5 | yes |
+| high | schema, auth, money, shared contracts, CI, secrets, lint and test config | Opus | Opus | Sonnet | 5 | yes |
 
 Low-risk chunks pass the scripts and go straight to you. The last fix round
 goes to the next model up.
+
+[![Roles and models](diagrams/roles-and-models.svg)](diagrams/roles-and-models.svg)
 
 ## Skills
 
