@@ -1,0 +1,18 @@
+id: lost-cause
+language: TypeScript
+severity: info
+rule:
+  kind: catch_clause
+  any:
+    - all:
+        - has: { field: parameter, pattern: $ERR }
+        - has:
+            field: body
+            stopBy: end
+            kind: throw_statement
+            has: { kind: new_expression }
+            not: { has: { stopBy: end, pattern: $ERR } }
+    - all:
+        - kind: catch_clause
+        - not: { has: { field: parameter, regex: '.' } }
+        - has: { field: body, stopBy: end, kind: throw_statement, has: { kind: new_expression } }

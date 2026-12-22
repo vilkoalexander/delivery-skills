@@ -230,6 +230,10 @@ and raises no error.
   rejects unsigned tokens; expiry is checked; a `JwtException` rejects the
   request and never falls through as authenticated; the key is not
   `secret.getBytes()` of a short string.
+- **[hard] An outbound client has timeouts.** A `RestTemplate`,
+  `RestClient` or `WebClient` built with no connect and read timeout waits
+  forever on a slow vendor and holds the request thread. Set them where the
+  client bean is built, the way the siblings do.
 - **[hard] No `new ObjectMapper()`** in application code: it lacks the modules
   and settings of the configured one (dates). Inject it.
 
@@ -238,6 +242,11 @@ and raises no error.
 - **[hard] A catch block either handles the error or rethrows it with the
   cause.** `catch (Exception e)` that logs a message and returns null or a
   default hides the failure from the caller and from the transaction.
+  `catch` returning `List.of()` or `Optional.empty()` is the same: the
+  caller cannot tell "none" from "failed".
+- **[hard] A new exception thrown from a catch carries the caught one**:
+  `new OrderException("load failed", e)`. Without it the stack and the
+  original message stop at this line.
 - **[hard] The exception is the last argument of the log call**, not
   `e.getMessage()`: the message alone has no stack trace.
 - **[hard] No token, password, credential, or full request body in a log

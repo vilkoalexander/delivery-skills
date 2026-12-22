@@ -195,6 +195,32 @@ if [ "$is_test" = 0 ]; then
     lost_wrap=$(grep -nE 'fmt\.Errorf\(.*,[[:space:]]*[a-zA-Z]*[eE]rr\)' "$file" | grep -v '%w' || true)
   fi
   [ -n "$lost_wrap" ] && flag "fmt.Errorf with an error argument and no %w — errors.Is and errors.As stop matching at this line" "$lost_wrap"
+  if [ "$mode" = ast ]; then
+    dropped=$(rule_lines err-dropped)
+  else
+    # Follows each `if ... err != nil {` block and prints the ones that return without naming the error.
+    dropped=$(awk '
+      !open && match($0, /[a-zA-Z]*[eE]rr != nil[[:space:]]*\{/) {
+        name = substr($0, RSTART, RLENGTH)
+        sub(/ != nil.*/, "", name)
+        start = NR
+        line = substr($0, RSTART + RLENGTH - 1)
+        depth = 0
+        body = ""
+        open = 1
+      }
+      open {
+        if (NR > start) line = $0
+        body = body "\n" line
+        depth += gsub(/\{/, "{", line) - gsub(/\}/, "}", line)
+        if (depth <= 0) {
+          if (body ~ /return/ && body !~ ("(^|[^A-Za-z0-9_])" name "([^A-Za-z0-9_]|$)")) print start
+          open = 0
+        }
+      }
+    ' "$file")
+  fi
+  [ -n "$dropped" ] && flag "Error checked and dropped — the block returns without the error, so the caller sees success or a bare sentinel" "$(printf '%s\n' "$dropped" | sed 's/$/: if err != nil returns without err/')"
   report_code "Error compared with == or != — a wrapped error no longer matches; use errors.Is" \
     '[eE]rr (==|!=) ([a-z][A-Za-z0-9]*\.)?Err[A-Z]'
   report_code "Type assertion on an error — a wrapped error no longer matches; use errors.As (errors.AsType from Go 1.26)" \

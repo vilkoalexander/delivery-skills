@@ -1,0 +1,14 @@
+id: catch-lost-cause
+language: Java
+severity: info
+rule:
+  kind: catch_clause
+  all:
+    - has: { kind: catch_formal_parameter, has: { field: name, pattern: $E } }
+    - has:
+        field: body
+        has:
+          stopBy: end
+          kind: throw_statement
+          has: { kind: object_creation_expression }
+          not: { has: { stopBy: end, pattern: $E } }

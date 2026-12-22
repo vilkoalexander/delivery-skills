@@ -1,0 +1,22 @@
+id: catch-fallback
+language: Java
+severity: info
+rule:
+  kind: catch_clause
+  all:
+    - has:
+        field: body
+        has:
+          stopBy: end
+          kind: return_statement
+          has:
+            any:
+              - kind: null_literal
+              - kind: "false"
+              - kind: decimal_integer_literal
+                regex: '^0$'
+              - kind: string_literal
+                regex: '^""$'
+              - kind: method_invocation
+                regex: '^(Optional\.empty|List\.of|Set\.of|Map\.of|Collections\.empty[A-Za-z]*)\(\)$'
+    - not: { has: { field: body, has: { stopBy: end, kind: throw_statement } } }

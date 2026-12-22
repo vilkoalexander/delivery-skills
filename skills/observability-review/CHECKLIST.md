@@ -79,6 +79,13 @@ Always 🔴, regardless of effort:
 
 - **[hard] Silent catch** — the floor. Also: a catch that logs a string
   without the error object, so there is no stack and no cause.
+- **[hard] Fallback that hides the failure** — `.catch(() => [])`, a
+  `catch` that returns `null`, `[]` or a default config. The caller cannot
+  tell "none" from "failed", and the screen shows an empty list with no
+  error. Log the error where the fallback is chosen, or let it propagate.
+- **[hard] Lost cause** — `throw new AppError('x')` inside a catch without
+  `{ cause: err }` or the wrapped error: the stack and the original message
+  stop at this line.
 - **[hard] Log-and-rethrow at every layer** — the same error logged three
   times as it unwinds; the filter logs it once at the boundary. One log per
   error, at the layer that has the context.
@@ -97,6 +104,9 @@ Always 🔴, regardless of effort:
   publish, a third-party SDK, a payment call, with no log or span carrying
   the outcome and the id on the other side. When it fails you have nothing
   to send to the vendor.
+- **[prefer] Timeout** — a `fetch`, SDK or queue call with no timeout or
+  `AbortSignal` hangs the request instead of failing it, and nothing is
+  logged because nothing returned.
 - **[prefer] Duration** — a call that can be slow is logged or spanned with
   its duration; the auto-instrumentation covers HTTP and Prisma, not a
   hand-rolled `fetch` wrapper or an SDK.

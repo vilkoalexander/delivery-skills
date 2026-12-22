@@ -143,6 +143,46 @@ else
 fi
 [ -n "$silent" ] && flag "Silent catch — swallowed error" "$silent"
 
+check "Promise .catch that returns a fallback — the failure reads as empty data" promise-catch-swallow \
+  "\\.catch\\([[:space:]]*(\\([^)]*\\)|[A-Za-z_\$][A-Za-z0-9_\$]*)?[[:space:]]*=>[[:space:]]*(\\[\\]|\\{[[:space:]]*\\}|null|undefined|false|0|''|\"\")[[:space:]]*\\)"
+
+# Prints each catch block that throws a new error without naming the caught one.
+lost_causes() {
+  awk '
+    function close_block() {
+      if (body ~ /throw[[:space:]]+new[[:space:]]/ && (name == "" || body !~ ("(^|[^A-Za-z0-9_$])" name "([^A-Za-z0-9_$]|$)"))) printf "%d\n", start
+      in_catch = 0
+    }
+    {
+      line = $0
+      if (!in_catch && match(line, /catch[[:space:]]*(\([^)]*\))?[[:space:]]*\{/)) {
+        start = NR
+        name = ""
+        head = substr(line, RSTART, RLENGTH)
+        if (match(head, /\([[:space:]]*[A-Za-z_$][A-Za-z0-9_$]*/)) {
+          name = substr(head, RSTART + 1, RLENGTH - 1)
+          gsub(/[[:space:]]/, "", name)
+        }
+        line = substr(line, index(line, head) + length(head) - 1)
+        depth = 0
+        body = ""
+        in_catch = 1
+      }
+      if (in_catch) {
+        body = body "\n" line
+        depth += gsub(/\{/, "{", line) - gsub(/\}/, "}", line)
+        if (depth <= 0) close_block()
+      }
+    }
+  ' "$file"
+}
+if [ "$mode" = ast ]; then
+  lost=$(rule_lines lost-cause)
+else
+  lost=$(lost_causes)
+fi
+[ -n "$lost" ] && flag "New error thrown from a catch without the caught one — stack and cause lost" "$(printf '%s\n' "$lost" | sed 's/$/: throw new … without { cause }/')"
+
 check "logger.error with a string only — no error object, no stack" error-string-only \
   "${error_call}[[:space:]]*(\`[^\`]*\`|'[^']*'|\"[^\"]*\")[[:space:]]*\\)"
 check "Error-level log next to a rethrow — check the boundary does not log it again" error-log-rethrow \

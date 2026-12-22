@@ -73,6 +73,34 @@ TS
 out=$(bash "$scan" quiet.ts)
 unflags "Silent catch"
 
+echo "# fallbacks and lost causes, in both modes"
+cat > fallbacks.ts <<'TS'
+const a = await load().catch(() => []);
+const b = await load().catch((e) => { this.logger.error('load', e); return []; });
+load().catch(handleError);
+try { x(); } catch (e) { throw new NotFoundException('gone'); }
+try { x(); } catch (err) { throw new AppError('wrapped', { cause: err }); }
+try { x(); } catch (e) { throw e; }
+try {
+  x();
+} catch {
+  throw new Error('no binding');
+}
+TS
+for text_only in "" 1; do
+  label=${text_only:+text}
+  out=$(SCAN_TEXT_ONLY=$text_only bash "$scan" fallbacks.ts)
+  fallback=$(under 'Promise .catch that returns a fallback')
+  lost=$(under 'New error thrown from a catch')
+  sees   "${label:-ast}: a .catch that returns []"          '^1:' "$fallback"
+  misses "${label:-ast}: a .catch that logs"                '^2:' "$fallback"
+  misses "${label:-ast}: a named handler"                   '^3:' "$fallback"
+  sees   "${label:-ast}: a new error without the caught one" '^4:' "$lost"
+  misses "${label:-ast}: a new error with the cause"        '^5:' "$lost"
+  misses "${label:-ast}: a plain rethrow"                   '^6:' "$lost"
+  sees   "${label:-ast}: a catch with no binding"           '^9:' "$lost"
+done
+
 echo "# outbound calls"
 cat > calls.ts <<'TS'
 const page = await fetch(url);

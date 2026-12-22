@@ -123,6 +123,11 @@ Go has no annotation on a handler. Read the line that registers the route.
   failure; neither is a failure nobody sees.
 - **[hard] `_` never discards an error** without a reason a reader can check.
   That includes `Close` on a file that was written and `Decode` of a body.
+- **[hard] A checked error is not dropped.** `if err != nil { return nil,
+  nil }`, `return []Item{}, nil`, or a bare sentinel returned in its place:
+  the caller sees success or an empty list, and the cause is gone. Return it
+  wrapped; to map it to a sentinel keep both, `fmt.Errorf("%w: %w",
+  ErrNotFound, err)`.
 - **[hard] Wrapping uses `%w`, with what was being attempted**:
   `fmt.Errorf("load cart %s: %w", id, err)`. `%v` cuts the chain and
   `errors.Is` stops matching above this line. Wrap with `%v` on purpose only

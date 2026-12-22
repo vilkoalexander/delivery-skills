@@ -1,0 +1,23 @@
+id: promise-catch-swallow
+language: TypeScript
+severity: info
+rule:
+  kind: call_expression
+  has:
+    field: function
+    kind: member_expression
+    has: { field: property, regex: '^catch$' }
+  all:
+    - has:
+        field: arguments
+        has:
+          nthChild: 1
+          any: [ { kind: arrow_function }, { kind: function_expression } ]
+          not:
+            has:
+              stopBy: end
+              any:
+                - kind: throw_statement
+                - { kind: call_expression, has: { field: function, regex: '__LOG_FN__' } }
+                - { kind: call_expression, has: { field: function, regex: '(^|\.)\s*(rethrow|next|reject|captureException)$' } }
+                - { kind: identifier, regex: '^Sentry$' }

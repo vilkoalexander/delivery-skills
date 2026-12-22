@@ -378,6 +378,47 @@ else
 ' "$file")
 fi
 [ -n "$swallowed" ] && flag "catch block that neither rethrows the exception nor passes it to the logger — the cause is lost" "$swallowed"
+
+# catch_blocks KIND — follows the braces of each catch block and prints the start line
+# of a fallback (returns null or an empty value, no throw) or a lost cause (throws a
+# new exception without the caught one).
+catch_blocks() {
+  KIND=$1 awk '
+    function close_block() {
+      if (ENVIRON["KIND"] == "fallback" && body ~ /return[[:space:]]+(null|false|0|""|Optional\.empty\(\)|(List|Set|Map)\.of\(\)|Collections\.empty[A-Za-z]*\(\))[[:space:]]*;/ && body !~ /throw[[:space:]]/) print start
+      if (ENVIRON["KIND"] == "lost-cause" && body ~ /throw[[:space:]]+new[[:space:]]/ && body !~ ("(^|[^A-Za-z0-9_])" name "([^A-Za-z0-9_]|$)")) print start
+      open = 0
+    }
+    {
+      line = $0
+      if (!open && match(line, /catch[[:space:]]*\([^)]*\)[[:space:]]*\{/)) {
+        start = NR
+        head = substr(line, RSTART, RLENGTH)
+        name = head
+        sub(/\)[[:space:]]*\{$/, "", name)
+        sub(/.*[[:space:]]/, "", name)
+        line = substr(line, RSTART + RLENGTH - 1)
+        depth = 0
+        body = ""
+        open = 1
+      }
+      if (open) {
+        body = body "\n" line
+        depth += gsub(/\{/, "{", line) - gsub(/\}/, "}", line)
+        if (depth <= 0) close_block()
+      }
+    }
+  ' "$file"
+}
+if [ "$mode" = ast ]; then
+  fallback=$(rule_lines catch-fallback)
+  lost_cause=$(rule_lines catch-lost-cause)
+else
+  fallback=$(catch_blocks fallback)
+  lost_cause=$(catch_blocks lost-cause)
+fi
+[ -n "$fallback" ] && flag "catch block that returns null or an empty value — the caller cannot tell none from failed" "$(printf '%s\n' "$fallback" | sed 's/$/: returns a fallback/')"
+[ -n "$lost_cause" ] && flag "New exception thrown from a catch without the caught one — stack and cause lost" "$(printf '%s\n' "$lost_cause" | sed 's/$/: throw new … without the cause/')"
 report "printStackTrace / System.out — use the logger" \
   'printStackTrace\(|System\.(out|err)\.'
 report "String concatenation in a log call — use {} placeholders" \

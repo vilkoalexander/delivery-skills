@@ -284,6 +284,48 @@ sees   "the label names the proxy kind"         'private.*never|class-based' "$(
 sees   "a protected proxied method"             'protected int cached' "$not_public"
 sees   "a private @PreAuthorize method"         'private int guarded' "$not_public"
 
+echo "# catch fallbacks and lost causes, in both modes"
+cat > $main/OrderReader.java <<'JAVA'
+package shop;
+
+class OrderReader {
+  List<Order> all() {
+    try { return repo.all(); } catch (DataAccessException e) { log.warn("load", e); return List.of(); }
+  }
+  Order one() {
+    try {
+      return repo.one();
+    } catch (DataAccessException e) {
+      return null;
+    }
+  }
+  Order wrapped() {
+    try {
+      return repo.one();
+    } catch (DataAccessException e) {
+      throw new OrderException("load failed");
+    }
+  }
+  Order withCause() {
+    try { return repo.one(); } catch (DataAccessException e) { throw new OrderException("load failed", e); }
+  }
+  Order mapped() {
+    try { return repo.one(); } catch (DataAccessException e) { return fallback(e); }
+  }
+}
+JAVA
+for text_only in "" 1; do
+  label=${text_only:+text}
+  out=$(SCAN_TEXT_ONLY=$text_only bash "$scan" $main/OrderReader.java)
+  fallback=$(under 'catch block that returns null or an empty value')
+  lost=$(under 'New exception thrown from a catch')
+  sees   "${label:-ast}: logs, then returns List.of()"  '^5:' "$fallback"
+  sees   "${label:-ast}: returns null"                  '^10:' "$fallback"
+  misses "${label:-ast}: returns a mapped value"        '^25:' "$fallback"
+  sees   "${label:-ast}: throws new without the cause"  '^17:' "$lost"
+  misses "${label:-ast}: throws new with the cause"     '^22:' "$lost"
+done
+
 echo "# mode line"
 out=$(bash "$scan" $main/OrderServiceImpl.java)
 sees "the file is named first" '^scanning: OrderServiceImpl.java$' "$(head -1 <<< "$out")"
