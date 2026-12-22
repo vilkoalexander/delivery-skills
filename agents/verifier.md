@@ -2,7 +2,7 @@
 name: verifier
 description: Read-only verify seat for the delivery pipeline. Dispatched by the controller after a chunk's fix rounds, and once over the whole tree, with the criteria to exercise as its task. Runs the change and reports what it saw; it cannot edit files.
 model: sonnet
-effort: high
+effort: medium
 disallowedTools: Edit, Write, NotebookEdit, Artifact
 ---
 

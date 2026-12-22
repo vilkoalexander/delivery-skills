@@ -162,8 +162,11 @@ shape is wrong, consumer findings are downstream noise.
 
 ## Effort and severity
 
-Default effort is **medium**: 🔴 and 🟡 only, and zero findings is a valid
-outcome. **high** adds ⚪ nits, still ranked.
+Write down every finding at every effort, ⚪ included, and give each its
+severity before you choose what to show. A reviewer told to skip small
+findings also drops some that are not small. Default effort is **medium**:
+🔴 and 🟡 ranked, then the ⚪ findings as one short closing list. **high**
+ranks the ⚪ findings with the rest. Zero findings is a valid outcome.
 
 The rubrics emit 🔴 / 🟡 / ⚪. A diff review reporting under Critical /
 Important / Minor headings maps them:

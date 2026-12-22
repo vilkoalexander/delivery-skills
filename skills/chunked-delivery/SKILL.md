@@ -12,7 +12,7 @@ You commit nothing.
 
 `superpowers:subagent-driven-development` (SDD) owns the basic loop: a fresh
 implementer for each task, the task review, the scoped re-review, the ledger
-and the final review. Obey SDD. This file changes four SDD rules and adds what
+and the final review. Obey SDD. This file changes five SDD rules and adds what
 SDD leaves to the project.
 
 - **Change 1.** The SDD rule "do not pause to check in between tasks" does not
@@ -23,6 +23,9 @@ SDD leaves to the project.
   them pass and does not edit them.
 - **Change 4.** The SDD finish step that removes the workspace does not
   apply. The workspace holds the only undo of the run. The human removes it.
+- **Change 5.** Leave the section "Before Reporting Back: Self-Review" out of
+  the SDD implementer prompt, and step 5 that points to it. The model checks
+  its own work without it, and the review and verify seats check it again.
 - All other SDD rules apply. This includes rulings: decide a question that
   first appears inside a chunk. Do not stop for it. Record it as
   `Ruling: <decision> — <why> — <cost if wrong>` and put it on the `Rulings:`
@@ -145,25 +148,26 @@ role.
 
 | Role | Model | Dispatch as |
 | --- | --- | --- |
-| Controller | Opus 5.5. Fable 5.2 for a run of more than six chunks | the session |
-| Test author, low or medium risk | Sonnet 5.5 | `model: sonnet` |
-| Test author, high risk | Opus 5.5 | `model: opus` |
-| Implementer, low or medium risk | Haiku 5.5. Sonnet 5.5 for a medium-risk task that touches more than two files | `model: haiku` or `model: sonnet` |
-| Implementer, high risk | Opus 5.5 | `subagent_type: delivery-skills:oneway-implementer`, `model: opus` |
-| Task reviewer, medium risk | Sonnet 5.5 | `subagent_type: delivery-skills:reviewer`, `model: sonnet` |
-| Task reviewer, high risk | Opus 5.5 | `subagent_type: delivery-skills:reviewer`, `model: opus` |
+| Controller | Opus 5.6. Fable 5.2 for a run of more than six chunks | the session |
+| Test author, low or medium risk | Sonnet 5.6 | `model: sonnet` |
+| Test author, high risk | Opus 5.6 | `model: opus` |
+| Implementer, low or medium risk | Haiku 5.5. Sonnet 5.6 for a medium-risk task that touches more than two files | `model: haiku` or `model: sonnet` |
+| Implementer, high risk | Opus 5.6 | `subagent_type: delivery-skills:oneway-implementer`, `model: opus` |
+| Task reviewer, medium risk | Sonnet 5.6 | `subagent_type: delivery-skills:reviewer`, `model: sonnet` |
+| Task reviewer, high risk | Opus 5.6 | `subagent_type: delivery-skills:reviewer`, `model: opus` |
 | Scoped re-review | Haiku 5.5 | `model: haiku` |
-| Verifier | Sonnet 5.5 | `subagent_type: delivery-skills:verifier`, `model: sonnet` |
-| Whole-tree reviewer | Opus 5.5 | `subagent_type: delivery-skills:reviewer`, `model: opus` |
+| Verifier | Sonnet 5.6 | `subagent_type: delivery-skills:verifier`, `model: sonnet` |
+| Whole-tree reviewer | Opus 5.6 | `subagent_type: delivery-skills:reviewer`, `model: opus` |
 
 - Use the short model names. Do not give a model ID with a date.
 - A `subagent_type` replaces `general-purpose` in the SDD prompt template for
   that seat. The prompt body does not change.
 - A row with no `subagent_type` stays `general-purpose`.
-- The three agent definitions are in `agents/` of this plugin. They set
-  effort `high`. The reviewer and the verifier
+- The three agent definitions are in `agents/` of this plugin. The
+  implementer and the reviewer set effort `high`, the verifier `medium`: it
+  runs commands and pastes output. The reviewer and the verifier
   have no Edit tool and no Write tool. A review that you dispatch as
-  `general-purpose` on Opus 5.5 is less deep than the Sonnet seat.
+  `general-purpose` on Opus 5.6 is less deep than the Sonnet seat.
 - Do not change the controller model during a run. A change loses the plan and
   the chunk summaries.
 - `diagrams/roles-and-models.svg` in this repository shows the roles.
@@ -176,8 +180,8 @@ you how to classify. The class of a chunk is the highest class of its tasks.
 | Class | Chunk review | Verify | Fix rounds | Cross-model |
 | --- | --- | --- | --- | --- |
 | low | none | none | 0 | no |
-| medium | Sonnet 5.5 | Sonnet 5.5 | 3 at most | no |
-| high | Opus 5.5 | Sonnet 5.5 | 5 at most | yes |
+| medium | Sonnet 5.6 | Sonnet 5.6 | 3 at most | no |
+| high | Opus 5.6 | Sonnet 5.6 | 5 at most | yes |
 
 A low-risk chunk has no review of its own. The human reads its diff, and the
 whole-tree review at the end includes it.
@@ -464,8 +468,9 @@ below. Otherwise add this line to the body of the SDD task-reviewer prompt:
 
 ### Step 5. Fix rounds
 
-1. Send each finding about code to the implementer. Send each finding about
-   a test to the test author: `test-first.sh open` before it, `lock` after.
+1. Send each 🔴 and 🟡 finding about code to the implementer. Send each one
+   about a test to the test author. A ⚪ finding goes on the `Parked:` line
+   with the reason `minor`, and gets no fix round. For the test author: `test-first.sh open` before it, `lock` after.
    After each fix, take the after-snapshot again, run `test-first.sh check`
    and run the gate again (step 3). `mark.sh` refuses a review, a verify or a
    report that follows a fix with no gate.

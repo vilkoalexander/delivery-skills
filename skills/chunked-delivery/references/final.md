@@ -18,7 +18,7 @@ each step of this pass with a mark that has no `chunk`:
 2. **Review the whole tree.** Take a snapshot of all that the run changed:
    `bash chunked-delivery/scripts/snapshot.sh final` writes
    `$WORKSPACE/final.diff`. Dispatch one reviewer
-   on Opus 5.5 against it, not against the snapshot of the last chunk. Give it:
+   on Opus 5.6 against it, not against the snapshot of the last chunk. Give it:
    - the snapshot;
    - the goal and the acceptance criteria of the plan;
    - the Global Constraints;
