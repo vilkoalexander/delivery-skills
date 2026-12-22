@@ -2,7 +2,9 @@
 # Plugin hook for PreToolUse (Bash, Read), SubagentStop and TaskCompleted.
 # This list is the one place that says what it refuses:
 #   - while a run is active (scripts/run.sh start), git is read-only: status,
-#     diff, log, show, grep, blame and the like run, everything else does not
+#     diff, log, show, grep, blame and the like run, everything else does not.
+#     Between chunks, once the run log holds the human's accepted decision on
+#     the last build, the controller may also git add, commit and push (no force)
 #   - while a run is active, nobody opens, changes or merges a PR or a release
 #   - while a run is active, the controller never reads a chunk snapshot
 #   - while a run is active, nobody installs or runs a package the registry
@@ -146,15 +148,38 @@ git_is_read_only() {
 
 git_hint() {
   case ${argv[1]:-} in
-    add) echo "a snapshot needs no git add: use scripts/snapshot.sh" ;;
+    add|commit|push) echo "a snapshot needs no git add: use scripts/snapshot.sh. After the human accepts a chunk and the run log has the line, add, commit and push run, each as its own command" ;;
     reset|checkout|restore|clean|stash|switch|apply) echo "to undo a chunk use scripts/redo.sh N" ;;
     *) echo "only read-only git runs (status, diff, log, show, grep, blame, ls-files)" ;;
   esac
 }
 
+# The last build has the human's accepted decision, and no mark has started another.
+between_chunks() {
+  local decision
+  decision=$(node "$scripts/lifecycle.mjs" builds "$(run_events_file)" 2>/dev/null \
+    | jq -rs 'last | .decision // empty' 2>/dev/null)
+  [ "$decision" = accepted ] || [ "$decision" = edited ]
+}
+
+commit_between_chunks() {
+  is_controller || return 1
+  local arg
+  case ${argv[1]:-} in
+    add|commit) ;;
+    push)
+      has_arg -f --force --force-with-lease --force-if-includes --mirror -d --delete --prune && return 1
+      for arg in "${argv[@]:2}"; do [[ $arg == +* ]] && return 1; done
+      ;;
+    *) return 1 ;;
+  esac
+  between_chunks
+}
+
 refuse_git_write() {
   [ "${argv[0]}" = git ] || return 0
-  git_is_read_only || deny_during_run "git ${argv[1]} is not run during a run; $(git_hint)"
+  git_is_read_only || commit_between_chunks \
+    || deny_during_run "git ${argv[1]} is not run during a run; $(git_hint)"
 }
 
 # ---------------------------------------------------------------- PRs

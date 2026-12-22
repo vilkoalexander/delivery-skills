@@ -99,7 +99,7 @@ case $action in
     fi
     cat "$run_marker"
     head_now=$(git rev-parse -q --verify HEAD 2>/dev/null || echo none)
-    [ "$head_now" = "$(run_field head)" ] || echo "HEAD moved since the run started: $(run_field head) -> $head_now"
+    [ "$head_now" = "$(run_field head)" ] || echo "HEAD moved since the run started: $(run_field head) -> $head_now (commits between accepted chunks are allowed; check that each one came after one)"
     node "$here/lifecycle.mjs" status "$(run_events_file)"
     ;;
   *)

@@ -359,6 +359,16 @@ reported 2
 hook "a rebuilt chunk waits for its own decision" 2 "$(task_json 'Chunk 2/3 — add login [low]')"
 log_decision 2 edited
 hook "chunk edited after a redo completes" 0 "$(task_json 'Chunk 2/3 — add login [low]')"
+hook "commit between chunks"               0 "$(bash_json 'git commit -m "chunk 2"')"
+hook "add between chunks"                  0 "$(bash_json 'git add -A')"
+hook "push between chunks"                 0 "$(bash_json 'git push -u origin feat/x')"
+hook "force push between chunks held"      2 "$(bash_json 'git push --force')"
+hook "a + refspec between chunks held"     2 "$(bash_json 'git push origin +feat/x')"
+hook "reset between chunks held"           2 "$(bash_json 'git reset --hard')"
+hook "a seat between chunks cannot commit" 2 "$(bash_json 'git commit -m x' general-purpose)"
+(cd "$repo" && bash "$scripts/mark.sh" phase=implement chunk=3 of=3 risk=low > /dev/null)
+hook "commit once the next chunk started held" 2 "$(bash_json 'git commit -m x')"
+grep -q "After the human accepts a chunk" <<< "$last_err" && ok "reason says when a commit runs" || nok "reason says when a commit runs" "$last_err"
 (cd "$repo" && bash "$run" stop > /dev/null)
 hook "no run: chunk task completes"        0 "$(task_json 'Chunk 3/3 — screens [medium]')"
 

@@ -75,7 +75,7 @@ fails; it never reports "nothing found" for something it could not look at.
 
 | Script | Decides | Runs |
 | --- | --- | --- |
-| `hooks/guard.sh` | During a run git is read-only on the command line: no commit, add, push, merge, stash or PR, and no install of a package the registry does not vouch for. It reads the command text, so it stops mistakes, not a script written to get around it. Reviewer and verifier cannot write. An implementer report has its Proof block. A chunk task completes only after your decision is in the run log. | On every tool call |
+| `hooks/guard.sh` | During a run git is read-only on the command line: no commit, add, push, merge, stash or PR, except the controller's add, commit and unforced push after the human accepts a chunk, and no install of a package the registry does not vouch for. It reads the command text, so it stops mistakes, not a script written to get around it. Reviewer and verifier cannot write. An implementer report has its Proof block. A chunk task completes only after your decision is in the run log. | On every tool call |
 | `delivery-pipeline/scripts/static-gate.sh check` | The commands your `docs/review/delivery.json` names for typecheck, lint, format and tests pass; a step with no command is reported as skipped, and a step that could not run fails the gate | After each chunk, before any reviewer |
 | `test-review/scripts/test-lock.sh` | No existing test was deleted, skipped or had an assertion rewritten | In the gate |
 | `delivery-pipeline/scripts/drift.sh` | Two copies of one fact still agree: schema and migrations, API and generated client, native deps and SDK. You declare the pairs. | In the gate, when a matching path changed |
