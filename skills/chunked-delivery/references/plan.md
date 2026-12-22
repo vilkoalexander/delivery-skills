@@ -160,9 +160,9 @@ difficult it looks. One match puts the task in that row.
 
 | Class | One or more of these | If it is wrong |
 | --- | --- | --- |
-| **high** | Prisma schema or migration; the shared contract package (`libs/shared`, `packages/contracts`, or the name that the project uses); auth, guards, strategies, sessions; payments, ledger, billing; a delete of data or a drop of a column; env, secrets, CI, deploy; the public API surface | Data is lost or exposed, or consumers break with no error |
+| **high** | Prisma schema or migration; the shared contract package (`libs/shared`, `packages/contracts`, or the name that the project uses); auth, guards, strategies, sessions; payments, ledger, billing; a delete of data or a drop of a column; env, secrets, CI, deploy; lint, type-check or test-runner config; the public API surface | Data is lost or exposed, or consumers break with no error |
 | **medium** | NestJS service, controller or module logic; a shared primitive, hook or util (`components/ui`, `hooks`, `lib`, `utils`) with callers outside the chunk; a changed signature that other code calls; state store, data fetching, error handling; a new runtime dependency; more than five files or three hundred lines | A behaviour bug that others depend on. A normal fix round corrects it |
-| **low** | Feature-local UI (`features/<x>/…`, a leaf component); styling, copy, i18n; tests, docs, dev-tooling config; additive code with no callers; a rename inside one file; five files or fewer | It is visible and local, and the human sees it |
+| **low** | Feature-local UI (`features/<x>/…`, a leaf component); styling, copy, i18n; tests, docs, formatter or bundler config; additive code with no callers; a rename inside one file; five files or fewer | It is visible and local, and the human sees it |
 
 Rules:
 

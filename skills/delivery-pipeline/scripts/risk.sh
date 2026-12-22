@@ -59,6 +59,7 @@ fi
 rules=(
   # a chunk that edits these changes what the gate checks
   'high :: the config of the gate :: (^|/)docs/review/(delivery\.json|drift\.checks)$'
+  'high :: lint, type or test config :: (^|/)(\.?eslint|\.?biome|tsconfig|\.golangci|\.?ruff|\.?stylelint|vitest\.config|jest\.config|detekt|checkstyle)[^/]*$|(^|/)\.shellcheckrc$'
 
   # prose and styles are never the auth or money logic they are named after
   'low :: docs :: \.(md|mdx)$'
@@ -80,7 +81,7 @@ rules=(
   'low :: docs :: \.txt$|(^|/)docs/'
   'low :: styling or assets :: (^|/)(styles|theme|assets|public|static|fonts|images)/'
   'low :: copy, i18n :: (^|/)(i18n|locales|translations)/'
-  'low :: dev tooling config :: (^|/)\.?(eslint|prettier|editorconfig|tsconfig|vitest|jest|babel|vite|webpack)[^/]*$|(^|/)\.(vscode|idea)/'
+  'low :: dev tooling config :: (^|/)\.?(prettier|editorconfig|babel|vite|webpack)[^/]*$|(^|/)\.(vscode|idea)/'
   'low :: feature-local UI :: (^|/)(features|pages|views|screens|routes)/.*\.(tsx|jsx|vue|svelte|html)$|(^|/)(features|pages|views|screens)/.*\.component\.ts$'
 
   # medium — shared behaviour, reversible
