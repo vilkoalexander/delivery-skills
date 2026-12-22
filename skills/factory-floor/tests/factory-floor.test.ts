@@ -36,7 +36,7 @@ afterEach(() => {
 const iso = (ts: number) => new Date(ts * 1000).toISOString();
 
 function assistant(id: string, ts: number, over: Record<string, any> = {}) {
-  const u = { model: "claude-sonnet-5-5", inp: 10, out: 100, cw: 1000, cr: 5000, ...over };
+  const u = { model: "claude-sonnet-5-6", inp: 10, out: 100, cw: 1000, cr: 5000, ...over };
   return { type: "assistant", timestamp: iso(ts), message: { id, model: u.model, usage: {
     input_tokens: u.inp, output_tokens: u.out, cache_creation_input_tokens: u.cw, cache_read_input_tokens: u.cr } } };
 }
@@ -155,7 +155,7 @@ describe("usage", () => {
     assert.deepEqual(got.tokens, { in: 14, out: 150, cw: 1200, cr: 12000 });
     assert.equal(got.messages, 2);
     assert.equal(got.ctx, 4 + 200 + 7000);
-    assert.equal(got.model, "claude-sonnet-5-5");
+    assert.equal(got.model, "claude-sonnet-5-6");
   });
 
   test("window is 200k until a request passes it", () => {
@@ -216,7 +216,7 @@ describe("build", () => {
     assert.equal(got.agents[0].model, "claude-haiku-5-5");
     assert.equal(got.agents[0].tokens.out, 100);
     assert.equal(got.controller.tokens.out, 18);
-    assert.equal(got.controller.model, "claude-sonnet-5-5");
+    assert.equal(got.controller.model, "claude-sonnet-5-6");
     assert.equal(got.chunks.at(-1)!.controller_tokens.out, 11);
     assert.equal(got.chunks.at(-1)!.tokens.out, 111);
     assert.equal(got.tokens.out, 118);
@@ -224,9 +224,9 @@ describe("build", () => {
 
   test("agent transcript path from the stop event wins", () => {
     const other = path.join(root, "elsewhere.jsonl");
-    writeLines(other, [assistant("x1", T0 + 5, { model: "claude-opus-5-5" })]);
+    writeLines(other, [assistant("x1", T0 + 5, { model: "claude-opus-5-6" })]);
     const got = build([...chunkEvents(), hook("agent_stop", 9, "a1", GP, { agent_transcript: other })]);
-    assert.equal(got.agents[0].model, "claude-opus-5-5");
+    assert.equal(got.agents[0].model, "claude-opus-5-6");
   });
 
   test("every station of a finished chunk", () => {
