@@ -1,0 +1,5 @@
+<input matInput placeholder="Search" [formControl]="filter" />
+<table mat-table [dataSource]="rows">
+  <ng-container matColumnDef="name"><td mat-cell *matCellDef="let r">{{ r.name }}</td></ng-container>
+</table>
+<mat-paginator [pageSize]="20"></mat-paginator>

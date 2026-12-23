@@ -1,0 +1,70 @@
+{
+  "asOf": null,
+  "app": "fixture",
+  "screens": [
+    {
+      "id": "person",
+      "area": "people",
+      "route": "/people/:id",
+      "params": {
+        "id": "1"
+      },
+      "component": "src/app/people/person.component.ts",
+      "roles": [
+        "admin"
+      ],
+      "states": [
+        {
+          "id": "person-page",
+          "kind": "page",
+          "reach": [],
+          "write": false
+        },
+        {
+          "id": "details-tab",
+          "kind": "tab",
+          "reach": [
+            {
+              "click": "role=tab[name=Details]"
+            }
+          ],
+          "write": false,
+          "surface": [
+            "Details"
+          ]
+        },
+        {
+          "id": "person-form",
+          "kind": "form",
+          "reach": [
+            {
+              "click": "role=button[name=Edit]"
+            }
+          ],
+          "write": false,
+          "surface": [
+            "[formGroup]=\"form\""
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ghost",
+      "area": "people",
+      "route": "/ghost",
+      "params": {},
+      "component": "src/app/ghost/ghost.component.ts",
+      "roles": [
+        "admin"
+      ],
+      "states": [
+        {
+          "id": "ghost-page",
+          "kind": "page",
+          "reach": [],
+          "write": false
+        }
+      ]
+    }
+  ]
+}

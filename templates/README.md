@@ -37,6 +37,7 @@ will skim both.
 | `react-screen-authoring.md` | `docs/review/react-screen-authoring.md` |
 | `verify.md` | `docs/review/verify.md` — not a rubric layer: how an agent starts, drives and cleans up the app. The `verify-recipe` skill writes it |
 | `verify-feature.md` | `docs/review/features/<feature>.md` — one per user-facing feature, with a `README.md` index beside them |
+| `ui-audit.md` | `docs/review/ui-audit.md` — not a rubric layer: brand, base components, exceptions, viewports, instances and accounts for the UI audit. Accounts name env vars, never values. The `ui-audit` skill drafts it |
 | `drift.checks` | `docs/review/drift.checks` — not a rubric layer: the drift checks the static gate runs |
 | `delivery.json` | `docs/review/delivery.json` — not a rubric layer: the stack, the command each static step runs per workspace, and the project's patterns. `static-gate.sh init` drafts it |
 

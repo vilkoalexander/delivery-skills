@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>UI audit report</title>
+<style>
+body { font: 15px/1.5 system-ui, sans-serif; margin: 2rem auto; max-width: 1000px; padding: 0 1rem; color: #222; }
+table { border-collapse: collapse; width: 100%; margin-bottom: 2rem; }
+th, td { border: 1px solid #ccc; padding: .3rem .6rem; text-align: left; vertical-align: top; }
+.finding { border: 1px solid #ccc; border-left-width: 6px; border-radius: 4px; padding: .6rem 1rem; margin: 1rem 0; }
+.red { border-left-color: #d33; }
+.yellow { border-left-color: #e0a800; }
+.white { border-left-color: #aaa; }
+.meta { color: #666; font-size: 13px; }
+img { max-width: 320px; border: 1px solid #ccc; margin: .3rem .3rem 0 0; }
+ol, ul { margin: .3rem 0; }
+</style>
+</head>
+<body>
+<h1>UI audit report</h1>
+<p class="meta" id="excepted"></p>
+<h2>Coverage</h2>
+<table id="coverage"></table>
+<noscript><p>This report needs JavaScript. The data is in findings.json.</p></noscript>
+<h2 id="groups-title">Groups</h2>
+<div id="groups"></div>
+<h2>Single findings</h2>
+<div id="singles"></div>
+<script type="application/json" id="findings">__FINDINGS__</script>
+<script>
+const DATA = JSON.parse(document.getElementById('findings').textContent);
+const ICON = { red: '🔴', yellow: '🟡', white: '⚪' };
+const el = (tag, text, cls, parent) => {
+  const e = document.createElement(tag);
+  if (text != null) e.textContent = text;
+  if (cls) e.className = cls;
+  if (parent) parent.appendChild(e);
+  return e;
+};
+const count = (f) => (f.occurrences ? f.occurrences.length : 1);
+const reasons = (o) => Object.entries(o).map(([k, n]) => `${k}: ${n}`).join(', ');
+
+document.getElementById('excepted').textContent = `${DATA.excepted} finding(s) dropped by layer exceptions`;
+
+const table = document.getElementById('coverage');
+const head = el('tr', null, null, table);
+['Role', 'States', 'Captured ok', 'Walked', 'UNREACHED', 'SKIPPED'].forEach((h) => el('th', h, null, head));
+Object.entries(DATA.coverage).forEach(([role, c]) => {
+  const tr = el('tr', null, null, table);
+  [role, c.total, c.ok, c.walked, reasons(c.unreached) || '0', reasons(c.skipped) || '0'].forEach((v) => el('td', String(v), null, tr));
+});
+
+function show(f, parent) {
+  const box = el('div', null, `finding ${f.severity}`, parent);
+  el('strong', `${ICON[f.severity]} ${f.symptom}`, null, box);
+  el('div', `${f.category} · ${f.screen} / ${f.state} · ${f.role} · ${f.width}px · ${count(f)} occurrence(s)`, 'meta', box);
+  el('p', f.consequence, null, box);
+  if (f.source) el('div', `source: ${f.source}`, 'meta', box);
+  if (f.occurrences) {
+    const list = el('ul', null, null, box);
+    f.occurrences.forEach((o) => el('li', `${o.screen} / ${o.state} · ${o.role} · ${o.width}px`, null, list));
+  }
+  const steps = el('ol', null, null, box);
+  f.repro.forEach((s) => el('li', s, null, steps));
+  const isFile = (path) => path.startsWith('capture/') || path.startsWith('walk/');
+  const notes = f.evidence.filter((e) => !isFile(e));
+  if (notes.length) el('div', `evidence: ${notes.join(', ')}`, 'meta', box);
+  f.evidence.filter(isFile).forEach((path) => {
+    const link = el('a', null, null, box);
+    link.href = path;
+    const img = el('img', null, null, link);
+    img.src = path;
+    img.loading = 'lazy';
+    img.alt = path;
+  });
+}
+
+const groups = document.getElementById('groups');
+const singles = document.getElementById('singles');
+DATA.groups.forEach((g) => {
+  const n = g.findings.reduce((a, f) => a + count(f), 0);
+  if (g.findings.length === 1 && n === 1) return show(g.findings[0], singles);
+  const box = el('div', null, null, groups);
+  el('h3', `${ICON[g.severity]} weight ${g.weight} · ${n} occurrence(s) · ${g.rootCause}`, null, box);
+  g.findings.forEach((f) => show(f, box));
+});
+if (!groups.children.length) document.getElementById('groups-title').hidden = true;
+</script>
+</body>
+</html>

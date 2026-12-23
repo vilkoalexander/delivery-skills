@@ -96,6 +96,10 @@ fails; it never reports "nothing found" for something it could not look at.
 | `chunked-delivery/scripts/test-first.sh` | A test author changed a file that is not a test; an implementer changed a test | After the test authors, and after the implementers |
 | `run-retro/scripts/sources.sh` | What one run left behind: chunks, decisions, what you typed, refusals, gate failures, transcript paths | At the start of a retro |
 | `delivery-pipeline/scripts/stamp.sh` | Which project-layer documents name code that changed since the commit on their `As of:` line; `set` writes the commit | After the recipe is proved, and at the cut; flags, never fails |
+| `ui-audit/scripts/surface.mjs` | The routes, dialogs, tabs, forms, tables, filters and menus that the code has, as candidates for the UI map; `--diff` lists what the map does not have and the components that are gone. It needs ast-grep and says it is not a proof of completeness | When the UI map is written or used again |
+| `ui-audit/scripts/map.mjs` | The UI map is whole: no route param without a value, no state without its steps, no unknown role; `drift` lists the screens whose code changed since the map was stamped | After the map is written, and at the start of each audit |
+| `ui-audit/scripts/capture.mjs` | For each screen, state, role and width: a screenshot, console errors, failed requests, overflow, raw i18n keys, axe serious and critical rules and broken images. A state it cannot reach is `UNREACHED` with the reason, and a write on a shared instance is `SKIPPED`; nothing is dropped | Before the agent walks an area |
+| `ui-audit/scripts/findings.mjs` | One finding per root cause and symptom, with its occurrences; groups ranked by severity and count; the coverage numbers per role | After each area, and for the report |
 | `verify-recipe/scripts/check.sh` | The verify recipe and the feature map are whole: every section filled, every feature in the index, no placeholder, no path that is gone | After the recipe is written, and at the cut |
 | `comment-cleanup/scripts/verify.sh` | A cleanup changed comment lines only | After a comment cleanup |
 
@@ -143,6 +147,7 @@ goes to the next model up.
 | `memory-dash` | Dashboard and audit of Claude Code auto-memory across projects. |
 | `setup` | Turns the review skills for stacks you do not use on or off for this machine. The first session after install offers it. |
 | `verify-recipe` | Writes how an agent starts the app, drives it and shows what happened, and a feature map with one file per feature. The verifier reads both and does not rediscover the project each chunk. |
+| `ui-audit` | Opens every screen, tab, dialog, form and table of the running app, checks each against a checklist and gives a ranked list of findings with screenshots and coverage numbers. It finds defects and changes no code. It needs the verify recipe. |
 | `run-retro` | Looks back at one run: what you had to fix or decide late, and the check, rubric line or glossary term that prevents it next time. |
 | `factory-floor` | Local page that shows a run live: stations, gate steps, agents, tokens, refusals. |
 
@@ -190,6 +195,14 @@ has no skill of its own.
   and `docs/review/features/`, then proves them by running one feature.
   Starting points in [`templates/verify.md`](templates/verify.md) and
   [`templates/verify-feature.md`](templates/verify-feature.md).
+- Audit the UI: ask for one and the `ui-audit` skill drafts
+  `docs/review/ui-audit.md` (brand, base components, exceptions, viewports,
+  instances, and the env var names of each account) and
+  `docs/review/ui-map.json` (every screen and the states to reach), and stops
+  for you to read both. Starting point in
+  [`templates/ui-audit.md`](templates/ui-audit.md). Credentials stay in env
+  vars, Playwright installs in the plugin data directory and not in your
+  project, and a shared instance gets no writes.
 - `bash skills/delivery-pipeline/scripts/static-gate.sh coverage` lists which
   analyzers you enforce and which you lack. What lint enforces never reaches
   a reviewer.
