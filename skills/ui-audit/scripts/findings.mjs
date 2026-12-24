@@ -1,14 +1,14 @@
-// usage: findings.mjs build --map <map> --out <dir>
+// usage: findings.mjs build --map <map> --out <dir> [--before <dir of an older audit>]
 import { spawnSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { basename, dirname, join, resolve } from 'node:path';
 
 const here = import.meta.dirname;
 const args = process.argv.slice(2);
 const flag = (name) => (args.includes(name) ? args[args.indexOf(name) + 1] : undefined);
-const [mapPath, out] = [flag('--map'), flag('--out')];
+const [mapPath, out, beforeDir] = [flag('--map'), flag('--out'), flag('--before')];
 const fail = (message, code = 2) => { console.error(message); process.exit(code); };
-if (args[0] !== 'build' || !mapPath || !out) fail('usage: findings.mjs build --map <map> --out <dir>');
+if (args[0] !== 'build' || !mapPath || !out) fail('usage: findings.mjs build --map <map> --out <dir> [--before <dir of an older audit>]');
 
 const WEIGHT = { red: 9, yellow: 3, white: 1 };
 const ICON = { red: '🔴', yellow: '🟡', white: '⚪' };
@@ -22,8 +22,9 @@ const has = (o, keys) => o && typeof o === 'object' && keys.every((k) => o[k] !=
 const CATEGORIES = ['broken', 'forms', 'layout', 'states', 'consistency', 'text', 'a11y', 'friction', 'design'];
 const PRINCIPLES = ['purpose', 'hierarchy', 'primary-action', 'grouping', 'density', 'affordance', 'feedback', 'wording', 'flow', 'defaults', 'taste'];
 const BASIS = ['judged', 'reproduced'];
+const isBox = (b) => Array.isArray(b) && b.length === 4 && b.every((n) => typeof n === 'number' && n >= 0);
 const isFinding = (f) => has(f, ['symptom', 'rootCause', 'screen', 'state', 'role']) && f.severity in WEIGHT && CATEGORIES.includes(f.category) && (f.width == null || typeof f.width === 'number')
-  && (f.basis == null || BASIS.includes(f.basis)) && (f.category !== 'design' || (PRINCIPLES.includes(f.principle) && has(f, ['proposal'])));
+  && (f.basis == null || BASIS.includes(f.basis)) && (f.box == null || isBox(f.box)) && (f.category !== 'design' || (PRINCIPLES.includes(f.principle) && has(f, ['proposal'])));
 const walkList = (file, keys, valid) => {
   const list = parse(readFileSync(join(out, 'walk', file), 'utf8'));
   if (!Array.isArray(list)) fail(`FINDINGS: ${file} is not a JSON array`);
@@ -44,7 +45,7 @@ try {
   rows = existsSync(captureFile) ? readFileSync(captureFile, 'utf8').split('\n').map(parse).filter((r) => r && typeof r === 'object') : [];
   const isStates = (f) => f.endsWith('.states.json');
   walkedStates = walkFiles.filter(isStates).flatMap((f) => walkList(f, 'screen, state, role, status', (x) => has(x, ['screen', 'state', 'role', 'status'])));
-  walkFindings = walkFiles.filter((f) => !isStates(f)).flatMap((f) => walkList(f, `symptom, rootCause, screen, state, role, severity ${Object.keys(WEIGHT).join('|')}, category ${CATEGORIES.join('|')}, width a number or absent, basis ${BASIS.join('|')} or absent; a design finding also needs proposal and principle ${PRINCIPLES.join('|')}`, isFinding))
+  walkFindings = walkFiles.filter((f) => !isStates(f)).flatMap((f) => walkList(f, `symptom, rootCause, screen, state, role, severity ${Object.keys(WEIGHT).join('|')}, category ${CATEGORIES.join('|')}, width a number or absent, basis ${BASIS.join('|')} or absent, box [x, y, width, height] or absent; a design finding also needs proposal and principle ${PRINCIPLES.join('|')}`, isFinding))
     .map((f) => ({ ...f, repro: f.repro ?? [], evidence: f.evidence ?? [], basis: f.category === 'design' ? 'judged' : f.basis ?? 'reproduced' }));
   const unproven = walkFindings.find((f) => f.severity === 'red' && f.basis === 'judged');
   if (unproven) fail(`FINDINGS: red finding "${unproven.symptom}" on ${unproven.screen} is only judged — reproduce it and set basis reproduced, or lower the severity`);
@@ -81,18 +82,18 @@ const mechanical = (row) => {
   const requests = row.requests ?? [];
   const source = component[row.screen] ?? null;
   const spec = states.find((s) => s.screen === row.screen && s.state === row.state && s.role === row.role);
-  const make = (category, severity, rootCause, symptom, consequence, evidence = []) => ({
+  const make = (category, severity, rootCause, symptom, consequence, evidence = [], box) => ({
     screen: row.screen, state: row.state, role: row.role, width: row.width, category, severity, symptom, consequence,
     repro: [`open ${spec?.url ?? row.screen} (${row.screen} / ${row.state}) as ${row.role} at ${row.width}px`, ...(spec?.reach ?? []).map((step) => Object.entries(step).map((e) => e.join(' ')).join(' '))],
-    evidence: [...(row.screenshot ? [`capture/${row.screenshot}`] : []), ...evidence], source, rootCause, basis: 'measured',
+    evidence: [...(row.screenshot ? [`capture/${row.screenshot}`] : []), ...evidence], source, rootCause, basis: 'measured', ...(isBox(box) ? { box } : {}),
   });
   return [
     ...requests.map((r) => make('broken', r.kind === '5xx' ? 'red' : 'yellow', `${r.kind} ${digits(new URL(r.url).pathname.replace(UUID, ':id'))}`, [r.kind, r.status, r.url].filter(Boolean).join(' '), 'A request fails; data is missing or stale')),
     ...(row.console ?? []).filter((c) => c.startsWith('error') && !(requests.length && c.slice(7).startsWith('Failed to load resource'))).map((c) => make('broken', 'red', digits(c), `console ${c}`, 'The page throws an error')),
-    ...(row.overflow ?? []).map((o) => make('layout', 'yellow', `${source} overflow ${o.selector}`, `overflow at ${o.selector}`, 'Content spills out of its box')),
+    ...(row.overflow ?? []).map((o) => make('layout', 'yellow', `${source} overflow ${o.selector}`, `overflow at ${o.selector}`, 'Content spills out of its box', [], o.box)),
     ...(row.rawKeys ?? []).map((k) => make('text', 'yellow', `${source} raw-key ${k}`, `raw i18n key ${k}`, 'The user sees a key instead of text')),
     ...(row.axe ?? []).map((a) => make('a11y', a.impact === 'critical' ? 'yellow' : 'white', `axe ${a.id}`, `axe ${a.id} (${a.impact})`, 'Assistive technology users are blocked or slowed', a.targets ?? [])),
-    ...(row.geometry ?? []).filter((g) => g.rule in GEOMETRY).map((g) => make('layout', GEOMETRY[g.rule][0], `${source} ${g.rule}`, `${g.rule}: ${GEOMETRY[g.rule][1]}`, GEOMETRY[g.rule][2], [`${g.sentence} at ${g.selector}`])),
+    ...(row.geometry ?? []).filter((g) => g.rule in GEOMETRY).map((g) => make('layout', GEOMETRY[g.rule][0], `${source} ${g.rule}`, `${g.rule}: ${GEOMETRY[g.rule][1]}`, GEOMETRY[g.rule][2], [`${g.sentence} at ${g.selector}`], g.box)),
     ...(row.brokenImages ?? []).map((i) => make('broken', 'yellow', `${source} image ${i}`, `broken image ${i}`, 'An image does not load')),
     ...(row.styles?.buttons ?? []).filter((b, i, all) => buttonScreens.size >= 3 && buttonScreens.get(b.sig).size === 1 && all.findIndex((x) => x.sig === b.sig) === i)
       .map((b) => make('consistency', 'white', `consistency button ${b.sig}`, `button variant ${b.sig}`, 'Buttons look different from the rest of the app', [b.selector])),
@@ -178,9 +179,27 @@ for (const s of states) {
     else if (row && row.status !== 'WALK') cell.blocked++;
   }
 }
+const keyOf = (f) => `${f.rootCause}\n${f.symptom}`;
+let before = null;
+if (beforeDir) {
+  const old = existsSync(join(beforeDir, 'findings.json')) ? parse(readFileSync(join(beforeDir, 'findings.json'), 'utf8')) : null;
+  if (!Array.isArray(old?.groups)) fail(`FINDINGS: no findings.json in ${beforeDir} — --before names the directory of an older audit`);
+  if (resolve(dirname(resolve(beforeDir))) !== resolve(dirname(resolve(out))) || resolve(beforeDir) === resolve(out)) fail('FINDINGS: --before must be another audit directory beside --out');
+  const was = old.groups.flatMap((g) => g.findings.map((f) => ({ ...f, section: g.section })));
+  const wasKeys = new Set(was.map(keyOf));
+  const nowKeys = new Set(findings.map(keyOf));
+  for (const f of findings) f.since = wasKeys.has(keyOf(f)) ? 'before' : 'new';
+  const mine = (f) => (r) => r.screen === f.screen && r.state === f.state;
+  const gone = was.filter((f) => !nowKeys.has(keyOf(f))).map(({ since, ...f }) => {
+    const shot = rows.find((r) => mine(f)(r) && r.status === 'ok' && r.screenshot && (f.width == null || r.width === f.width)) ?? rows.find((r) => mine(f)(r) && r.status === 'ok' && r.screenshot);
+    const seen = Boolean(shot) || walkedStates.some((w) => mine(f)(w) && w.status === 'walked' && proven(w));
+    return { ...f, seen, ...(shot ? { after: `capture/${shot.screenshot}` } : {}) };
+  });
+  before = { name: basename(resolve(beforeDir)), fixed: gone.filter((f) => f.seen), notSeen: gone.filter((f) => !f.seen), still: findings.filter((f) => f.since === 'before').length, added: findings.filter((f) => f.since === 'new').length };
+}
 const side = (name) => { const file = join(out, name); return existsSync(file) ? parse(readFileSync(file, 'utf8')) : null; };
 const [consistency, components] = [side('consistency.json'), side('components.json')];
-writeFileSync(join(out, 'findings.json'), `${JSON.stringify({ coverage, grid, groups, excepted, notCovered, consistency, components }, null, 2)}\n`);
+writeFileSync(join(out, 'findings.json'), `${JSON.stringify({ coverage, grid, groups, excepted, notCovered, consistency, components, ...(before ? { before } : {}) }, null, 2)}\n`);
 
 const sum = (o) => Object.values(o).reduce((a, b) => a + b, 0);
 console.log(`COVERAGE: ${Object.entries(coverage).map(([role, c]) => `${role} ${c.ok}/${c.total} ok, ${c.walked} walked, ${sum(c.unreached) - (c.unreached['to walk'] ?? 0)} unreached, ${c.unreached['to walk'] ?? 0} to walk, ${sum(c.skipped)} skipped`).join('; ')}`);
@@ -191,5 +210,6 @@ const split = [['measured', (f) => f.basis === 'measured'], ['reproduced', (f) =
 if (split.slice(2).some(([, n]) => n)) console.log(`BASIS: ${split.map(([name, n]) => `${n} ${name}`).join(', ')}`);
 for (const g of [...groups.filter((g) => !g.rootCause.startsWith('consistency ')), ...groups.filter((g) => g.rootCause.startsWith('consistency '))].slice(0, 5)) console.log(`${ICON[g.severity]} ${g.weight}  ${g.findings[0].symptom}  (${g.findings.reduce((n, f) => n + count(f), 0)}x)  ${g.rootCause}`);
 if (rows.some((r) => r.styles)) console.log(`CONSISTENCY: ${buttonScreens.size} button variants, ${colourScreens.size} colours, ${new Set([...fontScreens.keys()].map((k) => k.split(' ')[0])).size} font sizes`);
+if (before) console.log(`BEFORE: ${before.name}: ${before.fixed.length} fixed, ${before.still} still there, ${before.added} new, ${before.notSeen.length} not looked at again`);
 if (notCovered.length) console.log(`NOT COVERED: ${notCovered.join('; ')}`);
 if (stale) console.log(`stale rows: ${stale} (not in the map)`);

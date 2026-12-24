@@ -17,6 +17,7 @@
     "evidence": [
       "walk/people/edit-form-empty@390.png"
     ],
+    "box": [16, 640, 120, 44],
     "source": "src/app/people/person.component.ts",
     "rootCause": "libs/ui/form-field required"
   }

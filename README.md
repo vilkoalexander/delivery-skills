@@ -78,6 +78,32 @@ Risk comes from what a change touches, not how hard it looks.
 Low-risk chunks pass the scripts and go straight to you. The last fix round
 goes to the next model up.
 
+## UI audit
+
+Not part of a run. Use it when the app works badly and nobody has a list of
+what is wrong. It finds defects and changes no code.
+
+1. **Answer three things.** The account to sign in with, which instance is
+   shared, and the taste the UI must follow. Then read the map of every
+   screen.
+2. **Scripts measure.** They open each screen, tab, dialog, form and table,
+   take the screenshot and record errors, overflow, cut text and
+   accessibility faults. They operate each control and count each look of
+   each button and field.
+3. **An agent looks.** It walks what a script cannot, judges each screen
+   against a checklist and design principles, and does each serious finding
+   by hand in the app.
+4. **Read the report.** One card for each finding, the element marked on its
+   screenshot, worst first. The same findings come as text for an agent that
+   plans the fixes.
+5. **After the fixes** the next audit shows what is fixed, still there and
+   new.
+
+[![How the UI audit works](diagrams/ui-audit.svg)](diagrams/ui-audit.svg)
+
+Ask Claude to "audit the UI". It needs the verify recipe:
+[Set up your project](docs/project-setup.md#ui-audit).
+
 ## What is in the box
 
 - The run: `chunked-delivery`, with `review-routing` to pick the rubrics.

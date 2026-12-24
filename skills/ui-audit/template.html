@@ -2,47 +2,132 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>UI audit report</title>
 <style>
-body { font: 15px/1.5 system-ui, sans-serif; margin: 2rem auto; max-width: 1000px; padding: 0 1rem; color: #222; }
-table { border-collapse: collapse; width: 100%; margin-bottom: 2rem; }
-th, td { border: 1px solid #ccc; padding: .3rem .6rem; text-align: left; vertical-align: top; }
-.finding { border: 1px solid #ccc; border-left-width: 6px; border-radius: 4px; padding: .6rem 1rem; margin: 1rem 0; }
-.red { border-left-color: #d33; }
-.yellow { border-left-color: #e0a800; }
-.white { border-left-color: #aaa; }
-.meta { color: #666; font-size: 13px; }
-img { max-width: 320px; border: 1px solid #ccc; margin: .3rem .3rem 0 0; }
+:root { --red: #d33; --yellow: #d99a00; --white: #8a8f98; --design: #5b6ee1; --line: #dcdfe4; --soft: #f5f6f8; --text: #1f2328; --dim: #5c6470; }
+* { box-sizing: border-box; }
+body { font: 15px/1.5 system-ui, sans-serif; margin: 0 auto; max-width: 1040px; padding: 1.5rem 1rem 4rem; color: var(--text); }
+h1 { margin: 0 0 .3rem; }
+h2 { margin: 2.5rem 0 .3rem; }
+h3 { margin: 1.5rem 0 .3rem; font-size: 15px; color: var(--dim); font-weight: 600; }
+.dim { color: var(--dim); font-size: 13px; }
+nav { display: flex; flex-wrap: wrap; gap: .5rem; margin: 1rem 0; position: sticky; top: 0; background: #fff; padding: .5rem 0; border-bottom: 1px solid var(--line); z-index: 2; }
+nav a { text-decoration: none; color: var(--text); border: 1px solid var(--line); border-radius: 999px; padding: .1rem .7rem; font-size: 13px; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: .6rem; margin: 1rem 0; }
+.tile { border: 1px solid var(--line); border-top: 5px solid var(--c); border-radius: 6px; padding: .5rem .8rem; }
+.tile b { display: block; font-size: 30px; line-height: 1.2; }
+.bars { display: grid; grid-template-columns: max-content 1fr max-content; gap: .25rem .6rem; align-items: center; margin: .5rem 0 1rem; }
+.bar { height: 12px; border-radius: 3px; background: #6b7686; min-width: 2px; }
+.note { border: 1px solid #e6c36a; background: #fff8e1; border-radius: 6px; padding: .5rem .8rem; margin: .8rem 0; }
+.legend { background: var(--soft); border-radius: 6px; padding: .2rem .8rem; }
+.legend dt { font-weight: 600; margin-top: .4rem; }
+.legend dd { margin: 0 0 .4rem; }
+.card { border: 1px solid var(--line); border-left: 6px solid var(--c); border-radius: 6px; padding: .8rem 1rem; margin: 1rem 0; }
+.card h4 { margin: .4rem 0 .5rem; font-size: 17px; }
+.chips { display: flex; flex-wrap: wrap; gap: .35rem; align-items: center; font-size: 12px; }
+.chip { border: 1px solid var(--line); border-radius: 4px; padding: 0 .4rem; color: var(--dim); background: #fff; }
+.chip.sev { background: var(--c); border-color: var(--c); color: #fff; font-weight: 600; }
+.chip[title] { cursor: help; text-decoration: underline dotted; }
+.id { font-family: ui-monospace, monospace; color: var(--dim); }
+.where { margin-left: auto; color: var(--dim); }
+.row { display: grid; grid-template-columns: 7.5rem 1fr; gap: .2rem .8rem; margin: .5rem 0 0; }
+.row dt { color: var(--dim); font-size: 13px; }
+.row dd { margin: 0; }
+.shots { display: flex; flex-wrap: wrap; gap: .6rem; align-items: flex-start; margin: .3rem 0; }
+.shot { display: block; position: relative; overflow: hidden; border: 1px solid var(--line); border-radius: 4px; max-width: min(100%, 620px); max-height: 380px; }
+.shot img { display: block; max-width: 100%; }
+.shot.crop img { position: absolute; max-width: none; }
+.mark { position: absolute; border: 3px solid var(--red); border-radius: 3px; outline: 2px solid #fff; pointer-events: none; }
+.thumb img { max-width: 150px; max-height: 110px; border: 1px solid var(--line); border-radius: 4px; }
+figure { margin: 0; min-width: 0; }
+.fixed figure { flex: 1 1 280px; }
+figcaption { font-size: 12px; color: var(--dim); }
+details { margin: .4rem 0; }
+summary { cursor: pointer; color: var(--dim); font-size: 13px; }
 ol, ul { margin: .3rem 0; }
-.grid td { text-align: center; font-size: 13px; }
+table { border-collapse: collapse; width: 100%; margin: .5rem 0 1.5rem; font-size: 13px; }
+th, td { border: 1px solid var(--line); padding: .25rem .5rem; text-align: left; vertical-align: top; }
+.grid td { text-align: center; }
 .grid td:first-child { text-align: left; }
-.tag { display: inline-block; border: 1px solid #ccc; border-radius: 3px; padding: 0 .3rem; font-size: 12px; color: #555; }
-details { margin: .5rem 0 1.5rem; }
+textarea { width: 100%; height: 14rem; font: 12px/1.4 ui-monospace, monospace; }
+button { font: inherit; padding: .2rem .8rem; }
+.red { --c: var(--red); } .yellow { --c: var(--yellow); } .white { --c: var(--white); } .designc { --c: var(--design); } .fixed { --c: #2e9e5b; }
 </style>
 </head>
 <body>
 <h1>UI audit report</h1>
-<p class="meta" id="excepted"></p>
-<h2>Coverage</h2>
-<table id="coverage"></table>
-<noscript><p>This report needs JavaScript. The data is in findings.json.</p></noscript>
-<p class="meta" id="not-covered"></p>
-<details id="grid-box"><summary>Screen by screen</summary><table id="grid" class="grid"></table></details>
+<p class="dim" id="lead"></p>
+<noscript><p>This report needs JavaScript. The same findings are in report.md.</p></noscript>
+<nav id="nav"></nav>
+<div class="tiles" id="tiles"></div>
+<div id="since"></div>
+<div id="not-covered"></div>
+<h3>Defects by kind</h3>
+<div class="bars" id="kinds"></div>
+<details class="legend" open><summary>How to read this page</summary><dl id="legend"></dl></details>
+
+<h2 id="defects-title">Defects</h2>
+<p class="dim">Worst first. One card is one defect. Cards under "Same cause" go away with one fix.</p>
+<div id="defects"></div>
+<h2 id="design-title">Design review</h2>
+<p class="dim" id="design-note">Opinions, not defects. Each one names the principle it comes from and a change to make.</p>
+<div id="design"></div>
+<h2 id="judged-title">Not verified</h2>
+<p class="dim" id="judged-note">Seen on a screenshot. Nobody did these in the app, so some are wrong. Check one before you plan a fix for it.</p>
+<div id="judged"></div>
+<h2 id="fixed-title">Fixed since the audit before</h2>
+<div id="fixed"></div>
 <div id="standards"></div>
 <div id="components"></div>
-<h2 id="groups-title">Defects, by cause</h2>
-<div id="groups"></div>
-<h2 id="singles-title">Defects, single</h2>
-<div id="singles"></div>
-<h2 id="design-title">Design review</h2>
-<p class="meta" id="design-note">Opinions of the judge, each against a named principle. Not defects.</p>
-<div id="design"></div>
-<h2 id="judged-title">Judged from screenshots, not verified</h2>
-<div id="judged"></div>
+<h2 id="coverage-title">What the audit looked at</h2>
+<table id="coverage"></table>
+<details id="grid-box"><summary>Screen by screen</summary><table id="grid" class="grid"></table></details>
+<p class="dim" id="excepted"></p>
+<h2 id="agent-title">For an agent</h2>
+<p class="dim">The same findings as text, to paste into a planning session. The file report.md beside this page holds the same text.</p>
+<p><button id="copy" type="button">Copy</button> <span class="dim" id="copied"></span></p>
+<textarea id="brief" readonly></textarea>
+
 <script type="application/json" id="findings">__FINDINGS__</script>
 <script>
 const DATA = JSON.parse(document.getElementById('findings').textContent);
-const ICON = { red: '🔴', yellow: '🟡', white: '⚪' };
+const SEVERITY = {
+  red: ['Serious', 'The user cannot finish a task, loses data or sees an error.'],
+  yellow: ['Should fix', 'The task can be done, with extra effort, doubt or a workaround.'],
+  white: ['Minor', 'A small flaw. It does not stop or slow the user.'],
+};
+const CATEGORY = {
+  broken: ['Broken', 'Something fails: an error, a failed request, an image that does not load.'],
+  forms: ['Forms', 'A form takes wrong input, loses input or does not say what is wrong.'],
+  layout: ['Layout', 'Content overlaps, spills out, is cut or is crowded.'],
+  states: ['States', 'An empty, loading or error state is missing or wrong.'],
+  consistency: ['Consistency', 'The same thing looks or behaves differently in two places.'],
+  text: ['Text', 'Wording that is wrong, missing or not translated.'],
+  a11y: ['Accessibility', 'A person who uses a keyboard or a screen reader is blocked or slowed.'],
+  friction: ['Friction', 'It works, and it costs the user extra steps or doubt.'],
+  design: ['Design', 'It works, and a designer would still change it.'],
+};
+const PRINCIPLE = {
+  purpose: ['One job', 'The screen has one job, and the user sees it in three seconds.'],
+  hierarchy: ['Hierarchy', 'The most important thing is the largest or the first.'],
+  'primary-action': ['Main action', 'There is one main action, and it looks different from the others.'],
+  grouping: ['Grouping', 'Related things are near each other; unrelated things are apart.'],
+  density: ['Density', 'The space fits the users: not empty on a desktop, not crowded on a phone.'],
+  affordance: ['Looks like what it does', 'A control looks like a control; plain text looks like text.'],
+  feedback: ['Feedback', 'The screen shows where the user is, what is selected and what happened.'],
+  wording: ['Wording', 'Labels are the words of the user, short, and the same for the same thing.'],
+  defaults: ['Defaults', 'The screen fills in what it can know and remembers what the user chose.'],
+  flow: ['Flow', 'A task goes from start to end with no detour and no repeated input.'],
+  taste: ['House style', 'The screen keeps the references and principles that the owner gave.'],
+};
+const BASIS = {
+  measured: ['Measured', 'A script measured it on the page.'],
+  reproduced: ['Reproduced', 'Someone did it by hand in the app.'],
+  judged: ['Seen on a screenshot', 'Seen on a screenshot, not done in the app.'],
+};
+
+const byId = (id) => document.getElementById(id);
 const el = (tag, text, cls, parent) => {
   const e = document.createElement(tag);
   if (text != null) e.textContent = text;
@@ -50,72 +135,183 @@ const el = (tag, text, cls, parent) => {
   if (parent) parent.appendChild(e);
   return e;
 };
+const chip = (pair, parent, cls) => {
+  const c = el('span', pair[0], `chip${cls ? ` ${cls}` : ''}`, parent);
+  if (pair[1]) c.title = pair[1];
+  return c;
+};
 const count = (f) => (f.occurrences ? f.occurrences.length : 1);
 const reasons = (o) => Object.entries(o).map(([k, n]) => `${k}: ${n}`).join(', ');
+const isFile = (path) => typeof path === 'string' && (path.startsWith('capture/') || path.startsWith('walk/')) && !path.includes('..');
+const hide = (...ids) => ids.forEach((id) => { byId(id).hidden = true; });
 
-document.getElementById('excepted').textContent = `${DATA.excepted} finding(s) dropped by layer exceptions`;
+const groups = DATA.groups ?? [];
+const of = (section) => groups.filter((g) => g.section === section).flatMap((g) => g.findings);
+const [defects, design, judged] = [of('defects'), of('design'), of('judged')];
 
-const table = document.getElementById('coverage');
-const head = el('tr', null, null, table);
-['Role', 'States', 'Captured ok', 'Walked', 'UNREACHED', 'SKIPPED'].forEach((h) => el('th', h, null, head));
-Object.entries(DATA.coverage).forEach(([role, c]) => {
-  const tr = el('tr', null, null, table);
-  [role, c.total, c.ok, c.walked, reasons(c.unreached) || '0', reasons(c.skipped) || '0'].forEach((v) => el('td', String(v), null, tr));
-});
-
-function show(f, parent) {
-  const box = el('div', null, `finding ${f.severity}`, parent);
-  el('strong', `${ICON[f.severity]} ${f.symptom}`, null, box);
-  el('div', `${f.category}${f.principle ? ` (${f.principle})` : ''} · ${f.basis ?? 'reproduced'} · ${f.screen} / ${f.state} · ${f.role} · ${f.width == null ? 'all widths' : `${f.width}px`} · ${count(f)} occurrence(s)`, 'meta', box);
-  el('p', f.consequence, null, box);
-  if (f.proposal) el('p', `Proposal: ${f.proposal}`, null, box);
-  if (f.source) el('div', `source: ${f.source}`, 'meta', box);
-  if (f.occurrences) {
-    const list = el('ul', null, null, box);
-    f.occurrences.forEach((o) => el('li', `${o.screen} / ${o.state} · ${o.role} · ${o.width}px`, null, list));
+function shot(path, box, parent, caption) {
+  const figure = el('figure', null, null, parent);
+  const link = el('a', null, 'shot', figure);
+  link.href = path;
+  link.target = '_blank';
+  const img = el('img', null, null, link);
+  img.alt = caption ?? path;
+  if (caption) el('figcaption', caption, null, figure);
+  if (box) {
+    img.addEventListener('load', () => {
+      const [x, y, w, h] = box;
+      const [W, H] = [img.naturalWidth, img.naturalHeight];
+      if (!w || !h || x + w > W + 2 || y + h > H + 2) return;
+      const pad = 140;
+      const [cx, cy] = [Math.max(0, x - pad), Math.max(0, y - pad)];
+      const [cw, ch] = [Math.min(W, x + w + pad) - cx, Math.min(H, y + h + pad) - cy];
+      const scale = Math.min(1, 620 / cw, 380 / ch);
+      link.classList.add('crop');
+      link.style.width = `${cw * scale}px`;
+      link.style.height = `${ch * scale}px`;
+      Object.assign(img.style, { width: `${W * scale}px`, left: `${-cx * scale}px`, top: `${-cy * scale}px` });
+      const mark = el('span', null, 'mark', link);
+      Object.assign(mark.style, { left: `${(x - cx) * scale}px`, top: `${(y - cy) * scale}px`, width: `${w * scale}px`, height: `${h * scale}px` });
+    });
   }
-  const steps = el('ol', null, null, box);
-  f.repro.forEach((s) => el('li', s, null, steps));
-  const isFile = (path) => path.startsWith('capture/') || path.startsWith('walk/');
-  const notes = f.evidence.filter((e) => !isFile(e));
-  if (notes.length) el('div', `evidence: ${notes.join(', ')}`, 'meta', box);
-  f.evidence.filter(isFile).forEach((path) => {
-    const link = el('a', null, null, box);
-    link.href = path;
-    const img = el('img', null, null, link);
-    img.src = path;
-    img.loading = 'lazy';
-    img.alt = path;
-  });
+  img.loading = 'lazy';
+  img.src = path;
 }
 
-const byId = (id) => document.getElementById(id);
-if (DATA.notCovered?.length) byId('not-covered').textContent = `Not covered: ${DATA.notCovered.join('; ')}`;
+function card(f, parent, fixed) {
+  const tone = fixed ? 'fixed' : f.category === 'design' ? 'designc' : f.severity;
+  const box = el('div', null, `card ${tone}`, parent);
+  box.id = f.id;
+  const chips = el('div', null, 'chips', box);
+  el('span', f.id, 'id', chips);
+  if (fixed) chip(['Fixed', 'The audit before had it. This audit looked at the same screen and did not find it.'], chips, 'sev');
+  else if (f.category !== 'design') chip(SEVERITY[f.severity], chips, 'sev');
+  chip(CATEGORY[f.category] ?? [f.category], chips);
+  if (f.principle) chip(PRINCIPLE[f.principle] ?? [f.principle], chips);
+  if (!fixed) chip(BASIS[f.basis ?? 'reproduced'], chips);
+  if (f.since === 'new' && DATA.before) chip(['New', `Not in the audit ${DATA.before.name}.`], chips);
+  el('span', `${f.screen} / ${f.state} · ${f.width == null ? 'all widths' : `${f.width} px`}${count(f) > 1 ? ` · ${count(f)} places` : ''}`, 'where', chips);
+  el('h4', f.symptom, null, box);
 
-const columns = [...new Set((DATA.grid ?? []).flatMap((g) => Object.keys(g.cells)))];
-if (columns.length) {
-  const gridHead = el('tr', null, null, byId('grid'));
-  ['Screen', ...columns].forEach((h) => el('th', h, null, gridHead));
-  DATA.grid.forEach((g) => {
-    const tr = el('tr', null, null, byId('grid'));
-    el('td', `${g.area} / ${g.screen}`, null, tr);
-    columns.forEach((c) => {
-      const cell = g.cells[c];
-      const td = el('td', cell ? `${cell.done}/${cell.total}` : '', null, tr);
-      if (cell) td.style.background = cell.done === cell.total ? '#cfe9cf' : cell.blocked ? '#f6dcc0' : cell.done ? '#e6f2e6' : '#f2f2f2';
-      if (cell?.blocked) td.title = `${cell.blocked} unreached or skipped`;
-    });
+  const files = (f.evidence ?? []).filter(isFile);
+  const shots = el('div', null, 'shots', box);
+  const older = fixed && /^[\w.-]+$/.test(DATA.before.name) && DATA.before.name !== '..' ? `../${DATA.before.name}/` : null;
+  if (fixed) {
+    if (older && files[0]) shot(older + files[0], f.box, shots, 'Before');
+    if (isFile(f.after)) shot(f.after, null, shots, 'After');
+  } else if (files[0]) shot(files[0], f.box, shots);
+  if (!fixed) files.slice(1, 5).forEach((path) => {
+    const link = el('a', null, 'thumb', shots);
+    link.href = path;
+    link.target = '_blank';
+    const img = el('img', null, null, link);
+    img.loading = 'lazy';
+    img.alt = path;
+    img.src = path;
   });
-} else byId('grid-box').hidden = true;
+  if (!shots.children.length) shots.remove();
+
+  const rows = el('dl', null, 'row', box);
+  const line = (label, text) => { if (text) { el('dt', label, null, rows); el('dd', text, null, rows); } };
+  line('Why it matters', f.consequence);
+  line('Change', f.proposal);
+  line('Where to fix', [f.source, f.rootCause && f.rootCause !== f.source ? `cause: ${f.rootCause}` : null].filter(Boolean).join(' · '));
+  const notes = (f.evidence ?? []).filter((e) => !isFile(e));
+  line('Measured', notes.join('; '));
+
+  if (f.repro?.length) {
+    const d = el('details', null, null, box);
+    el('summary', 'Steps to see it', null, d);
+    const steps = el('ol', null, null, d);
+    f.repro.forEach((s) => el('li', s, null, steps));
+  }
+  if (f.occurrences) {
+    const d = el('details', null, null, box);
+    el('summary', `All ${f.occurrences.length} places`, null, d);
+    const list = el('ul', null, null, d);
+    f.occurrences.forEach((o) => el('li', `${o.screen} / ${o.state} · ${o.role} · ${o.width == null ? 'all widths' : `${o.width} px`}`, null, list));
+  }
+}
+
+const roles = Object.entries(DATA.coverage ?? {});
+byId('lead').textContent = roles.map(([role, c]) => `Looked at ${c.ok + c.walked} of ${c.total} states as ${role}.`).join(' ');
+
+const tile = (n, label, tone, href) => {
+  const t = el('a', null, `tile ${tone}`, byId('tiles'));
+  t.href = href;
+  t.style.textDecoration = 'none';
+  t.style.color = 'inherit';
+  el('b', String(n), null, t);
+  el('span', label, null, t);
+};
+const sev = (s) => defects.filter((f) => f.severity === s).length;
+tile(sev('red'), 'Serious defects', 'red', '#defects-title');
+tile(sev('yellow'), 'Should fix', 'yellow', '#defects-title');
+tile(sev('white'), 'Minor', 'white', '#defects-title');
+tile(design.length, 'Design ideas', 'designc', '#design-title');
+tile(judged.length, 'Not verified', 'white', '#judged-title');
+
+if (DATA.before) {
+  const b = DATA.before;
+  el('p', `Since the audit ${b.name}: ${b.fixed.length} fixed, ${b.still} still there, ${b.added} new${b.notSeen.length ? `, ${b.notSeen.length} on screens this audit did not look at` : ''}.`, 'note', byId('since'));
+}
+if (DATA.notCovered?.length) el('p', `Not covered by this audit: ${DATA.notCovered.join('; ')}.`, 'note', byId('not-covered'));
+
+const kinds = {};
+[...defects, ...judged].forEach((f) => { kinds[f.category] = (kinds[f.category] ?? 0) + 1; });
+const most = Math.max(1, ...Object.values(kinds));
+Object.entries(kinds).sort((a, b) => b[1] - a[1]).forEach(([k, n]) => {
+  const label = el('span', (CATEGORY[k] ?? [k])[0], null, byId('kinds'));
+  label.title = (CATEGORY[k] ?? [])[1] ?? '';
+  el('span', null, 'bar', byId('kinds')).style.width = `${(n / most) * 100}%`;
+  el('span', String(n), 'dim', byId('kinds'));
+});
+
+const legend = byId('legend');
+const explain = (title, dict, used) => {
+  const keys = Object.keys(dict).filter((k) => used.has(k));
+  if (!keys.length) return;
+  el('dt', title, null, legend);
+  el('dd', keys.map((k) => `${dict[k][0]}: ${dict[k][1]}`).join(' '), null, legend);
+};
+const everything = [...defects, ...design, ...judged];
+explain('How bad', SEVERITY, new Set(everything.filter((f) => f.category !== 'design').map((f) => f.severity)));
+explain('How we know', BASIS, new Set(everything.map((f) => f.basis ?? 'reproduced')));
+explain('Kinds of defect', CATEGORY, new Set(everything.map((f) => f.category)));
+explain('Design principles', PRINCIPLE, new Set(design.map((f) => f.principle)));
+el('dt', 'On a card', null, legend);
+el('dd', 'The red frame marks the element. Click a picture for the full screenshot. Hover a dotted label for its meaning. The grey code, such as f-12, is the name of the finding: use it when you ask for a fix.', null, legend);
+
+groups.forEach((g) => {
+  if (g.section !== 'defects') return g.findings.forEach((f) => card(f, byId(g.section)));
+  const parent = byId('defects');
+  if (g.findings.length > 1) el('h3', `Same cause · ${g.findings.length} findings · ${g.rootCause}`, null, parent);
+  g.findings.forEach((f) => card(f, parent));
+});
+(DATA.before?.fixed ?? []).forEach((f) => card(f, byId('fixed'), true));
+
+const nav = byId('nav');
+[['defects', 'Defects', defects.length], ['design', 'Design', design.length], ['judged', 'Not verified', judged.length], ['fixed', 'Fixed', DATA.before?.fixed.length ?? 0]].forEach(([id, label, n]) => {
+  if (!n) return hide(`${id}-title`, ...(id === 'fixed' || id === 'defects' ? [] : [`${id}-note`]));
+  el('a', `${label} ${n}`, null, nav).href = `#${id}-title`;
+});
 
 if (DATA.consistency?.elements?.length) {
   const box = byId('standards');
-  el('h2', 'Consistency', null, box);
-  el('p', `Measured on ${DATA.consistency.states} states of ${DATA.consistency.role} at ${DATA.consistency.width} px. A look is one combination of fill, text colour, border, radius, font and height.`, 'meta', box);
+  el('h2', 'Consistency', null, box).id = 'standards-title';
+  el('a', 'Consistency', null, nav).href = '#standards-title';
+  el('p', `How many different looks each kind of control has. Measured on ${DATA.consistency.states} states of ${DATA.consistency.role} at ${DATA.consistency.width} px. A look is one combination of fill, text colour, border, radius, font and height.`, 'dim', box);
+  const bars = el('div', null, 'bars', box);
+  const top = Math.max(1, ...DATA.consistency.elements.map((e) => e.looks));
+  DATA.consistency.elements.forEach((e) => {
+    el('span', e.type, null, bars);
+    el('span', null, 'bar', bars).style.width = `${(e.looks / top) * 100}%`;
+    el('span', `${e.looks} looks`, 'dim', bars);
+  });
   DATA.consistency.elements.forEach((e) => {
     const d = el('details', null, null, box);
-    el('summary', `${e.type}: ${e.looks} looks on ${e.screens} screens${e.standard ? ` · standard: ${e.standard}` : ''}`, null, d);
-    if (e.why) el('p', e.why, 'meta', d);
+    el('summary', `${e.type}: ${e.looks} looks on ${e.screens} screens${e.standard ? ` · keep: ${e.standard}` : ''}`, null, d);
+    if (e.why) el('p', e.why, 'dim', d);
     const t = el('table', null, null, d);
     const h = el('tr', null, null, t);
     ['Source', 'Look', 'Count', 'Screens', 'Example'].forEach((x) => el('th', x, null, h));
@@ -128,7 +324,9 @@ if (DATA.consistency?.elements?.length) {
 
 if (DATA.components?.components?.length) {
   const box = byId('components');
-  el('h2', 'Base components in the code', null, box);
+  el('h2', 'Shared components in the code', null, box).id = 'components-title';
+  el('a', 'Components', null, nav).href = '#components-title';
+  el('p', 'Each raw element is a place where the code does not use the shared component.', 'dim', box);
   const t = el('table', null, null, box);
   const h = el('tr', null, null, t);
   ['Component', 'Uses', 'Raw elements it should replace', 'Files with the most'].forEach((x) => el('th', x, null, h));
@@ -141,20 +339,44 @@ if (DATA.components?.components?.length) {
   });
 }
 
-const groups = document.getElementById('groups');
-const singles = document.getElementById('singles');
-DATA.groups.forEach((g) => {
-  const n = g.findings.reduce((a, f) => a + count(f), 0);
-  if (g.section === 'design' || g.section === 'judged') return g.findings.forEach((f) => show(f, byId(g.section)));
-  if (g.findings.length === 1 && n === 1) return show(g.findings[0], singles);
-  const box = el('div', null, null, groups);
-  el('h3', `${ICON[g.severity]} weight ${g.weight} · ${n} occurrence(s) · ${g.rootCause}`, null, box);
-  g.findings.forEach((f) => show(f, box));
+el('a', 'Coverage', null, nav).href = '#coverage-title';
+const table = byId('coverage');
+const head = el('tr', null, null, table);
+['Role', 'States', 'Captured by the script', 'Walked by hand', 'Not reached', 'Skipped'].forEach((h) => el('th', h, null, head));
+roles.forEach(([role, c]) => {
+  const tr = el('tr', null, null, table);
+  [role, c.total, c.ok, c.walked, reasons(c.unreached) || '0', reasons(c.skipped) || '0'].forEach((v) => el('td', String(v), null, tr));
 });
-if (!groups.children.length) byId('groups-title').hidden = true;
-if (!singles.children.length) byId('singles-title').hidden = true;
-if (!byId('design').children.length) byId('design-title').hidden = byId('design-note').hidden = true;
-if (!byId('judged').children.length) byId('judged-title').hidden = true;
+const columns = [...new Set((DATA.grid ?? []).flatMap((g) => Object.keys(g.cells)))];
+if (columns.length) {
+  const gridHead = el('tr', null, null, byId('grid'));
+  ['Screen', ...columns].forEach((h) => el('th', h, null, gridHead));
+  DATA.grid.forEach((g) => {
+    const tr = el('tr', null, null, byId('grid'));
+    el('td', `${g.area} / ${g.screen}`, null, tr);
+    columns.forEach((c) => {
+      const cell = g.cells[c];
+      const td = el('td', cell ? `${cell.done}/${cell.total}` : '', null, tr);
+      if (cell) td.style.background = cell.done === cell.total ? '#cfe9cf' : cell.blocked ? '#f6dcc0' : cell.done ? '#e6f2e6' : '#f2f2f2';
+      if (cell?.blocked) td.title = `${cell.blocked} not reached or skipped`;
+    });
+  });
+} else hide('grid-box');
+if (DATA.excepted) byId('excepted').textContent = `${DATA.excepted} measured item(s) left out by the exceptions of the project.`;
+
+el('a', 'For an agent', null, nav).href = '#agent-title';
+byId('brief').value = DATA.brief ?? '';
+byId('copy').addEventListener('click', async () => {
+  const area = byId('brief');
+  try {
+    await navigator.clipboard.writeText(area.value);
+    byId('copied').textContent = 'Copied.';
+  } catch {
+    area.focus();
+    area.select();
+    byId('copied').textContent = 'Selected. Press Ctrl+C or Cmd+C.';
+  }
+});
 </script>
 </body>
 </html>

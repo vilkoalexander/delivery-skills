@@ -55,6 +55,17 @@ stops for you to read them. Starting points in
 vars, Playwright installs in the plugin data directory and not in your
 project, and a shared instance gets no writes.
 
+The audit writes to `docs/review/ui-audit/<name>/`, which git ignores:
+
+| File | For |
+| --- | --- |
+| `report.html` | You: one card for each finding, the element marked on its screenshot |
+| `report.md` | An agent that plans the fixes: the same findings as text |
+| the rest | Screenshots and measurements. Keep them to continue the audit, or to compare a later audit with `--before` |
+
+Commit `ui-audit.json`, `ui-audit.md` and `ui-map.json`: the next audit
+reads them.
+
 ## How a run writes to you
 
 A run writes in ASD-STE100 Simplified Technical English: short sentences, one

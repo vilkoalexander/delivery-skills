@@ -18,6 +18,7 @@ export const pathScript = `
     const own = el.tagName.toLowerCase() + ':nth-of-type(' + index + ')';
     return el.parentElement === document.body ? own : path(el.parentElement) + ' > ' + own;
   };
+  const boxOf = (el) => { const r = el.getBoundingClientRect(); return [r.left + scrollX, r.top + scrollY, r.width, r.height].map(Math.round); };
 `;
 
 export const overflowScript = `
@@ -42,7 +43,7 @@ export const overflowScript = `
     const hasText = [...el.childNodes].some((node) => node.nodeType === 3 && node.textContent.trim());
     const by = wide > 1 ? wide : hasText && clipped > 1 && ['visible', 'hidden'].includes(getComputedStyle(el).overflowX) ? clipped : 0;
     if (by) {
-      found.push({ selector: path(el), by });
+      found.push({ selector: path(el), by, box: boxOf(el) });
       flagged.push(el);
     }
   }
@@ -178,7 +179,7 @@ export const geometryScript = `
   const perRule = {};
   const add = (rule, el, measured, threshold, sentence) => {
     perRule[rule] = (perRule[rule] ?? 0) + 1;
-    if (perRule[rule] <= 10) found.push({ rule, selector: path(el), measured, threshold, sentence });
+    if (perRule[rule] <= 10) found.push({ rule, selector: path(el), measured, threshold, sentence, box: boxOf(el) });
   };
   const px = (n) => Math.round(n * 100) / 100;
   const under = (m, t) => m < t - 0.05;

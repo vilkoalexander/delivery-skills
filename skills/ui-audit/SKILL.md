@@ -42,6 +42,25 @@ findings and the report. Get it with `bash $UI/scripts/out.sh`:
   it: the screenshots can show the data of real users. Tell the human. The
   human removes the line to keep an audit in the repository.
 
+## Stops and files
+
+The human can be away for hours while the audit runs.
+
+- Stop three times only: after the layer (step 2), after the map (step 3)
+  and after the first area (step 5.6). Ask nothing at another time. Make the
+  safe choice, continue, and put the question in `Asked:` of the output.
+- Do not offer to correct a defect. The audit changes no code.
+- While the capture, the crawl, the walk or the judge runs, do not run a
+  command that needs an approval. A run that waits for an approval stops
+  until the human comes back.
+- Do not remove files in `OUT` by hand. `--fresh` does a capture again, and
+  each script removes its own temporary files and the sign-in state.
+- Put your own temporary files in the scratch directory of the session, not
+  in `OUT` and not in `docs/review/`.
+- Write no report and no summary file of your own. The scripts write each
+  file of the audit. `render.mjs` prints `EXTRA:` for each entry of `OUT`
+  that no script wrote: move it out, unless it is the `--shots` directory.
+
 ## Workflow
 
 ### 1. Root and refusals
@@ -250,10 +269,13 @@ The packet reads clean screenshots only: `capture/`, or the directory under
    capture for those areas again. `NOT COVERED:` lists the widths with no
    walk record and a missing crawl. `BASIS:` counts the findings that are
    measured, reproduced, judged and design.
-2. Run `node $UI/scripts/render.mjs "$OUT"`. It writes `$OUT/report.html`:
-   the coverage, a grid of each screen by role and width, the consistency
-   tables, the base components, the defects, the design review and the
-   judged findings.
+2. Run `node $UI/scripts/render.mjs "$OUT"`. It writes two files from the
+   same findings:
+   - `$OUT/report.html`, for a person: the counts, one card for each
+     finding with its screenshot and the element marked, the meaning of
+     each label, the consistency tables, the base components and the
+     coverage.
+   - `$OUT/report.md`, for an agent that plans the fixes.
 3. Run `node ${CLAUDE_PLUGIN_ROOT}/skills/delivery-pipeline/scripts/config.mjs get pages`.
    - `artifact`: if the capture instance is shared, or the PNGs are more than
      about 12 MiB, give the path and ask before you publish. Else publish
@@ -266,6 +288,14 @@ The packet reads clean screenshots only: `capture/`, or the directory under
    Exit 1 means a component has uncommitted changes: do not stamp, and say
    so.
 5. Do the cleanup that `verify.md` gives. `OUT` stays.
+
+After the fixes, a later audit compares itself with this one. Start it with
+`bash $UI/scripts/out.sh <name>` and give step 1
+`--before <the directory of the older audit>`. `BEFORE:` counts the findings
+that are fixed, still there and new, and the page shows each fixed finding
+with its screenshot before and after. A finding is fixed only when the later
+audit looked at its screen. The before screenshots show in the local file
+only, not in an artifact.
 
 Steps 1 to 3 work as soon as one capture row exists. Do them after the
 capture and after each area of the walk and the judge, and publish the same
@@ -326,6 +356,11 @@ The example is [`examples/finding.json`](examples/finding.json): a list with one
 - `basis` is `reproduced` (you did it in the app; the default) or `judged`
   (you saw it on a screenshot). A capture finding is `measured`. The same
   finding on two screens is `reproduced` if one of them is.
+- `box` is `[x, y, width, height]` of the element, in pixels of the first
+  screenshot in `evidence`. The page cuts the screenshot to that element and
+  marks it. Take it from the bounding box of the element in the browser, in
+  the same page state as the screenshot. Give it for each 🔴 and 🟡 finding
+  of the walk. A judge has no browser: it gives no `box`.
 - Save walk screenshots under `$OUT/walk/<area>/`. The page shows only
   evidence paths that start with `capture/` or `walk/`.
 - Use the same `rootCause` and `symptom` for the same defect on another
@@ -353,6 +388,11 @@ Top groups:
 Unreached: <n> — <each reason and its count>
 Skipped:  <n> — <each reason and its count>
 Page:     <link or path>
+Files:
+  read    <the REPORT line of render.mjs>
+  plan    <the BRIEF line of render.mjs>
+  commit  docs/review/ui-audit.json, ui-audit.md, ui-map.json — the next audit reads them
+  data    <OUT> — screenshots and measurements; git ignores it; keep it to continue or to compare
 Asked:    <each thing the human must supply>
 ```
 

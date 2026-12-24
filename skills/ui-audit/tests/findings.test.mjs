@@ -767,3 +767,63 @@ test('geometry rows become layout findings: one per rule and component, the meas
   assert.equal(crowded.basis, 'measured');
   assert.equal(all(data).some((f) => f.symptom.includes('made-up')), false);
 });
+
+test('box: a walk finding keeps a valid box; a box that is not four numbers is refused', () => {
+  const good = project({ capture: [row('s1')], walk: { site: [walked('s2', { box: [10, 20, 30, 40] })] } });
+  assert.deepEqual(all(built(good)).find((f) => f.id === 'w-s2').box, [10, 20, 30, 40]);
+  const bad = project({ capture: [row('s1')], walk: { site: [walked('s2', { box: [10, 20, 30] })] } });
+  const r = build(bad);
+  assert.equal(r.status, 2, r.stdout);
+  assert.match(r.stderr, /box/);
+});
+
+test('box: an overflow and a geometry measurement carry the box of the element', () => {
+  const p = project({ capture: [row('s1', { overflow: [{ selector: '#wide', by: 10, box: [0, 100, 1500, 40] }], geometry: [{ rule: 'text-clipped', selector: '#cut', sentence: 'cut', box: [5, 6, 7, 8] }] })] });
+  const boxes = all(built(p)).map((f) => f.box).filter(Boolean);
+  assert.deepEqual(boxes.sort(), [[0, 100, 1500, 40], [5, 6, 7, 8]]);
+});
+
+test('render: report.md lists each finding by section; stdout names both files and each extra entry', () => {
+  const p = project({ capture: [row('s1', { rawKeys: ['PEOPLE.TITLE'] })], walk: { site: [walked('s2')] } });
+  const data = built(p);
+  writeFileSync(join(p.out, 'my-notes.md'), 'x');
+  const r = run('render.mjs', [p.out], p.dir);
+  assert.equal(r.status, 0, r.stderr + r.stdout);
+  const md = readFileSync(join(p.out, 'report.md'), 'utf8');
+  for (const f of all(data)) assert.ok(md.includes(`### ${f.id} · ${f.severity} · ${f.category} · ${f.symptom}`), f.symptom);
+  assert.match(md, /## Defects/);
+  assert.match(r.stdout, /^REPORT: .*report\.html/m);
+  assert.match(r.stdout, /^BRIEF: .*report\.md/m);
+  assert.match(r.stdout, /^EXTRA: my-notes\.md /m);
+  assert.ok(readFileSync(join(p.out, 'report.html'), 'utf8').includes('UI audit findings'));
+});
+
+test('before: a finding that is gone is fixed only when this audit looked at its screen; the rest are still there or new', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'ui-audit-before-'));
+  const old = join(dir, 'old');
+  mkdirSync(old, { recursive: true });
+  const was = (screenId, symptom) => walked(screenId, { symptom, rootCause: symptom, basis: 'reproduced', evidence: [`capture/admin/${screenId}/default@1440.png`] });
+  writeFileSync(join(old, 'findings.json'), JSON.stringify({ groups: [{ section: 'defects', findings: [was('s1', 'gone and seen'), was('s3', 'gone, not seen'), was('s2', 'stays')] }] }));
+  const p = project({ capture: [row('s1'), row('s2')], walk: { site: [walked('s2', { symptom: 'stays', rootCause: 'stays' }), walked('s2', { id: 'n', symptom: 'fresh', rootCause: 'fresh' })] } });
+  const r = run('findings.mjs', ['build', '--map', p.mapPath, '--out', p.out, '--before', old], p.dir);
+  assert.equal(r.status, 2, 'a directory that is not beside --out is refused');
+  const beside = join(p.dir, 'old');
+  mkdirSync(beside);
+  writeFileSync(join(beside, 'findings.json'), readFileSync(join(old, 'findings.json')));
+  const ok = run('findings.mjs', ['build', '--map', p.mapPath, '--out', p.out, '--before', beside], p.dir);
+  assert.equal(ok.status, 0, ok.stderr + ok.stdout);
+  assert.match(ok.stdout, /^BEFORE: old: 1 fixed, 1 still there, 1 new, 1 not looked at again$/m);
+  const { before } = load(p);
+  assert.equal(before.fixed[0].symptom, 'gone and seen');
+  assert.equal(before.fixed[0].after, 'capture/admin/s1/default@1440.png');
+  assert.equal(before.notSeen[0].symptom, 'gone, not seen');
+  assert.deepEqual(all(load(p)).map((f) => f.since).sort(), ['before', 'new']);
+  assert.equal(run('render.mjs', [p.out], p.dir).status, 0);
+});
+
+test('before: a directory with no findings.json is refused', () => {
+  const p = project({ capture: [row('s1')] });
+  const r = run('findings.mjs', ['build', '--map', p.mapPath, '--out', p.out, '--before', join(p.dir, 'none')], p.dir);
+  assert.equal(r.status, 2, r.stdout);
+  assert.match(r.stderr, /--before/);
+});
