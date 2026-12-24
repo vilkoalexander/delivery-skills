@@ -170,7 +170,7 @@ role.
   `general-purpose` on Opus 5.6 is less deep than the Sonnet seat.
 - Do not change the controller model during a run. A change loses the plan and
   the chunk summaries.
-- `diagrams/roles-and-models.svg` in this repository shows the roles.
+- `diagrams/delivery-factory.svg` in this repository shows the roles.
 
 ## What each risk class gets
 
