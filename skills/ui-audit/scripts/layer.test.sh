@@ -139,7 +139,9 @@ has "signIn that is not an object" 2 'signIn must be an object' node "$layer" ch
 
 echo "# round 3"
 cp "$here/../../../templates/ui-audit.md" docs/review/ui-audit.md
+cp "$here/../../../templates/ui-audit.json" docs/review/ui-audit.json
 has "an unedited template" 2 'placeholder' node "$layer" check
+rm docs/review/ui-audit.json
 
 write_layer "$valid"
 has "an unknown flag" 2 'usage' node "$layer" check --evn
@@ -182,6 +184,67 @@ has "palette accepted" 0 '' node "$layer" check
 eq "palette in json" "$(field "$(node "$layer" json 2>&1)" 'j=>j.palette')" '["#55679c"]'
 write_layer "${valid//\"exceptions\": \[\"footer\"\],/\"exceptions\": [\"footer\"], \"palette\": [\"blue\"],}"
 has "palette entry that is not a hex colour" 2 'palette\[0\]' node "$layer" check
+write_layer "$valid"
+
+echo "# components and design"
+eq "components default to empty" "$(field "$(node "$layer" json 2>&1)" 'j=>j.components')" '[]'
+eq "design defaults" "$(field "$(node "$layer" json 2>&1)" 'j=>j.design')" '{"users":null,"references":[],"principles":[]}'
+with_key() { write_layer "${valid//\"exceptions\": \[\"footer\"\],/\"exceptions\": [\"footer\"], $1,}"; }
+with_key '"components": [{"use": "ui-button", "replaces": ["button", "[mat-button]", "input[type=checkbox]"]}]'
+has "components accepted" 0 '' node "$layer" check
+eq "components in json" "$(field "$(node "$layer" json 2>&1)" 'j=>j.components[0].replaces.length')" '3'
+with_key '"components": [{"use": "ui-button"}]'
+has "a component with nothing to replace" 2 'components\[0\].replaces' node "$layer" check
+with_key '"components": [{"use": "ui-button", "replaces": ["button.primary"]}]'
+has "a matcher that is not tag or attribute" 2 'button.primary' node "$layer" check
+with_key '"design": {"users": "Coaches on a phone", "references": ["Linear"], "principles": ["One filled button for each screen"]}'
+has "design accepted" 0 '' node "$layer" check
+eq "design in json" "$(field "$(node "$layer" json 2>&1)" 'j=>j.design.references')" '["Linear"]'
+with_key '"design": {"mood": "calm"}'
+has "an unknown design key" 2 'design: unknown key "mood"' node "$layer" check
+with_key '"design": {"principles": "clean"}'
+has "design principles that are not a list" 2 'design.principles' node "$layer" check
+write_layer "$valid"
+
+echo "# exceptions with a reason"
+eq "a text exception has no reason" "$(field "$(node "$layer" json 2>&1)" 'j=>j.waivers')" '[{"match":"footer","reason":null}]'
+with_exceptions() { write_layer "${valid//\"exceptions\": \[\"footer\"\],/\"exceptions\": $1,}"; }
+with_exceptions '[{"match": "chat widget", "reason": "The vendor draws it; we cannot change its markup"}]'
+has "an exception with a reason" 0 '' node "$layer" check
+eq "exceptions stay a list of text" "$(field "$(node "$layer" json 2>&1)" 'j=>j.exceptions')" '["chat widget"]'
+eq "the reason is kept" "$(field "$(node "$layer" json 2>&1)" 'j=>j.waivers[0].reason')" 'The vendor draws it; we cannot change its markup'
+with_exceptions '[{"match": "chat widget", "reason": "vendor"}]'
+has "a reason that is too short" 2 '24 characters' node "$layer" check
+with_exceptions '[{"match": "chat widget", "reason": "This is intentionally by design."}, {"match": "x", "reason": "by design"}]'
+has "a short boilerplate reason" 2 'exceptions\[1\]' node "$layer" check
+with_exceptions '[{"match": "a", "reason": "It is intentional"}]'
+has "boilerplate is not a reason" 2 '24 characters' node "$layer" check
+with_exceptions '[{"match": "a", "reason": "The vendor draws it; we cannot change its markup"}, {"match": "b", "reason": "the vendor draws it; we cannot change its markup"}]'
+with_exceptions '[{"match": "a", "reason": "it is expected behaviour!!"}]'
+has "boilerplate of 24 characters is still not a reason" 2 'is not a reason' node "$layer" check
+with_exceptions '[{"match": "a", "reason": "The vendor draws it; we cannot change its markup"}, {"match": "b", "reason": "the vendor draws it; we cannot change its markup"}]'
+has "a reason used twice" 2 'repeats another exception' node "$layer" check
+with_exceptions '[{"reason": "The vendor draws it; we cannot change its markup"}]'
+has "an exception with no match" 2 'exceptions\[0\] must be text' node "$layer" check
+write_layer "$valid"
+
+echo "# settings in ui-audit.json"
+printf '%s\n' "$valid" > docs/review/ui-audit.json
+has "settings in two places" 2 'remove the json block' node "$layer" check
+printf '# UI audit layer\n\n## Brand\n\nBlue.\n' > docs/review/ui-audit.md
+has "ui-audit.json is the layer, ui-audit.md is prose" 0 '' node "$layer" check
+eq "ui-audit.json is read" "$(field "$(node "$layer" json 2>&1)" 'j=>j.exceptions')" '["footer"]'
+rm docs/review/ui-audit.md
+has "ui-audit.json with no ui-audit.md" 0 '' node "$layer" check
+echo '{"viewports": "wide"}' > docs/review/ui-audit.json
+has "a bad value names the json file" 2 'ui-audit.json: viewports' node "$layer" check
+echo '{' > docs/review/ui-audit.json
+has "a file that does not parse" 2 'ui-audit.json: file does not parse' node "$layer" check
+echo '[]' > docs/review/ui-audit.json
+has "a file that is not an object" 2 'file must be an object' node "$layer" check
+printf '%s\n' "$valid" > "$tmp/elsewhere.json"
+has "UI_AUDIT_LAYER can name a json file" 0 '' env UI_AUDIT_LAYER="$tmp/elsewhere.json" node "$layer" check
+rm docs/review/ui-audit.json
 write_layer "$valid"
 
 finish

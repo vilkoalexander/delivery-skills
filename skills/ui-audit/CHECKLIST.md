@@ -20,7 +20,8 @@ not a finding.
 - Read the project layer, `docs/review/ui-audit.md`: the brand, the base
   components and the exceptions. An element in `Exceptions` is not a finding.
 - Read the capture lines for this state first: the screenshot of each width,
-  `console`, `requests`, `overflow`, `rawKeys`, `axe` and `brokenImages`.
+  `console`, `requests`, `overflow`, `geometry`, `rawKeys`, `axe` and
+  `brokenImages`.
   `findings.mjs` makes findings from these lines. Do not find them again.
 - Read the component file that the map names for the screen. The suspected
   source of a finding comes from it.
@@ -59,7 +60,8 @@ Always 🔴 (a rule that is always 🔴 here overrides its tag):
   in the record, the list or the detail screen.
 - **[hard] Role mismatch.** A role sees an entry point, and the action then
   fails with a 403, a blank screen or a dead button. A hidden entry point for
-  that role is correct.
+  that role is correct. The audit uses one role. Do not compare roles unless
+  the map has more than one.
 - **[hard] Action that does not finish.** A save, filter or search shows no
   result and no error.
 
@@ -84,8 +86,9 @@ Always 🔴 (a rule that is always 🔴 here overrides its tag):
 ## 3. Layout
 
 `overflow` in the capture lines covers horizontal overflow and clipped text
-that the DOM shows. Report here what the screenshot shows and the DOM check
-does not.
+that the DOM shows. `geometry` covers crowded rows, text flush under a list,
+a note at the weight of the name, cut text and small controls at phone
+width. Report here what the screenshot shows and these checks do not.
 
 - **[hard] Broken at 390 px.** Content is out of the screen, a control cannot
   be touched, or a table has no scroll.
@@ -123,9 +126,10 @@ layer.
 - **[hard] Two component libraries on one screen.** For example, a native
   `<select>` next to the base select component.
 - **[prefer] Control not from the base components.** A button, input or
-  dialog that looks different from the same control on other screens. The
-  capture measures button variants. Judge only a measured flag: if the
-  variant is deliberate, add a layer exception.
+  dialog that looks different from the same control on other screens.
+  `consistency.mjs` lists each look and `components.mjs` lists each raw
+  element in the code. Do not report them again. Judge only a measured
+  flag: if the variant is deliberate, add a layer exception.
 - **[prefer] Colour not from the brand.** The capture measures colours
   against the layer `palette`. Judge only a measured flag: if the colour is
   deliberate, add a layer exception.
@@ -182,7 +186,8 @@ Report friction only with a named consequence. All rules are [context].
 
 - An element that the project layer lists in `Exceptions`.
 - A difference of less than 2 px.
-- Taste with no consequence for the user.
+- Taste, or a design that works and could be better. It goes to the design
+  review, [DESIGN.md](DESIGN.md), not into these categories.
 - A defect that is already a finding, on another screen or at another width.
   Use the same `rootCause` and `symptom`. `findings.mjs` adds it as an
   occurrence.

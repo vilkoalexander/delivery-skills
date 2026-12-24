@@ -2,13 +2,14 @@
 // The UI map, docs/review/ui-map.json: screens, their states and the roles that see them.
 //
 //   node map.mjs check <map>     silent when fine, exit 2 with one reason line per problem
-//   node map.mjs summary <map>   per area: screens, states by kind, write states, roles
+//   node map.mjs summary <map>   per area: screens, states by kind, write states, roles, and the files of
+//                                features/ beside the map whose "Area:" line names it
 //   node map.mjs drift <map>     DRIFT <component> for each component changed since asOf (working tree included)
 //   node map.mjs stamp <map>     write HEAD into asOf; exit 1 when a component has uncommitted changes
 //   node map.mjs states <map> [--area A] [--role R]   one JSON line per screen, state and role
 import { execFileSync } from 'node:child_process';
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
 
 const KINDS = ['page', 'tab', 'dialog', 'form', 'filter', 'table', 'empty', 'menu'];
 const STEPS = ['click', 'fill', 'value', 'press', 'wait', 'goto'];
@@ -75,10 +76,23 @@ try {
         if (state.reach?.length) area.reach.push(`  reach ${screen.id}/${state.id}: ${state.reach.map((step) => Object.entries(step).map((e) => e.join(' ')).join(' ')).join(', ')}`);
       }
     }
+    const featureDir = join(dirname(file), 'features');
+    const features = {};
+    if (existsSync(featureDir)) {
+      for (const name of readdirSync(featureDir).filter((n) => n.endsWith('.md') && n !== 'README.md').sort()) {
+        const named = readFileSync(join(featureDir, name), 'utf8').match(/^Area:[ \t]*(.+)$/m)?.[1].split(',').map((a) => a.trim()).filter(Boolean) ?? [];
+        for (const area of named) (features[area] ??= []).push(name);
+      }
+    }
     for (const [name, area] of Object.entries(areas)) {
       const kinds = Object.entries(area.kinds).map(([kind, n]) => `${n} ${kind}`).join(', ');
       console.log(`${name}: ${area.screens} screens; ${kinds}; ${area.write} write; roles ${[...area.roles].join(', ')}`);
       area.reach.forEach((line) => console.log(line));
+      if (features[name]) console.log(`  features: ${features[name].join(', ')}`);
+    }
+    if (existsSync(featureDir)) {
+      for (const name of Object.keys(areas)) if (!features[name]) console.log(`NO FEATURE: ${name}`);
+      for (const [area, files] of Object.entries(features)) if (!areas[area]) console.log(`NO AREA: ${area} (${files.join(', ')})`);
     }
   } else if (command === 'drift') {
     let drift = 0;

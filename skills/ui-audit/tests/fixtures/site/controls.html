@@ -1,0 +1,10 @@
+<!doctype html><html><head><meta charset="utf-8"><title>t</title></head><body><main><h1>Controls</h1>
+<button id="dead">Dead</button>
+<button id="count" onclick="document.getElementById('n').textContent = 'clicked'">Count</button>
+<button disabled>Off</button>
+<button onclick="fetch('/api/item', { method: 'DELETE' })">Remove</button>
+<button onclick="location.href = '/login.html'">Log out</button>
+<input aria-label="Name">
+<a href="https://example.invalid/">Elsewhere</a>
+<button onclick="document.getElementById('d').innerHTML = '<div role=dialog aria-label=Box><button>Confirm</button></div>'">Open</button>
+<p id="n">idle</p><div id="d"></div></main></body></html>

@@ -1,0 +1,39 @@
+{
+  "asOf": null,
+  "app": "apps/web",
+  "screens": [
+    {
+      "id": "person",
+      "area": "people",
+      "route": "/people/:id",
+      "params": {
+        "id": "1"
+      },
+      "component": "src/app/people/person.component.ts",
+      "roles": [
+        "admin"
+      ],
+      "states": [
+        {
+          "id": "person-page",
+          "kind": "page",
+          "reach": [],
+          "write": false
+        },
+        {
+          "id": "edit-form",
+          "kind": "form",
+          "reach": [
+            {
+              "click": "role=button[name=Edit]"
+            }
+          ],
+          "write": true,
+          "surface": [
+            "[formGroup]=\"form\""
+          ]
+        }
+      ]
+    }
+  ]
+}

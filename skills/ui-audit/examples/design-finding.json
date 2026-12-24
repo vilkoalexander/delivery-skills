@@ -1,0 +1,17 @@
+[
+  {
+    "screen": "person",
+    "state": "person-page",
+    "role": "admin",
+    "category": "design",
+    "principle": "primary-action",
+    "severity": "yellow",
+    "symptom": "Three filled buttons in the page header",
+    "consequence": "The user cannot tell which one saves the record",
+    "proposal": "Keep Save filled; make Archive and Export outlined",
+    "evidence": [
+      "capture/admin/person/person-page@1440.png"
+    ],
+    "rootCause": "design primary-action person"
+  }
+]

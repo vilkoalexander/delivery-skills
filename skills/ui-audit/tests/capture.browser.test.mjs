@@ -465,6 +465,27 @@ describe('capture in a browser', { skip }, () => {
     assert.deepEqual(pick(rows(o), 'tallwrap', 'default', 390).overflow, []);
   });
 
+  test('geometry: crowded rows, text flush under a list, a note at the weight of the name, cut text; small controls only at phone width', async () => {
+    const p = makeProject({ url, viewports: [1440, 390], map: mapOf(screenOf('geometry')) });
+    const o = join(p.dir, 'out');
+    assert.equal((await run(p, o)).code, 0);
+    const at = (width) => pick(rows(o), 'geometry', 'default', width).geometry.map((g) => `${g.rule} ${g.selector}`).sort();
+    const wide = ['copy-flush-under-list #flush', 'note-in-row-weight #bad > div:nth-of-type(2) > span:nth-of-type(2)', 'row-crowding #bad > div:nth-of-type(2)', 'text-clipped #cut'];
+    assert.deepEqual(at(1440), wide);
+    assert.deepEqual(at(390), [...wide, 'small-hit-area button:nth-of-type(1)'].sort());
+    const crowded = pick(rows(o), 'geometry', 'default', 1440).geometry.find((g) => g.rule === 'row-crowding');
+    assert.equal(crowded.measured, 2);
+    assert.equal(crowded.threshold, 8);
+    assert.match(crowded.sentence, /^a 2-line row leaves 2px between its text and its (top|bottom) edge \(under 8px\)$/);
+  });
+
+  test('geometry: a page with no list and no small control has no rows', async () => {
+    const p = makeProject({ url, viewports: [390], map: mapOf(screenOf('ok')) });
+    const o = join(p.dir, 'out');
+    assert.equal((await run(p, o)).code, 0);
+    assert.deepEqual(pick(rows(o), 'ok', 'default', 390).geometry, []);
+  });
+
   test('first viewport row carries styles: button sigs, colours and font sizes; other widths have none', async () => {
     const p = makeProject({ url, viewports: [1440, 390], map: mapOf(screenOf('styles')) });
     const o = join(p.dir, 'out');
@@ -483,6 +504,10 @@ describe('capture in a browser', { skip }, () => {
     assert.ok(sizes.some((k) => k.startsWith('14px ')), sizes.join());
     assert.ok(sizes.some((k) => k.startsWith('22px ')), sizes.join());
     assert.equal(pick(rows(o), 'styles', 'default', 390).styles, undefined);
+    const census = (width) => pick(rows(o), 'styles', 'default', width).census;
+    assert.deepEqual(census(1440).filter((i) => i.type === 'button').map((i) => [i.sig, i.source, i.n, i.text]), [['#eeeeee|#222222|none|r4|14px|400|h36', 'raw', 2, 'One'], ['#55679c|#ffffff|none|r8|14px|400|h36', 'raw', 1, 'Three']]);
+    assert.deepEqual(census(1440).filter((i) => i.type === 'heading').map((i) => i.sig), ['h1|14px|700|#333333']);
+    assert.ok(census(390).some((i) => i.type === 'button'), 'no census on the 390 row');
   });
 
   const stylesOf = async (id) => {

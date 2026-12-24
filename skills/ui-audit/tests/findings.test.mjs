@@ -13,7 +13,7 @@ const screen = (id, extra = {}) => ({
   id, area: 'site', route: `/${id}`, params: {}, component: `src/${id}.component.ts`, roles: ['admin'], states: [state('default')], ...extra,
 });
 
-function project({ viewports = [1440], exceptions = [], palette, screens, capture, walk = {}, walkStates = {} } = {}) {
+function project({ viewports = [1440], exceptions = [], palette, screens, capture, walk = {}, walkStates = {}, shots = [] } = {}) {
   const dir = mkdtempSync(join(tmpdir(), 'ui-audit-findings-'));
   mkdirSync(join(dir, 'docs/review'), { recursive: true });
   writeFileSync(join(dir, 'docs/review/verify.md'), '# Verify recipe\n\nSurface: web app at http://127.0.0.1:1\n');
@@ -26,7 +26,7 @@ function project({ viewports = [1440], exceptions = [], palette, screens, captur
     exceptions,
     ...(palette ? { palette } : {}),
   };
-  writeFileSync(join(dir, 'docs/review/ui-audit.md'), `# UI audit layer\n\n\`\`\`json\n${JSON.stringify(layer, null, 2)}\n\`\`\`\n`);
+  writeFileSync(join(dir, 'docs/review/ui-audit.json'), `${JSON.stringify(layer, null, 2)}\n`);
   const mapPath = join(dir, 'docs/review/ui-map.json');
   writeFileSync(mapPath, JSON.stringify({ asOf: null, app: '.', screens: screens ?? [screen('s1'), screen('s2'), screen('s3')] }, null, 2));
   const out = join(dir, 'out');
@@ -37,6 +37,10 @@ function project({ viewports = [1440], exceptions = [], palette, screens, captur
   mkdirSync(join(out, 'walk'), { recursive: true });
   for (const [area, list] of Object.entries(walk)) writeFileSync(join(out, 'walk', `${area}.json`), JSON.stringify(list));
   for (const [area, list] of Object.entries(walkStates)) writeFileSync(join(out, 'walk', `${area}.states.json`), JSON.stringify(list));
+  for (const shot of shots) {
+    mkdirSync(join(out, shot, '..'), { recursive: true });
+    writeFileSync(join(out, shot), 'png');
+  }
   return { dir, mapPath, out };
 }
 
@@ -126,7 +130,8 @@ test('coverage counts per role: ok, walked, unreached and skipped by reason', ()
       { screen: 'p2', state: 'default', role: 'admin', width: 1440, status: 'UNREACHED', reason: 'no param' },
       { screen: 'p2', state: 'save', role: 'admin', width: 1440, status: 'SKIPPED', reason: 'shared' },
     ],
-    walkStates: { site: [{ screen: 'p1', state: 'open', role: 'admin', status: 'walked' }] },
+    walkStates: { site: [{ screen: 'p1', state: 'open', role: 'admin', status: 'walked', evidence: ['walk/site/p1-open@1440.png'] }] },
+    shots: ['walk/site/p1-open@1440.png'],
   });
   const data = built(p);
   const admin = coverageOf(data, 'admin');
@@ -185,7 +190,7 @@ test('walk findings are merged and deduped with capture findings by rootCause an
   assert.equal(data.groups.length, 2);
 });
 
-test('chat summary: COVERAGE line, severity counts line, at most 5 group lines', () => {
+test('chat summary: COVERAGE line, severity counts line, at most 5 group lines, NOT COVERED line', () => {
   const screens = ['g1', 'g2', 'g3', 'g4', 'g5', 'g6', 'g7'].map((id) => screen(id));
   const p = project({
     screens,
@@ -199,7 +204,8 @@ test('chat summary: COVERAGE line, severity counts line, at most 5 group lines',
   assert.match(lines[1], /(🔴|red)\D*\d/i);
   assert.match(lines[1], /(🟡|yellow)\D*\d/i);
   assert.match(lines[1], /(⚪|white)\D*\d/i);
-  assert.equal(lines.length, 2 + 5);
+  assert.match(lines[7], /^NOT COVERED:/);
+  assert.equal(lines.length, 2 + 5 + 1);
 });
 
 test('build with no capture.jsonl and no walk files: exit 2 with a reason', () => {
@@ -370,11 +376,46 @@ test('WALK capture row with a walked record counts as walked, not "to walk"', ()
   const p = project({
     screens: [screen('s1', { states: [state('default'), state('save', { write: true })] })],
     capture: [row('s1'), { screen: 's1', state: 'save', role: 'admin', width: 1440, status: 'WALK' }],
-    walkStates: { site: [{ screen: 's1', state: 'save', role: 'admin', status: 'walked' }] },
+    walkStates: { site: [{ screen: 's1', state: 'save', role: 'admin', status: 'walked', evidence: ['walk/site/s1-save@1440.png'] }] },
+    shots: ['walk/site/s1-save@1440.png'],
   });
   const admin = coverageOf(built(p), 'admin');
   assert.equal(admin.walked, 1);
   assert.equal(admin.unreached['to walk'], undefined);
+});
+
+for (const [name, evidence] of [['no evidence', undefined], ['a file that does not exist', ['walk/site/missing@1440.png']], ['a path outside walk/', ['capture/admin/s1/default@1440.png']]]) {
+  test(`walked record with ${name} stays "to walk"`, () => {
+    const p = project({
+      screens: [screen('s1', { states: [state('default'), state('save', { write: true })] })],
+      capture: [row('s1'), { screen: 's1', state: 'save', role: 'admin', width: 1440, status: 'WALK' }],
+      walkStates: { site: [{ screen: 's1', state: 'save', role: 'admin', status: 'walked', evidence }] },
+    });
+    const admin = coverageOf(built(p), 'admin');
+    assert.equal(admin.walked, 0);
+    assert.equal(admin.unreached['to walk'], 1);
+  });
+}
+
+test('NOT COVERED names the widths with no walk record and the missing crawl; one role is not a gap', () => {
+  const p = project({
+    viewports: [1440, 390],
+    capture: [row('s1')],
+    walkStates: { site: [{ screen: 's2', state: 'default', role: 'admin', status: 'walked', evidence: ['walk/site/s2@1440.png'] }] },
+    shots: ['walk/site/s2@1440.png'],
+  });
+  const r = build(p);
+  assert.match(r.stdout, /^NOT COVERED: no walk record at 390 px; controls not counted \(no crawl\)$/m);
+  assert.deepEqual(load(p).notCovered.length, 2);
+});
+
+test('NOT COVERED is left out when every width is walked and a crawl ran', () => {
+  const p = project({
+    capture: [row('s1')],
+    walk: { site: [walked('s1')] },
+    shots: ['crawl/admin@1440.jsonl'],
+  });
+  assert.doesNotMatch(build(p).stdout, /NOT COVERED/);
 });
 
 for (const [name, severities] of [['white then red', ['white', 'red']], ['red then white', ['red', 'white']]]) {
@@ -626,4 +667,103 @@ test('consistency: groups never take a top-5 stdout line while other groups are 
   assert.ok(lines.length <= 5);
   assert.ok(lines.length > 0);
   assert.ok(lines.every((l) => !/consistency /.test(l)), lines.join('\n'));
+});
+
+test('a red finding that is only judged is refused, with its symptom and screen', () => {
+  const p = project({ capture: [row('s1')], walk: { 'judge-s1': [walked('s1', { severity: 'red', basis: 'judged' })] } });
+  const r = build(p);
+  assert.equal(r.status, 2);
+  assert.match(r.stderr, /^FINDINGS: red finding "Save button does nothing" on s1 is only judged/);
+});
+
+test('a red finding that was reproduced is accepted', () => {
+  const p = project({ capture: [row('s1')], walk: { 'judge-s1': [walked('s1', { severity: 'red', basis: 'reproduced' })] } });
+  assert.equal(all(built(p))[0].basis, 'reproduced');
+});
+
+test('basis: a capture finding is measured, a walk finding with no basis is reproduced, an unknown basis is refused', () => {
+  const p = project({ capture: [row('s1', { overflow: [{ selector: '#a', by: 9 }] })], walk: { site: [walked('s2')] } });
+  const data = built(p);
+  assert.equal(all(data).find((f) => f.symptom.includes('overflow')).basis, 'measured');
+  assert.equal(all(data).find((f) => f.symptom.includes('Save')).basis, 'reproduced');
+  const bad = project({ capture: [row('s1')], walk: { site: [walked('s2', { basis: 'guessed' })] } });
+  assert.match(build(bad).stderr, /site\.json item 0 needs/);
+});
+
+test('a judged finding goes to the judged section; the same finding reproduced on another screen moves it to defects', () => {
+  const judged = project({ capture: [row('s1')], walk: { 'judge-s1': [walked('s1', { basis: 'judged' })] } });
+  assert.equal(built(judged).groups[0].section, 'judged');
+  const both = project({ capture: [row('s1')], walk: { 'judge-s1': [walked('s1', { basis: 'judged' })], site: [walked('s2')] } });
+  const data = built(both);
+  assert.equal(data.groups[0].section, 'defects');
+  assert.equal(data.groups[0].findings[0].basis, 'reproduced');
+});
+
+const opinion = (screenId, extra = {}) => walked(screenId, {
+  category: 'design', severity: 'yellow', symptom: 'Three filled buttons in one row', consequence: 'The user cannot tell the main action',
+  principle: 'primary-action', proposal: 'Keep Save filled; make the other two outlined', rootCause: `design primary-action ${screenId}`, ...extra,
+});
+
+test('a design finding needs a known principle and a proposal', () => {
+  for (const extra of [{ principle: undefined }, { principle: 'beauty' }, { proposal: '' }]) {
+    const r = build(project({ capture: [row('s1')], walk: { 'judge-s1': [opinion('s1', extra)] } }));
+    assert.equal(r.status, 2, JSON.stringify(extra));
+    assert.match(r.stderr, /a design finding also needs proposal and principle/);
+  }
+});
+
+test('a design finding is always judged, sits in the design section and cannot be red', () => {
+  const p = project({ capture: [row('s1')], walk: { 'judge-s1': [opinion('s1', { basis: 'reproduced' })] } });
+  const r = build(p);
+  assert.equal(r.status, 0, r.stderr);
+  const data = load(p);
+  assert.equal(data.groups[0].section, 'design');
+  assert.equal(data.groups[0].findings[0].basis, 'judged');
+  assert.match(r.stdout, /^BASIS: 0 measured, 0 reproduced, 0 judged, not verified, 1 design$/m);
+  assert.equal(build(project({ capture: [row('s1')], walk: { 'judge-s1': [opinion('s1', { severity: 'red' })] } })).status, 2);
+});
+
+test('grid: one line per screen, one cell per role and width, done and blocked counted', () => {
+  const p = project({
+    viewports: [1440, 390],
+    capture: [row('s1'), row('s1', { width: 390, status: 'UNREACHED', reason: 'timed out' }), row('s2'), row('s2', { width: 390 })],
+  });
+  const grid = built(p).grid;
+  assert.deepEqual(grid.map((g) => g.screen), ['s1', 's2', 's3']);
+  assert.equal(grid[0].area, 'site');
+  assert.deepEqual(grid[0].cells, { 'admin@1440': { total: 1, done: 1, blocked: 0 }, 'admin@390': { total: 1, done: 0, blocked: 1 } });
+  assert.deepEqual(grid[1].cells['admin@390'], { total: 1, done: 1, blocked: 0 });
+  assert.deepEqual(grid[2].cells['admin@1440'], { total: 1, done: 0, blocked: 0 });
+});
+
+test('consistency.json and components.json of the audit directory are carried into findings.json', () => {
+  const p = project({ capture: [row('s1')] });
+  assert.equal(built(p).consistency, null);
+  writeFileSync(join(p.out, 'consistency.json'), JSON.stringify({ width: 1440, role: 'admin', states: 1, elements: [] }));
+  writeFileSync(join(p.out, 'components.json'), JSON.stringify({ root: '.', components: [{ use: 'ui-button', uses: 2, raw: [] }] }));
+  const data = built(p);
+  assert.equal(data.consistency.width, 1440);
+  assert.equal(data.components.components[0].use, 'ui-button');
+});
+
+test('a judged finding marked check is counted as not covered until it is reproduced', () => {
+  const p = project({ capture: [row('s1')], walk: { 'judge-s1': [walked('s1', { basis: 'judged', check: true })], site: [walked('s2', { symptom: 'Other', basis: 'reproduced', check: true })] }, shots: ['crawl/admin@1440.jsonl'] });
+  assert.match(build(p).stdout, /^NOT COVERED: 1 judged finding\(s\) to reproduce$/m);
+});
+
+test('geometry rows become layout findings: one per rule and component, the measured sentence as evidence, small controls yellow', () => {
+  const geo = (rule, selector, sentence) => ({ rule, selector, measured: 2, threshold: 8, sentence });
+  const p = project({ capture: [
+    row('s1', { geometry: [geo('row-crowding', '#a', 'a 2-line row leaves 2px'), geo('small-hit-area', '#b', 'a control is 20x20px'), geo('made-up', '#c', 'x')] }),
+    row('s1', { state: 'other', geometry: [geo('row-crowding', '#z', 'a 2-line row leaves 3px')] }),
+  ] });
+  const data = built(p);
+  assert.equal(kinds(data, 'row-crowding'), 'layout/white');
+  assert.equal(kinds(data, 'small-hit-area'), 'layout/yellow');
+  const crowded = all(data).find((f) => f.symptom.startsWith('row-crowding'));
+  assert.equal(crowded.rootCause, 'src/s1.component.ts row-crowding');
+  assert.equal(crowded.occurrences.length, 2);
+  assert.ok(crowded.evidence.includes('a 2-line row leaves 2px at #a'), JSON.stringify(crowded.evidence));
+  assert.equal(crowded.basis, 'measured');
+  assert.equal(all(data).some((f) => f.symptom.includes('made-up')), false);
 });

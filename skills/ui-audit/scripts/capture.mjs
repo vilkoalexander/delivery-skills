@@ -3,7 +3,7 @@ import { spawnSync } from 'node:child_process';
 import { appendFileSync, chmodSync, existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
-import { classifyRequest, isSignedOut, overflowScript, rawKeys, stylesScript, resultPath } from './checks.mjs';
+import { censusScript, classifyRequest, geometryScript, isSignedOut, overflowScript, rawKeys, stylesScript, resultPath } from './checks.mjs';
 
 const here = import.meta.dirname;
 const args = process.argv.slice(2);
@@ -176,6 +176,8 @@ async function capture(item, width, stop) {
         axe,
         overflow: await page.evaluate(`(() => {${overflowScript}})()`),
         ...(width === layer.viewports[0] ? { styles: await page.evaluate(`(() => {${stylesScript}})()`) } : {}),
+        census: await page.evaluate(`(() => {${censusScript}})()`),
+        geometry: await page.evaluate(`(() => {${geometryScript}})()`),
         rawKeys: rawKeys(texts, layer.i18nKeyPatterns),
         brokenImages: await page.evaluate(() => [...document.images].filter((i) => i.complete && !i.naturalWidth).map((i) => i.src)),
       };

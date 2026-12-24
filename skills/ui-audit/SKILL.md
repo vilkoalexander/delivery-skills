@@ -10,17 +10,37 @@ tab, dialog, form, filter and table state. It checks each one against
 [CHECKLIST.md](CHECKLIST.md) and gives a ranked list of findings with
 evidence. It finds defects. It does not change code.
 
-Scripts decide what has one answer: the candidate list, the map checks, the
-capture, the dedupe and the coverage numbers. You judge the rest.
+The audit has three passes, and the report keeps them apart:
 
-Everything project-specific comes from `docs/review/ui-audit.md`, the project
-layer. The start, sign-in and cleanup come from `docs/review/verify.md`.
+- **Measure.** Scripts decide what has one answer: the candidate list, the
+  map checks, the capture, the crawl, the looks of each control, the raw
+  elements in the code, the dedupe and the coverage numbers.
+- **Judge.** You look at the screenshots and the measurements: defects that
+  a script cannot see, against [CHECKLIST.md](CHECKLIST.md), and weak design,
+  against [DESIGN.md](DESIGN.md).
+- **Reproduce.** You do each serious finding by hand in the app. A 🔴
+  finding that nobody reproduced is not in the report.
+
+It is a one-time review, as a product owner and a designer would do it. It
+does not watch for later regressions: visual regression tests do that.
+
+Everything project-specific comes from the project layer, two files in
+`docs/review/`: `ui-audit.json` holds the settings that the scripts read,
+and `ui-audit.md` holds the prose that you and the human read (the brand,
+the base components, the reason for each exception). The start, sign-in and cleanup come from `docs/review/verify.md`.
 Nothing is committed. The human reads `git diff` for the map and the layer.
 
 In the commands, `UI` is `${CLAUDE_PLUGIN_ROOT}/skills/ui-audit` and `MAP` is
-`docs/review/ui-map.json`. `OUT` is one directory per audit under the
-evidence directory of `verify.md`, never in the working tree. Use the same
-`OUT` when you continue an audit.
+`docs/review/ui-map.json`. `OUT` is the directory of one audit,
+`docs/review/ui-audit/<name>`: the screenshots, the measurements, the
+findings and the report. Get it with `bash $UI/scripts/out.sh`:
+
+- With no name, it gives the newest audit, or a new one named by the date.
+  Use it to continue an audit.
+- `bash $UI/scripts/out.sh <name>` starts another audit.
+- It adds `docs/review/ui-audit/` to `.gitignore` when git does not ignore
+  it: the screenshots can show the data of real users. Tell the human. The
+  human removes the line to keep an audit in the repository.
 
 ## Workflow
 
@@ -34,12 +54,23 @@ evidence directory of `verify.md`, never in the working tree. Use the same
 
 ### 2. Project layer
 
-1. If `docs/review/ui-audit.md` does not exist, draft it from
+1. If `docs/review/ui-audit.json` does not exist, draft it and
+   `docs/review/ui-audit.md` from
+   [`templates/ui-audit.json`](../../templates/ui-audit.json),
    [`templates/ui-audit.md`](../../templates/ui-audit.md), the code and
-   `verify.md`. Find the brand, the base components, the brand colours
+   `verify.md`. No settings go in the `.md` file. A layer from before has
+   them in a `json` block of `ui-audit.md`: move the block to
+   `ui-audit.json`. Find the brand, the base components, the brand colours
    (`palette`, a list of `#rrggbb`) and the sign-in selectors in the code.
-2. Ask the human only two things: the accounts (a role and two env var
-   names for each) and which instance is shared. Then stop for review.
+   For each base component, write in `components` the raw elements that it
+   replaces.
+2. Ask the human only three things. Then stop for review.
+   - The account: one role, the one that sees the most, and its two env var
+     names. Add a second role only when the human asks for a role check.
+   - Which instance is shared.
+   - The taste, for `design`: who uses the app and on which device, and two
+     or three apps or principles that the UI must follow. If the human has
+     none, leave `design` empty.
 3. Run `node $UI/scripts/layer.mjs check --env`. It is silent when the layer
    is correct. Exit 2 gives one line for each problem, such as an env var
    that is not set. Correct the problem before you start a browser.
@@ -54,9 +85,18 @@ First audit:
    offers it). It lists candidates. It is not a proof of
    completeness. Its header lists what it does not find. If it prints
    `stack: unknown`, build the map from the code and say so in the report.
-2. Write `MAP` from the candidates and the code (format below).
+2. Write `MAP` from the candidates and the code (format below). The map
+   covers the whole app, also when the walk starts with one area. `roles`
+   holds the one role of the layer. Do not
+   read the templates yourself: dispatch one subagent for each area. It gets
+   the candidate lines of its area and the map format, and returns the
+   `screens` of that area as JSON. With no subagents, read one area at a
+   time.
 3. Run `node $UI/scripts/map.mjs check $MAP` until it is silent.
-4. Run `node $UI/scripts/map.mjs summary $MAP` and show the output.
+4. Run `node $UI/scripts/map.mjs summary $MAP` and show the output. With a
+   `features/` directory beside the map, it lists the feature files of each
+   area by their `Area:` line. `NO FEATURE: <area>` is an area that
+   `verify-recipe` has not mapped: say so, and continue.
 5. Stop. The human reads the map: wrong areas, missing screens, screens to
    skip.
 
@@ -89,6 +129,10 @@ Later audits use the map again:
      or after two states stay signed out. An `ok` row resets the count.
    - Requests to `ignoreHosts` of the layer and aborted requests are not
      reported. A page error is a console `error`.
+   - Each row also holds the `census` (the look of each control) and the
+     `geometry`: crowded rows, text flush under a list, a note at the weight
+     of the name, cut text, and at phone width a control under 32 px.
+     `findings.mjs` makes findings from the geometry.
    - Limits: the screenshot is cut at an inner scroll container. A token in
      `sessionStorage` is not kept by `storageState`.
    - Each state has 45 s at most.
@@ -96,6 +140,36 @@ Later audits use the map again:
 5. Read the two last lines. `RUN:` gives the rows written. `CAPTURE:` gives
    `ok`, `unreached`, `skipped` and `to walk`. `to walk` is a `WALK`
    state with no walk record.
+6. Only when an instance has `shared: false`, operate each control:
+   `node $UI/scripts/crawl.mjs --map $MAP --out "$OUT" [--area A] [--role R] [--width W] [--minutes N]`.
+   - It opens a fresh page for each control of each state, operates the
+     control and writes what changed to `$OUT/crawl/<role>@<width>.jsonl`.
+   - One process does one width (default: the first viewport). Run one
+     process for each width at the same time, in the background.
+   - It signs in again when the session ends. A second run skips the states
+     that are done. `--minutes` (default 60) stops a run; run it again.
+   - `DELETE` requests do not reach the server. A control that signs out, an
+     external link, a file input and a control that an `exceptions` entry
+     names are `skipped`.
+   - `node $UI/scripts/crawl.mjs status --map $MAP --out "$OUT"` prints one
+     `CRAWL:` line for each role and width. Use it to answer how the run
+     goes.
+   - A `nothing` row is a control that changed nothing: no text, no value,
+     no URL, no dialog, no request. A `failed` row could not be operated.
+     Both are candidates, not findings: do each one by hand in the walk.
+   - The crawl types text and stops deletes. Its screenshots show what the
+     crawl did, not the app. Never judge them.
+7. Run `node $UI/scripts/components.mjs <app-root> --out "$OUT"`. It needs
+   no browser. It counts the uses of each base component of the layer and
+   lists each raw element that the component replaces, with file and line.
+   The `COMPONENTS:` line goes in the report.
+8. Run `node $UI/scripts/consistency.mjs --out "$OUT"`. It needs no browser.
+   It reads the census that the capture wrote for each state and lists, for
+   each element type, each look, its count and its screens. For each type
+   with `NO STANDARD`, choose the look to keep: the base component of the
+   layer when it has one, else the most used look. Write
+   `$OUT/standards.json`, a list of `{"type","standard","why"}`, and run the
+   script again.
 
 ### 5. Walk
 
@@ -115,29 +189,71 @@ An area is a value of `area` in the map. Walk one area at a time.
 3. Shared instance: validate, then cancel. Never submit a valid form, never
    delete, never send a message. Do the write checks only on an instance with
    `shared: false`. With no such instance, each write check is
-   `SKIPPED: shared`.
+   `SKIPPED: shared`. Never delete the records that the walk made, in the
+   app or in the database: give them a name that shows they are test data,
+   and let the cleanup of `verify.md` remove the instance.
 4. Judge each screenshot against [CHECKLIST.md](CHECKLIST.md).
 5. Write two files for the area:
    - `$OUT/walk/<area>.json`: the findings (format below).
    - `$OUT/walk/<area>.states.json`: one row for each state that you walked:
-     `{"screen","state","role","status":"walked"|"UNREACHED"|"SKIPPED","reason"}`.
-     `reason` is required for `UNREACHED` and `SKIPPED`.
+     `{"screen","state","role","status":"walked"|"UNREACHED"|"SKIPPED","reason","evidence"}`.
+     `reason` is required for `UNREACHED` and `SKIPPED`. `evidence` is
+     required for `walked`: the screenshots of that state that you saved
+     under `walk/<area>/`, named `<name>@<width>.png`. A `walked` row with
+     no such file counts as `to walk`. Never write these rows from a script.
 6. After the first area, run `findings.mjs build` (step 6.1). Show the
    output. Stop for calibration: the human corrects the checklist or the
-   layer. For a mechanical false positive, add an `exceptions` entry to the
-   layer.
+   layer. Decide these yourself and list them, do not ask: a third-party
+   widget goes to `ignoreHosts`, a mechanical false positive gets an
+   `exceptions` entry, `{"match": "<text in the symptom>", "reason": "<what
+   is true of this element>"}`. `layer.mjs` refuses a reason under 24
+   characters, a reason such as "by design", and a reason used twice. Ask only about a finding that can be intended
+   behaviour.
 7. Then walk all other areas with no stops.
 
-Subagents can walk areas in parallel only when each gets its own browser
-context. If not, walk the areas one after the other.
+Walk each area in a subagent with its own browser context: give it the area,
+`OUT`, the checklist and this step. It writes the two files and returns the
+counts only. Do not read the screenshots of an area that a subagent walked.
+With no subagents, walk the areas one after the other.
 
-### 6. Report
+### 6. Judge
+
+The judge reads what the audit already has. It starts no browser.
+
+1. Run `node $UI/scripts/packet.mjs --map $MAP --out "$OUT"`. It prints one
+   `JUDGE` line for each screen: `to judge`, `done` or `no screenshots`.
+2. For each screen `to judge`, dispatch one subagent. Give it the output of
+   `node $UI/scripts/packet.mjs --map $MAP --out "$OUT" --screen <id>`,
+   [CHECKLIST.md](CHECKLIST.md) and [DESIGN.md](DESIGN.md). It looks at each
+   screenshot of the packet and writes one file, the `writeTo` of the packet:
+   a list of findings in the format below. It returns the count only.
+   - A defect that the screenshot shows has `"basis": "judged"`. It is
+     🟡 or ⚪.
+   - A defect that can be 🔴 is 🟡 with `"check": true`.
+   - A design finding has `"category": "design"`.
+   - An empty list is a correct result.
+3. Reproduce each finding with `check`: do it by hand in the app, as in the
+   walk. If it is real, set `"basis": "reproduced"`, give the `repro` steps
+   and the severity. If it is not, delete it. `findings.mjs` refuses a 🔴
+   finding with `basis` `judged`.
+4. Do not verify the other judged findings one by one. The report shows
+   them in their own section, marked as not verified.
+
+The packet reads clean screenshots only: `capture/`, or the directory under
+`OUT` that `--shots` names. It refuses `crawl`.
+
+### 7. Report
 
 1. Run `node $UI/scripts/findings.mjs build --map $MAP --out "$OUT"`. It
    writes `$OUT/findings.json`. A state is `ok` only when each viewport is
    `ok`. `stale rows` means that the map changed after the capture. Run the
-   capture for those areas again.
-2. Run `node $UI/scripts/render.mjs "$OUT"`. It writes `$OUT/report.html`.
+   capture for those areas again. `NOT COVERED:` lists the widths with no
+   walk record and a missing crawl. `BASIS:` counts the findings that are
+   measured, reproduced, judged and design.
+2. Run `node $UI/scripts/render.mjs "$OUT"`. It writes `$OUT/report.html`:
+   the coverage, a grid of each screen by role and width, the consistency
+   tables, the base components, the defects, the design review and the
+   judged findings.
 3. Run `node ${CLAUDE_PLUGIN_ROOT}/skills/delivery-pipeline/scripts/config.mjs get pages`.
    - `artifact`: if the capture instance is shared, or the PNGs are more than
      about 12 MiB, give the path and ask before you publish. Else publish
@@ -149,25 +265,32 @@ context. If not, walk the areas one after the other.
 4. After a full pass of all areas, run `node $UI/scripts/map.mjs stamp $MAP`.
    Exit 1 means a component has uncommitted changes: do not stamp, and say
    so.
-5. Do the cleanup that `verify.md` gives. The evidence stays.
+5. Do the cleanup that `verify.md` gives. `OUT` stays.
+
+Steps 1 to 3 work as soon as one capture row exists. Do them after the
+capture and after each area of the walk and the judge, and publish the same
+artifact again. The human reads the page while the audit runs.
+
+## Continue an audit
+
+When `OUT` has a capture, do not capture again. Each step reads what is
+there:
+
+- `components.mjs` reads the code only.
+- `consistency.mjs` reads the census in `capture/capture.jsonl` and each
+  `census/*.jsonl`. A row is
+  `{"screen","state","role","width","census":[{"type","sig","source","n","text"}]}`.
+  A capture from before the census has none: run the capture again with
+  `--fresh` for that, a script run of some minutes.
+- `packet.mjs` reads the screenshots. If clean screenshots of each state are
+  in another directory of `OUT`, as `<role>/<screen>/<state>@<width>.png`,
+  give `--shots <directory>`.
+- The judge skips each screen that has its `walk/judge-<screen>.json`.
+- `findings.mjs` and `render.mjs` build the report from all of it.
 
 ## The map
 
-```json
-{
-  "asOf": null,
-  "app": "apps/web",
-  "screens": [{
-    "id": "person", "area": "people", "route": "/people/:id", "params": {"id": "1"},
-    "component": "src/app/people/person.component.ts", "roles": ["admin"],
-    "states": [
-      {"id": "person-page", "kind": "page", "reach": [], "write": false},
-      {"id": "edit-form", "kind": "form", "reach": [{"click": "role=button[name=Edit]"}],
-       "write": true, "surface": ["[formGroup]=\"form\""]}
-    ]
-  }]
-}
-```
+The example is [`examples/map.json`](examples/map.json): one screen with a page and a form.
 
 - `id` of a screen, a state and a role: only `A-Z a-z 0-9 _ -`.
 - `component` is relative to `app`. Nx libs outside `<app-root>` are not
@@ -190,21 +313,19 @@ context. If not, walk the areas one after the other.
 
 ## A walk finding
 
-```json
-{"screen": "person", "state": "edit-form", "role": "admin", "width": 390,
- "category": "forms", "severity": "red",
- "symptom": "Save stays enabled with an empty name", "consequence": "The server refuses the form and the input is lost",
- "repro": ["open /people/1 as admin", "click Edit", "clear Name", "click Save"],
- "evidence": ["walk/people/edit-form-empty@390.png"],
- "source": "src/app/people/person.component.ts", "rootCause": "libs/ui/form-field required"}
-```
+The example is [`examples/finding.json`](examples/finding.json): a list with one finding.
 
 - Give each field. A missing `repro` or `evidence` becomes an empty list.
   `findings.mjs` refuses a bad `severity` or `category`, a missing `screen`,
   `state` or `role`, and a `width` that is not a number. It names the file
   and the index.
-- `category` is one of `broken forms layout states consistency text a11y friction`.
+- `category` is one of `broken forms layout states consistency text a11y friction design`.
+  A `design` finding also needs `principle` and `proposal`:
+  see [DESIGN.md](DESIGN.md).
 - `severity` is `red`, `yellow` or `white`.
+- `basis` is `reproduced` (you did it in the app; the default) or `judged`
+  (you saw it on a screenshot). A capture finding is `measured`. The same
+  finding on two screens is `reproduced` if one of them is.
 - Save walk screenshots under `$OUT/walk/<area>/`. The page shows only
   evidence paths that start with `capture/` or `walk/`.
 - Use the same `rootCause` and `symptom` for the same defect on another
@@ -221,8 +342,12 @@ context. If not, walk the areas one after the other.
 ```
 UI audit — <root>
 Coverage: <the COVERAGE line of findings.mjs>
-Consistency: <the CONSISTENCY line of findings.mjs>
+Not covered: <the NOT COVERED line of findings.mjs>
+Controls: <each CRAWL line of crawl.mjs status>
+Consistency: <for each element type of consistency.mjs: its looks and the standard>
+Components: <the COMPONENTS line of components.mjs>
 Findings: 🔴 <n>  🟡 <n>  ⚪ <n>  excepted <n>
+Basis:    <the BASIS line of findings.mjs>
 Top groups:
   <the five group lines of findings.mjs>
 Unreached: <n> — <each reason and its count>

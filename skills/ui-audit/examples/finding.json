@@ -1,0 +1,23 @@
+[
+  {
+    "screen": "person",
+    "state": "edit-form",
+    "role": "admin",
+    "width": 390,
+    "category": "forms",
+    "severity": "red",
+    "symptom": "Save stays enabled with an empty name",
+    "consequence": "The server refuses the form and the input is lost",
+    "repro": [
+      "open /people/1 as admin",
+      "click Edit",
+      "clear Name",
+      "click Save"
+    ],
+    "evidence": [
+      "walk/people/edit-form-empty@390.png"
+    ],
+    "source": "src/app/people/person.component.ts",
+    "rootCause": "libs/ui/form-field required"
+  }
+]

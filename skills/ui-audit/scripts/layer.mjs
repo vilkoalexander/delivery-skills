@@ -1,11 +1,12 @@
 #!/usr/bin/env node
-// The project's UI audit layer, docs/review/ui-audit.md: viewports, key patterns,
+// The project's UI audit layer, docs/review/ui-audit.json: viewports, key patterns,
 // instances, accounts and the sign-in flow. Everything project-specific comes from here.
+// A layer from before keeps its settings in one json block of docs/review/ui-audit.md.
 //
 //   node layer.mjs check [--env]   validate; silent when fine, exit 2 with one reason line per problem
 //   node layer.mjs json            the layer with defaults applied, as JSON on stdout
 //
-//   UI_AUDIT_LAYER   path of the file (default: <git root>/docs/review/ui-audit.md)
+//   UI_AUDIT_LAYER   path of the file (default: <git root>/docs/review/ui-audit.json)
 //
 // Accounts name env vars for their credentials; the file never holds a value.
 // --env also checks that every named env var is set.
@@ -15,8 +16,10 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const KEYS = ['viewports', 'i18nKeyPatterns', 'instances', 'seed', 'accounts', 'signIn', 'exceptions', 'brand', 'ignoreHosts', 'palette'];
+const KEYS = ['viewports', 'i18nKeyPatterns', 'instances', 'seed', 'accounts', 'signIn', 'exceptions', 'brand', 'ignoreHosts', 'palette', 'components', 'design'];
 const FILL_VALUES = ['$USER', '$PASSWORD'];
+const BOILERPLATE = /^\W*(this is |it is |it's )?(by design|intentional(ly)?|as designed|as intended|looks (better|good|fine)|not a (bug|finding|problem)|false positive|expected( behaviou?r)?|deliberate(ly)?)\W*$/i;
+export const MATCHER = /^([A-Za-z][\w-]*)?(\[([\w.:-]+)(=([^\]]*))?\])?$/;
 
 class Invalid extends Error {}
 
@@ -57,23 +60,28 @@ function placeholders(value, path, found = []) {
   return found;
 }
 
+const jsonBlocks = (path) => (existsSync(path) ? [...readFileSync(path, 'utf8').matchAll(/^```json[ \t]*\n([\s\S]*?)^```[ \t]*$/gm)] : []);
+
 function readLayer(path) {
   if (!existsSync(path)) return {};
-  const blocks = [...readFileSync(path, 'utf8').matchAll(/^```json[ \t]*\n([\s\S]*?)^```[ \t]*$/gm)];
-  if (blocks.length !== 1) throw new Invalid(`${path}: needs one json block, found ${blocks.length}`);
+  const whole = path.endsWith('.json');
+  const blocks = whole ? [] : jsonBlocks(path);
+  if (!whole && blocks.length !== 1) throw new Invalid(`${path}: needs one json block, found ${blocks.length}`);
+  const what = whole ? 'file' : 'json block';
   let raw;
   try {
-    raw = JSON.parse(blocks[0][1]);
+    raw = JSON.parse(whole ? readFileSync(path, 'utf8') : blocks[0][1]);
   } catch (error) {
-    throw new Invalid(`${path}: json block does not parse: ${error.message}`);
+    throw new Invalid(`${path}: ${what} does not parse: ${error.message}`);
   }
-  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) throw new Invalid(`${path}: json block must be an object`);
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) throw new Invalid(`${path}: ${what} must be an object`);
   return raw;
 }
 
 const isText = value => typeof value === 'string' && value.trim() !== '';
 const isTextOrNull = value => value === null || isText(value);
 const isTextList = value => Array.isArray(value) && value.every(isText);
+const isObject = value => value !== null && typeof value === 'object' && !Array.isArray(value);
 
 function resolve(raw, verifyUrl, path) {
   const problems = [];
@@ -134,7 +142,6 @@ function resolve(raw, verifyUrl, path) {
   }
 
   const givenSignIn = raw.signIn === undefined ? {} : raw.signIn;
-  const isObject = value => value !== null && typeof value === 'object' && !Array.isArray(value);
   if (!isObject(givenSignIn)) bad('signIn must be an object');
   const signIn = isObject(givenSignIn) ? { url: null, fill: {}, submit: null, ready: null, ...givenSignIn } : { url: null, fill: {}, submit: null, ready: null };
   signIn.fill ??= {};
@@ -148,8 +155,23 @@ function resolve(raw, verifyUrl, path) {
     }
   }
 
-  const exceptions = raw.exceptions ?? [];
-  if (!isTextList(exceptions)) bad('exceptions must be a list of text');
+  const given = raw.exceptions ?? [];
+  const waivers = [];
+  if (!Array.isArray(given)) bad('exceptions must be a list');
+  else {
+    const reasons = new Set();
+    given.forEach((entry, i) => {
+      if (isText(entry)) return waivers.push({ match: entry, reason: null });
+      if (!isObject(entry) || !isText(entry.match)) return bad(`exceptions[${i}] must be text or {"match", "reason"}`);
+      const reason = isText(entry.reason) ? entry.reason.trim() : '';
+      if (reason.length < 24) bad(`exceptions[${i}]: the reason must say why, in 24 characters or more`);
+      else if (BOILERPLATE.test(reason)) bad(`exceptions[${i}]: "${reason}" is not a reason — say what is true of this element`);
+      else if (reasons.has(reason.toLowerCase())) bad(`exceptions[${i}]: the reason repeats another exception`);
+      reasons.add(reason.toLowerCase());
+      waivers.push({ match: entry.match, reason });
+    });
+  }
+  const exceptions = waivers.map((w) => w.match);
 
   const ignoreHosts = raw.ignoreHosts ?? [];
   if (!isTextList(ignoreHosts)) bad('ignoreHosts must be a list of text');
@@ -164,9 +186,31 @@ function resolve(raw, verifyUrl, path) {
   const brand = raw.brand ?? null;
   if (!isTextOrNull(brand)) bad('brand must be text or null');
 
+  const components = raw.components ?? [];
+  if (!Array.isArray(components)) bad('components must be a list');
+  else {
+    components.forEach((entry, i) => {
+      if (!isObject(entry) || !isText(entry.use)) return bad(`components[${i}].use must be text`);
+      if (!isTextList(entry.replaces) || entry.replaces.length === 0) return bad(`components[${i}].replaces must be a list of tag, [attribute] or tag[attribute=value]`);
+      for (const matcher of entry.replaces) {
+        if (!MATCHER.test(matcher)) bad(`components[${i}].replaces: "${matcher}" is not tag, [attribute] or tag[attribute=value]`);
+      }
+    });
+  }
+
+  const givenDesign = raw.design ?? {};
+  if (!isObject(givenDesign)) bad('design must be an object');
+  const design = { users: null, references: [], principles: [], ...(isObject(givenDesign) ? givenDesign : {}) };
+  for (const key of Object.keys(design)) {
+    if (!['users', 'references', 'principles'].includes(key)) bad(`design: unknown key "${key}" (known: users, references, principles)`);
+  }
+  if (!isTextOrNull(design.users)) bad('design.users must be text or null');
+  if (!isTextList(design.references)) bad('design.references must be a list of text');
+  if (!isTextList(design.principles)) bad('design.principles must be a list of text');
+
   return {
     problems,
-    layer: { viewports, i18nKeyPatterns, instances, seed, accounts, signIn, exceptions, brand, ignoreHosts, palette },
+    layer: { viewports, i18nKeyPatterns, instances, seed, accounts, signIn, exceptions, waivers, brand, ignoreHosts, palette, components, design },
   };
 }
 
@@ -190,7 +234,10 @@ function load() {
     console.error('UI AUDIT: no verify recipe — run verify-recipe first');
     process.exit(1);
   }
-  const path = process.env.UI_AUDIT_LAYER || join(base, 'docs/review/ui-audit.md');
+  const settings = join(base, 'docs/review/ui-audit.json');
+  const prose = join(base, 'docs/review/ui-audit.md');
+  if (!process.env.UI_AUDIT_LAYER && existsSync(settings) && jsonBlocks(prose).length) throw new Invalid(`${prose}: the settings are in ui-audit.json — remove the json block from this file`);
+  const path = process.env.UI_AUDIT_LAYER || (existsSync(settings) || !existsSync(prose) ? settings : prose);
   if (process.env.UI_AUDIT_LAYER && !existsSync(path)) throw new Invalid(`UI_AUDIT_LAYER: no layer file at ${path}`);
   const verifyUrl = verifyInstanceUrl(readFileSync(verifyPath, 'utf8'));
   return { path, ...resolve(readLayer(path), verifyUrl, path) };

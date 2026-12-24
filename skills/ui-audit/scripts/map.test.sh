@@ -133,6 +133,18 @@ sees "people: roles" 'admin' "$people"
 sees "settings: 1 screen" '(1 screens?|screens[ =:]+1)' "$settings"
 sees "settings: 1 dialog" '(1 dialog|dialog[ =:]+1)' "$settings"
 sees "settings: 0 write states" '(0 write|write[ =:]+0)' "$settings"
+misses "no features directory: no feature lines" '(NO FEATURE|NO AREA|features:)' "$out"
+mkdir -p docs/review/features
+printf '# Index\n\nArea: settings\n' > docs/review/features/README.md
+printf '# People list\n\nFind a person.\nArea: people\n' > docs/review/features/people.md
+printf '# Billing\n\nArea: billing, people\n' > docs/review/features/billing.md
+out=$(node "$map" summary "$base" 2>&1)
+sees "area lists its feature files" '^  features: billing\.md, people\.md$' "$out"
+sees "area with no feature file" '^NO FEATURE: settings$' "$out"
+misses "area with a feature file is not flagged" 'NO FEATURE: people' "$out"
+sees "feature file naming an area the map lacks" '^NO AREA: billing \(billing\.md\)$' "$out"
+eq "one line per area with features" "$(printf '%s\n' "$out" | grep -cE '^ *(people|settings)')" 2
+rm -rf docs/review/features
 
 echo "# stamp and drift"
 has "unstamped map" 0 'UNSTAMPED' node "$map" drift "$base"

@@ -97,9 +97,14 @@ fails; it never reports "nothing found" for something it could not look at.
 | `run-retro/scripts/sources.sh` | What one run left behind: chunks, decisions, what you typed, refusals, gate failures, transcript paths | At the start of a retro |
 | `delivery-pipeline/scripts/stamp.sh` | Which project-layer documents name code that changed since the commit on their `As of:` line; `set` writes the commit | After the recipe is proved, and at the cut; flags, never fails |
 | `ui-audit/scripts/surface.mjs` | The routes, dialogs, tabs, forms, tables, filters and menus that the code has, as candidates for the UI map; `--diff` lists what the map does not have and the components that are gone. It needs ast-grep and says it is not a proof of completeness | When the UI map is written or used again |
-| `ui-audit/scripts/map.mjs` | The UI map is whole: no route param without a value, no state without its steps, no unknown role; `drift` lists the screens whose code changed since the map was stamped | After the map is written, and at the start of each audit |
-| `ui-audit/scripts/capture.mjs` | For each screen, state, role and width: a screenshot, console errors, failed requests, overflow, raw i18n keys, axe serious and critical rules and broken images. A state it cannot reach is `UNREACHED` with the reason, and a write on a shared instance is `SKIPPED`; nothing is dropped | Before the agent walks an area |
-| `ui-audit/scripts/findings.mjs` | One finding per root cause and symptom, with its occurrences; groups ranked by severity and count; the coverage numbers per role | After each area, and for the report |
+| `ui-audit/scripts/map.mjs` | The UI map is whole: no route param without a value, no state without its steps, no unknown role; `summary` names each area with no feature file; `drift` lists the screens whose code changed since the map was stamped | After the map is written, and at the start of each audit |
+| `ui-audit/scripts/out.sh` | The directory of one audit, `docs/review/ui-audit/<name>`, and that git ignores it: it adds the line to `.gitignore` when it does not. | Before the capture, and to continue an audit |
+| `ui-audit/scripts/capture.mjs` | For each screen, state, role and width: a screenshot, console errors, failed requests, overflow, raw i18n keys, axe serious and critical rules, broken images, a census of the look of each control and measured layout faults: crowded rows, text flush under a list, cut text, small controls at phone width. A state it cannot reach is `UNREACHED` with the reason, and a write on a shared instance is `SKIPPED`; nothing is dropped | Before the agent walks an area |
+| `ui-audit/scripts/crawl.mjs` | For each control of each state, role and width: what it changed when operated, on a fresh page. A control that changed nothing is `nothing`; a shared instance is refused; `status` gives the counts of a run in progress | After the capture, on an instance that is not shared |
+| `ui-audit/scripts/findings.mjs` | One finding per root cause and symptom, with its occurrences; groups ranked by severity and count; the coverage numbers per role, where a walked state counts only with a screenshot on disk; `NOT COVERED` lists the widths with no walk and a missing crawl. A 🔴 finding that was only judged from a screenshot is refused; a design finding needs a named principle and a proposal | After each area, and for the report |
+| `ui-audit/scripts/consistency.mjs` | For each element type, each look that the captured states show, its count and its screens; `NO STANDARD` marks a type with more than one look and no chosen one. No browser. | After the capture, and after the standards are chosen |
+| `ui-audit/scripts/components.mjs` | Each raw element in the templates that a base component of the layer replaces, with file and line, and the count of uses of each base component. No browser. | After the capture |
+| `ui-audit/scripts/packet.mjs` | What the judge of one screen reads: the clean screenshots that exist, what was measured, the looks few screens share, the raw controls and the dead controls. Screenshots of the crawl are refused. | Before each screen is judged |
 | `verify-recipe/scripts/check.sh` | The verify recipe and the feature map are whole: every section filled, every feature in the index, no placeholder, no path that is gone | After the recipe is written, and at the cut |
 | `comment-cleanup/scripts/verify.sh` | A cleanup changed comment lines only | After a comment cleanup |
 
@@ -147,7 +152,7 @@ goes to the next model up.
 | `memory-dash` | Dashboard and audit of Claude Code auto-memory across projects. |
 | `setup` | Turns the review skills for stacks you do not use on or off for this machine. The first session after install offers it. |
 | `verify-recipe` | Writes how an agent starts the app, drives it and shows what happened, and a feature map with one file per feature. The verifier reads both and does not rediscover the project each chunk. |
-| `ui-audit` | Opens every screen, tab, dialog, form and table of the running app, checks each against a checklist and gives a ranked list of findings with screenshots and coverage numbers. It finds defects and changes no code. It needs the verify recipe. |
+| `ui-audit` | Opens every screen, tab, dialog, form and table of the running app, checks each against a checklist, reviews the design of each screen against named principles and gives a ranked list of findings with screenshots and coverage numbers. It also lists each look of each control and each raw element that a base component should replace. It finds defects and changes no code. It needs the verify recipe. |
 | `run-retro` | Looks back at one run: what you had to fix or decide late, and the check, rubric line or glossary term that prevents it next time. |
 | `factory-floor` | Local page that shows a run live: stations, gate steps, agents, tokens, refusals. |
 
@@ -196,10 +201,12 @@ has no skill of its own.
   Starting points in [`templates/verify.md`](templates/verify.md) and
   [`templates/verify-feature.md`](templates/verify-feature.md).
 - Audit the UI: ask for one and the `ui-audit` skill drafts
-  `docs/review/ui-audit.md` (brand, base components, exceptions, viewports,
-  instances, and the env var names of each account) and
+  `docs/review/ui-audit.json` (viewports, instances, the env var names of
+  each account, base components, exceptions), `docs/review/ui-audit.md`
+  (the brand and the reasons, in words) and
   `docs/review/ui-map.json` (every screen and the states to reach), and stops
-  for you to read both. Starting point in
+  for you to read them. Starting points in
+  [`templates/ui-audit.json`](templates/ui-audit.json) and
   [`templates/ui-audit.md`](templates/ui-audit.md). Credentials stay in env
   vars, Playwright installs in the plugin data directory and not in your
   project, and a shared instance gets no writes.

@@ -19,8 +19,11 @@ const run = (script, ...rest) => {
   return r.stdout;
 };
 const has = (o, keys) => o && typeof o === 'object' && keys.every((k) => o[k] != null && o[k] !== '');
-const CATEGORIES = ['broken', 'forms', 'layout', 'states', 'consistency', 'text', 'a11y', 'friction'];
-const isFinding = (f) => has(f, ['symptom', 'rootCause', 'screen', 'state', 'role']) && f.severity in WEIGHT && CATEGORIES.includes(f.category) && (f.width == null || typeof f.width === 'number');
+const CATEGORIES = ['broken', 'forms', 'layout', 'states', 'consistency', 'text', 'a11y', 'friction', 'design'];
+const PRINCIPLES = ['purpose', 'hierarchy', 'primary-action', 'grouping', 'density', 'affordance', 'feedback', 'wording', 'flow', 'defaults', 'taste'];
+const BASIS = ['judged', 'reproduced'];
+const isFinding = (f) => has(f, ['symptom', 'rootCause', 'screen', 'state', 'role']) && f.severity in WEIGHT && CATEGORIES.includes(f.category) && (f.width == null || typeof f.width === 'number')
+  && (f.basis == null || BASIS.includes(f.basis)) && (f.category !== 'design' || (PRINCIPLES.includes(f.principle) && has(f, ['proposal'])));
 const walkList = (file, keys, valid) => {
   const list = parse(readFileSync(join(out, 'walk', file), 'utf8'));
   if (!Array.isArray(list)) fail(`FINDINGS: ${file} is not a JSON array`);
@@ -41,7 +44,10 @@ try {
   rows = existsSync(captureFile) ? readFileSync(captureFile, 'utf8').split('\n').map(parse).filter((r) => r && typeof r === 'object') : [];
   const isStates = (f) => f.endsWith('.states.json');
   walkedStates = walkFiles.filter(isStates).flatMap((f) => walkList(f, 'screen, state, role, status', (x) => has(x, ['screen', 'state', 'role', 'status'])));
-  walkFindings = walkFiles.filter((f) => !isStates(f)).flatMap((f) => walkList(f, `symptom, rootCause, screen, state, role, severity ${Object.keys(WEIGHT).join('|')}, category ${CATEGORIES.join('|')}, width a number or absent`, isFinding)).map((f) => ({ ...f, repro: f.repro ?? [], evidence: f.evidence ?? [] }));
+  walkFindings = walkFiles.filter((f) => !isStates(f)).flatMap((f) => walkList(f, `symptom, rootCause, screen, state, role, severity ${Object.keys(WEIGHT).join('|')}, category ${CATEGORIES.join('|')}, width a number or absent, basis ${BASIS.join('|')} or absent; a design finding also needs proposal and principle ${PRINCIPLES.join('|')}`, isFinding))
+    .map((f) => ({ ...f, repro: f.repro ?? [], evidence: f.evidence ?? [], basis: f.category === 'design' ? 'judged' : f.basis ?? 'reproduced' }));
+  const unproven = walkFindings.find((f) => f.severity === 'red' && f.basis === 'judged');
+  if (unproven) fail(`FINDINGS: red finding "${unproven.symptom}" on ${unproven.screen} is only judged — reproduce it and set basis reproduced, or lower the severity`);
 } catch (error) {
   fail(`FINDINGS: ${error.message.split('\n')[0]}`);
 }
@@ -64,6 +70,13 @@ const coloursOf = (s) => [...new Set([...Object.keys(s.colors ?? {}), ...(s.butt
 const colourScreens = screensOf((s) => coloursOf(s));
 const fontScreens = screensOf((s) => Object.keys(s.fonts ?? {}));
 const offPalette = (c) => layer.palette.length > 0 && !neutral(c) && layer.palette.every((p) => distance(c, p) > 24);
+const GEOMETRY = {
+  'row-crowding': ['white', 'a row with two or more lines of text is tight against its edge or the next row', 'The rows read as one block and the user loses the line'],
+  'copy-flush-under-list': ['white', 'text starts under 12 px below a list', 'The text reads as one more row of the list'],
+  'note-in-row-weight': ['white', 'a note in a row has the weight of the name', 'The user cannot scan the names'],
+  'small-hit-area': ['yellow', 'a control is under 32 px at phone width', 'The user taps the wrong control'],
+  'text-clipped': ['white', 'text is cut with no way to read the rest', 'The user cannot read the full value'],
+};
 const mechanical = (row) => {
   const requests = row.requests ?? [];
   const source = component[row.screen] ?? null;
@@ -71,7 +84,7 @@ const mechanical = (row) => {
   const make = (category, severity, rootCause, symptom, consequence, evidence = []) => ({
     screen: row.screen, state: row.state, role: row.role, width: row.width, category, severity, symptom, consequence,
     repro: [`open ${spec?.url ?? row.screen} (${row.screen} / ${row.state}) as ${row.role} at ${row.width}px`, ...(spec?.reach ?? []).map((step) => Object.entries(step).map((e) => e.join(' ')).join(' '))],
-    evidence: [...(row.screenshot ? [`capture/${row.screenshot}`] : []), ...evidence], source, rootCause,
+    evidence: [...(row.screenshot ? [`capture/${row.screenshot}`] : []), ...evidence], source, rootCause, basis: 'measured',
   });
   return [
     ...requests.map((r) => make('broken', r.kind === '5xx' ? 'red' : 'yellow', `${r.kind} ${digits(new URL(r.url).pathname.replace(UUID, ':id'))}`, [r.kind, r.status, r.url].filter(Boolean).join(' '), 'A request fails; data is missing or stale')),
@@ -79,6 +92,7 @@ const mechanical = (row) => {
     ...(row.overflow ?? []).map((o) => make('layout', 'yellow', `${source} overflow ${o.selector}`, `overflow at ${o.selector}`, 'Content spills out of its box')),
     ...(row.rawKeys ?? []).map((k) => make('text', 'yellow', `${source} raw-key ${k}`, `raw i18n key ${k}`, 'The user sees a key instead of text')),
     ...(row.axe ?? []).map((a) => make('a11y', a.impact === 'critical' ? 'yellow' : 'white', `axe ${a.id}`, `axe ${a.id} (${a.impact})`, 'Assistive technology users are blocked or slowed', a.targets ?? [])),
+    ...(row.geometry ?? []).filter((g) => g.rule in GEOMETRY).map((g) => make('layout', GEOMETRY[g.rule][0], `${source} ${g.rule}`, `${g.rule}: ${GEOMETRY[g.rule][1]}`, GEOMETRY[g.rule][2], [`${g.sentence} at ${g.selector}`])),
     ...(row.brokenImages ?? []).map((i) => make('broken', 'yellow', `${source} image ${i}`, `broken image ${i}`, 'An image does not load')),
     ...(row.styles?.buttons ?? []).filter((b, i, all) => buttonScreens.size >= 3 && buttonScreens.get(b.sig).size === 1 && all.findIndex((x) => x.sig === b.sig) === i)
       .map((b) => make('consistency', 'white', `consistency button ${b.sig}`, `button variant ${b.sig}`, 'Buttons look different from the rest of the app', [b.selector])),
@@ -102,6 +116,7 @@ for (const f of kept) {
   else {
     known.occurrences = [...(known.occurrences ?? [known.first]), at];
     if (WEIGHT[f.severity] > WEIGHT[known.severity]) known.severity = f.severity;
+    if (known.basis === 'judged' && f.basis !== 'judged') known.basis = f.basis;
   }
 }
 const findings = [...merged.values()].map(({ first, ...f }, i) => ({ id: f.id ?? `f-${i + 1}`, ...f }));
@@ -113,9 +128,11 @@ const groups = [...byCause].map(([rootCause, list]) => ({
   rootCause,
   severity: list.reduce((a, f) => (WEIGHT[f.severity] > WEIGHT[a] ? f.severity : a), 'white'),
   weight: rootCause.startsWith('consistency ') ? 1 : list.reduce((n, f) => n + WEIGHT[f.severity] * count(f), 0),
+  section: list.every((f) => f.category === 'design') ? 'design' : list.every((f) => f.basis === 'judged') ? 'judged' : 'defects',
   findings: list,
 })).sort((a, b) => b.weight - a.weight || WEIGHT[b.severity] - WEIGHT[a.severity] || a.rootCause.localeCompare(b.rootCause));
 
+const proven = (walk) => Array.isArray(walk.evidence) && walk.evidence.some((e) => typeof e === 'string' && e.startsWith('walk/') && !e.includes('..') && existsSync(join(out, e)));
 const coverage = {};
 for (const s of states) {
   const c = (coverage[s.role] ??= { total: 0, ok: 0, walked: 0, unreached: {}, skipped: {} });
@@ -128,7 +145,8 @@ for (const s of states) {
   if (walk?.status === 'SKIPPED') tally(c.skipped, walk.reason ?? 'unspecified');
   else if (walk && walk.status !== 'walked') tally(c.unreached, walk.reason ?? 'not walked');
   else if (byWidth.every((r) => r?.status === 'ok')) c.ok++;
-  else if (walk) c.walked++;
+  else if (walk && proven(walk)) c.walked++;
+  else if (walk) tally(c.unreached, 'to walk');
   else {
     const reasons = new Map(byWidth.filter((r) => r?.status !== 'ok').map((r) => [r?.status === 'SKIPPED' ? 'skipped' : 'unreached', r?.status === 'WALK' ? 'to walk' : r?.reason ?? 'not attempted']).map(([bucket, reason]) => [`${bucket}\n${reason}`, [bucket, reason]]));
     for (const [bucket, reason] of reasons.values()) tally(c[bucket], reason);
@@ -136,12 +154,42 @@ for (const s of states) {
 }
 
 const excepted = incoming.length - kept.length;
-writeFileSync(join(out, 'findings.json'), `${JSON.stringify({ coverage, groups, excepted }, null, 2)}\n`);
+const widthOf = (path) => Number(String(path).match(/@(\d+)\.\w+$/)?.[1]);
+const walkedWidths = new Set([...walkFindings.map((f) => f.width), ...walkedStates.filter(proven).flatMap((w) => w.evidence.map(widthOf))]);
+const unwalked = layer.viewports.filter((w) => !walkedWidths.has(w));
+const toReproduce = walkFindings.filter((f) => f.check === true && f.basis === 'judged').length;
+const notCovered = [
+  ...(unwalked.length ? [`no walk record at ${unwalked.join(', ')} px`] : []),
+  ...(existsSync(join(out, 'crawl')) && readdirSync(join(out, 'crawl')).some((f) => f.endsWith('.jsonl')) ? [] : ['controls not counted (no crawl)']),
+  ...(toReproduce ? [`${toReproduce} judged finding(s) to reproduce`] : []),
+];
+const area = Object.fromEntries(map.screens.map((s) => [s.id, s.area]));
+const grid = [];
+for (const s of states) {
+  const line = grid.find((g) => g.screen === s.screen) ?? grid[grid.push({ screen: s.screen, area: area[s.screen], cells: {} }) - 1];
+  const mine = (r) => r.screen === s.screen && r.state === s.state && r.role === s.role;
+  const walk = walkedStates.find(mine);
+  for (const w of layer.viewports) {
+    const cell = (line.cells[`${s.role}@${w}`] ??= { total: 0, done: 0, blocked: 0 });
+    const row = rows.find((r) => mine(r) && r.width === w);
+    cell.total++;
+    if (walk && walk.status !== 'walked') cell.blocked++;
+    else if (row?.status === 'ok' || (walk && proven(walk))) cell.done++;
+    else if (row && row.status !== 'WALK') cell.blocked++;
+  }
+}
+const side = (name) => { const file = join(out, name); return existsSync(file) ? parse(readFileSync(file, 'utf8')) : null; };
+const [consistency, components] = [side('consistency.json'), side('components.json')];
+writeFileSync(join(out, 'findings.json'), `${JSON.stringify({ coverage, grid, groups, excepted, notCovered, consistency, components }, null, 2)}\n`);
 
 const sum = (o) => Object.values(o).reduce((a, b) => a + b, 0);
 console.log(`COVERAGE: ${Object.entries(coverage).map(([role, c]) => `${role} ${c.ok}/${c.total} ok, ${c.walked} walked, ${sum(c.unreached) - (c.unreached['to walk'] ?? 0)} unreached, ${c.unreached['to walk'] ?? 0} to walk, ${sum(c.skipped)} skipped`).join('; ')}`);
 const total = (severity) => findings.filter((f) => f.severity === severity).reduce((n, f) => n + count(f), 0);
 console.log(`${Object.keys(ICON).map((s) => `${ICON[s]} ${total(s)}`).join('  ')}  excepted ${excepted}`);
+const by = (pick) => findings.filter(pick).length;
+const split = [['measured', (f) => f.basis === 'measured'], ['reproduced', (f) => f.basis === 'reproduced'], ['judged, not verified', (f) => f.basis === 'judged' && f.category !== 'design'], ['design', (f) => f.category === 'design']].map(([name, pick]) => [name, by(pick)]);
+if (split.slice(2).some(([, n]) => n)) console.log(`BASIS: ${split.map(([name, n]) => `${n} ${name}`).join(', ')}`);
 for (const g of [...groups.filter((g) => !g.rootCause.startsWith('consistency ')), ...groups.filter((g) => g.rootCause.startsWith('consistency '))].slice(0, 5)) console.log(`${ICON[g.severity]} ${g.weight}  ${g.findings[0].symptom}  (${g.findings.reduce((n, f) => n + count(f), 0)}x)  ${g.rootCause}`);
 if (rows.some((r) => r.styles)) console.log(`CONSISTENCY: ${buttonScreens.size} button variants, ${colourScreens.size} colours, ${new Set([...fontScreens.keys()].map((k) => k.split(' ')[0])).size} font sizes`);
+if (notCovered.length) console.log(`NOT COVERED: ${notCovered.join('; ')}`);
 if (stale) console.log(`stale rows: ${stale} (not in the map)`);

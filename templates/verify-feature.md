@@ -2,6 +2,8 @@
 
 <One line: what the user gets from it.> Code: `<src/features/orders/OrdersScreen.tsx>`, `<apps/api/src/orders/orders.controller.ts>`
 
+Area: <the `area` values of this feature in `docs/review/ui-map.json`, comma-separated; delete the line when there is no UI map>
+
 ## Reach
 
 <From a fresh sign-in: the menu item, tab or URL. `/orders` — "Orders" in the side menu.>

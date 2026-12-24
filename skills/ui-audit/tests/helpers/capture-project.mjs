@@ -19,7 +19,7 @@ export function makeProject({ url, shared = false, map, ready = 'body', accounts
       ready,
     },
   };
-  writeFileSync(join(dir, 'docs/review/ui-audit.md'), `# UI audit layer\n\n\`\`\`json\n${JSON.stringify(layer, null, 2)}\n\`\`\`\n`);
+  writeFileSync(join(dir, 'docs/review/ui-audit.json'), `${JSON.stringify(layer, null, 2)}\n`);
   writeFileSync(join(dir, 'page.html'), '<p>component</p>\n');
   const mapPath = join(dir, 'docs/review/ui-map.json');
   writeFileSync(mapPath, JSON.stringify(map ?? siteMap(), null, 2));

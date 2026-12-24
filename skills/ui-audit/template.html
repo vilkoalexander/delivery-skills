@@ -14,6 +14,10 @@ th, td { border: 1px solid #ccc; padding: .3rem .6rem; text-align: left; vertica
 .meta { color: #666; font-size: 13px; }
 img { max-width: 320px; border: 1px solid #ccc; margin: .3rem .3rem 0 0; }
 ol, ul { margin: .3rem 0; }
+.grid td { text-align: center; font-size: 13px; }
+.grid td:first-child { text-align: left; }
+.tag { display: inline-block; border: 1px solid #ccc; border-radius: 3px; padding: 0 .3rem; font-size: 12px; color: #555; }
+details { margin: .5rem 0 1.5rem; }
 </style>
 </head>
 <body>
@@ -22,10 +26,19 @@ ol, ul { margin: .3rem 0; }
 <h2>Coverage</h2>
 <table id="coverage"></table>
 <noscript><p>This report needs JavaScript. The data is in findings.json.</p></noscript>
-<h2 id="groups-title">Groups</h2>
+<p class="meta" id="not-covered"></p>
+<details id="grid-box"><summary>Screen by screen</summary><table id="grid" class="grid"></table></details>
+<div id="standards"></div>
+<div id="components"></div>
+<h2 id="groups-title">Defects, by cause</h2>
 <div id="groups"></div>
-<h2>Single findings</h2>
+<h2 id="singles-title">Defects, single</h2>
 <div id="singles"></div>
+<h2 id="design-title">Design review</h2>
+<p class="meta" id="design-note">Opinions of the judge, each against a named principle. Not defects.</p>
+<div id="design"></div>
+<h2 id="judged-title">Judged from screenshots, not verified</h2>
+<div id="judged"></div>
 <script type="application/json" id="findings">__FINDINGS__</script>
 <script>
 const DATA = JSON.parse(document.getElementById('findings').textContent);
@@ -53,8 +66,9 @@ Object.entries(DATA.coverage).forEach(([role, c]) => {
 function show(f, parent) {
   const box = el('div', null, `finding ${f.severity}`, parent);
   el('strong', `${ICON[f.severity]} ${f.symptom}`, null, box);
-  el('div', `${f.category} · ${f.screen} / ${f.state} · ${f.role} · ${f.width}px · ${count(f)} occurrence(s)`, 'meta', box);
+  el('div', `${f.category}${f.principle ? ` (${f.principle})` : ''} · ${f.basis ?? 'reproduced'} · ${f.screen} / ${f.state} · ${f.role} · ${f.width == null ? 'all widths' : `${f.width}px`} · ${count(f)} occurrence(s)`, 'meta', box);
   el('p', f.consequence, null, box);
+  if (f.proposal) el('p', `Proposal: ${f.proposal}`, null, box);
   if (f.source) el('div', `source: ${f.source}`, 'meta', box);
   if (f.occurrences) {
     const list = el('ul', null, null, box);
@@ -75,16 +89,72 @@ function show(f, parent) {
   });
 }
 
+const byId = (id) => document.getElementById(id);
+if (DATA.notCovered?.length) byId('not-covered').textContent = `Not covered: ${DATA.notCovered.join('; ')}`;
+
+const columns = [...new Set((DATA.grid ?? []).flatMap((g) => Object.keys(g.cells)))];
+if (columns.length) {
+  const gridHead = el('tr', null, null, byId('grid'));
+  ['Screen', ...columns].forEach((h) => el('th', h, null, gridHead));
+  DATA.grid.forEach((g) => {
+    const tr = el('tr', null, null, byId('grid'));
+    el('td', `${g.area} / ${g.screen}`, null, tr);
+    columns.forEach((c) => {
+      const cell = g.cells[c];
+      const td = el('td', cell ? `${cell.done}/${cell.total}` : '', null, tr);
+      if (cell) td.style.background = cell.done === cell.total ? '#cfe9cf' : cell.blocked ? '#f6dcc0' : cell.done ? '#e6f2e6' : '#f2f2f2';
+      if (cell?.blocked) td.title = `${cell.blocked} unreached or skipped`;
+    });
+  });
+} else byId('grid-box').hidden = true;
+
+if (DATA.consistency?.elements?.length) {
+  const box = byId('standards');
+  el('h2', 'Consistency', null, box);
+  el('p', `Measured on ${DATA.consistency.states} states of ${DATA.consistency.role} at ${DATA.consistency.width} px. A look is one combination of fill, text colour, border, radius, font and height.`, 'meta', box);
+  DATA.consistency.elements.forEach((e) => {
+    const d = el('details', null, null, box);
+    el('summary', `${e.type}: ${e.looks} looks on ${e.screens} screens${e.standard ? ` · standard: ${e.standard}` : ''}`, null, d);
+    if (e.why) el('p', e.why, 'meta', d);
+    const t = el('table', null, null, d);
+    const h = el('tr', null, null, t);
+    ['Source', 'Look', 'Count', 'Screens', 'Example'].forEach((x) => el('th', x, null, h));
+    e.variants.slice(0, 40).forEach((v) => {
+      const tr = el('tr', null, null, t);
+      [v.source, v.sig, v.count, `${v.screens.slice(0, 4).join(', ')}${v.screens.length > 4 ? ` +${v.screens.length - 4}` : ''}`, v.example].forEach((x) => el('td', String(x), null, tr));
+    });
+  });
+}
+
+if (DATA.components?.components?.length) {
+  const box = byId('components');
+  el('h2', 'Base components in the code', null, box);
+  const t = el('table', null, null, box);
+  const h = el('tr', null, null, t);
+  ['Component', 'Uses', 'Raw elements it should replace', 'Files with the most'].forEach((x) => el('th', x, null, h));
+  DATA.components.components.forEach((c) => {
+    const perFile = {};
+    c.raw.forEach((r) => { perFile[r.file] = (perFile[r.file] ?? 0) + 1; });
+    const top = Object.entries(perFile).sort((a, b) => b[1] - a[1]).slice(0, 5).map(([f, n]) => `${f} (${n})`).join(', ');
+    const tr = el('tr', null, null, t);
+    [c.use, c.uses, c.raw.length, top].forEach((x) => el('td', String(x), null, tr));
+  });
+}
+
 const groups = document.getElementById('groups');
 const singles = document.getElementById('singles');
 DATA.groups.forEach((g) => {
   const n = g.findings.reduce((a, f) => a + count(f), 0);
+  if (g.section === 'design' || g.section === 'judged') return g.findings.forEach((f) => show(f, byId(g.section)));
   if (g.findings.length === 1 && n === 1) return show(g.findings[0], singles);
   const box = el('div', null, null, groups);
   el('h3', `${ICON[g.severity]} weight ${g.weight} · ${n} occurrence(s) · ${g.rootCause}`, null, box);
   g.findings.forEach((f) => show(f, box));
 });
-if (!groups.children.length) document.getElementById('groups-title').hidden = true;
+if (!groups.children.length) byId('groups-title').hidden = true;
+if (!singles.children.length) byId('singles-title').hidden = true;
+if (!byId('design').children.length) byId('design-title').hidden = byId('design-note').hidden = true;
+if (!byId('judged').children.length) byId('judged-title').hidden = true;
 </script>
 </body>
 </html>

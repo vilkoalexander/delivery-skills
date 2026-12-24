@@ -1,0 +1,31 @@
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>t</title><style>
+body{margin:0;padding:16px;font:16px/24px Arial,sans-serif;color:#222222;background:#ffffff}
+.rows{border:1px solid #cccccc;width:300px}
+.row{border-bottom:1px solid #cccccc}
+#bad .row{padding:2px 8px}
+#good .row{padding:12px 8px}
+.note{display:block}
+#good .note{color:#8a8a8a;font-size:13px}
+.tiny{width:20px;height:20px;padding:0;border:0;display:block}
+.fine{width:44px;height:44px;border:0;display:block}
+#cut{width:80px;overflow:hidden;white-space:nowrap}
+#tip{width:80px;overflow:hidden;white-space:nowrap}
+p{margin:0}
+#good-wrap p{margin-top:16px}
+</style></head><body>
+<h1>Geometry</h1>
+<div id="bad-wrap"><div class="rows" id="bad">
+  <div class="row"><span>Anna Short</span></div>
+  <div class="row"><span>Borys Long</span><span class="note">Joined in the autumn group and moved</span></div>
+  <div class="row"><span>Clara Short</span></div>
+</div><p id="flush">Three people in this unit.</p></div>
+<h2>Good</h2>
+<div id="good-wrap"><div class="rows" id="good">
+  <div class="row"><span>Dmytro Short</span></div>
+  <div class="row"><span>Emma Long</span><span class="note">Joined in the autumn group</span></div>
+</div><p id="spaced">Two people in this unit.</p></div>
+<button class="tiny" aria-label="Small">x</button>
+<button class="fine" aria-label="Fine">y</button>
+<div id="cut">A very long value that does not fit the box</div>
+<div id="tip" title="A very long value that does not fit the box">A very long value that does not fit the box</div>
+</body></html>
