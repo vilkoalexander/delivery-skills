@@ -12,7 +12,8 @@ this plugin. It changes nothing until the human picks.
 ## Workflow
 
 1. **Sources.** `bash scripts/sources.sh list`, then
-   `bash scripts/sources.sh <run>`; the newest run when none is named. It
+   `bash scripts/sources.sh <run>`; the newest run when none is named, and a
+   session id finds its run. It
    prints each build of each chunk with its fix rounds by stage, the
    decisions, what the human typed, the refusals, the gate failures, the
    failed tool calls and the transcript paths.

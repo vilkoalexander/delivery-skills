@@ -41,7 +41,10 @@ event 14  '{"src":"gate","ev":"gate_step","step":"lint","ok":false}'
 event 15  '{"src":"gate","ev":"gate_step","step":"lint","ok":true}'
 event 16  '{"src":"gate","ev":"gate_step","step":"test","ok":true}'
 event 17  '{"src":"hook","ev":"tool_end","ok":false,"tool":"Edit","error":"String to replace\n not found"}'
-event 18  '{"src":"hook","ev":"compact","trigger":"auto"}'
+event 18  '{"src":"hook","ev":"compact","trigger":"auto","sid":"session-77"}'
+event 18.2 '{"src":"hook","ev":"compact","trigger":"auto","agent":"a1"}'
+event 18.4 '{"src":"hook","ev":"refusal","tool":"Bash","reason":"delivery run active on /work/shop: git add is not run during a run; a hint"}'
+event 18.6 '{"src":"hook","ev":"refusal","tool":"Bash","reason":"delivery run active on /work/shop: this package is not fetched by an agent"}'
 event 19  '{"src":"mark","ev":"mark","phase":"report","chunk":1}'
 event 20  '{"src":"log","ev":"chunk_logged","entry":{"chunk":1,"decision":"rejected","build":1}}'
 event 21  '{"src":"mark","ev":"mark","phase":"implement","chunk":1}'
@@ -70,7 +73,7 @@ out=$(bash "$script")
 eq    "newest run is the default"          "$(under Run | awk '$1 == "run" { print $2 }')" r1
 eq    "project and branch"                 "$(under Run | awk '$1 == "project" || $1 == "branch" { print $2 }' | xargs)" "/work/shop feat/orders"
 eq    "window is first to last event"      "$(under Run | awk '$1 == "from" || $1 == "to" { print $2 }' | xargs)" "2026-01-02T00:00:00Z 2026-01-02T00:01:30Z"
-eq    "compactions are counted"            "$(under Run | awk '$1 == "compactions" { print $2 }')" 1
+eq    "compactions are counted by seat"    "$(under Run | awk '$1 == "compactions" { $1 = ""; print }' | xargs)" "2 controller 1, agents 1"
 sees  "a build with risk, fix rounds, name" "^1 +build 1 +medium +fix static=0 review=2 human=0 +fix,implement,report,review +rejected +order totals$" "$(under Builds)"
 sees  "the rebuild is its own line"        "^1 +build 2 +medium +fix static=0 review=0 human=0 +implement,report +parked: the plan is wrong +no decision +order totals$" "$(under Builds)"
 sees  "the final pass is a build"          "^final +build 1 +final .* +final,verify " "$(under Builds)"
@@ -79,6 +82,10 @@ sees  "human turn, whitespace folded"      "^00:00:20  fix the null check in ord
 sees  "text block turn"                    "^00:01:00  next$" "$(under Human)"
 eq    "no wrapper, meta, tool or old turn" "$(under Human | wc -l | tr -d ' ')" 2
 sees  "refusals grouped and counted"       "^2 +Bash +git stash is not run" "$(under Refusals)"
+sees  "a run refusal is grouped by its rule" "^1 +Bash +git add is not run" "$(under Refusals)"
+sees  "and not by the project path"        "^1 +Bash +this package is not fetched" "$(under Refusals)"
+has   "a full report exits 0"              0 "^## Transcripts" bash "$script"
+has   "a session id names its run"         0 "^run +r1$" bash "$script" session-77
 eq    "only a failed gate step"            "$(under Gate)" "lint  1 of 2 failed"
 sees  "failed tool call, error on a line"  "^1 +Edit +String to replace not found$" "$(under Failed)"
 sees  "controller transcript with lines"   "^6 +controller +$controller$" "$(under Transcripts)"

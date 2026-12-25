@@ -9,7 +9,8 @@ log=$run_log
 
 usage() {
   echo "usage: sources.sh list        the recorded runs, newest first" >&2
-  echo "       sources.sh [run-id]    what one run left behind; the newest run if none is named" >&2
+  echo "       sources.sh [run-id]    what one run left behind; the newest run if none is named." >&2
+  echo "                              A session id names the newest run of that session" >&2
   exit 2
 }
 
@@ -60,7 +61,24 @@ if [ -z "$run" ]; then
   [ -n "$newest" ] || die "no event files in $events_dir"
   run=$(basename "$newest" .jsonl)
 fi
+run_of_session() {
+  local file
+  newest_first | while IFS= read -r file; do
+    if grep -qF "\"sid\":\"$1\"" "$file" 2>/dev/null; then
+      basename "$file" .jsonl
+      break
+    fi
+  done
+}
+
 file="$events_dir/$run.jsonl"
+if [ ! -f "$file" ]; then
+  session_run=$(run_of_session "$run")
+  if [ -n "$session_run" ]; then
+    run=$session_run
+    file="$events_dir/$run.jsonl"
+  fi
+fi
 [ -f "$file" ] || die "no event file for run '$run' in $events_dir"
 
 events=$(read_events "$file")
@@ -77,7 +95,7 @@ project=$(query 'map(select(.ev == "run_start"))[0].project // ""')
 section Run <<EOF
 $(printf 'run\t%s\nproject\t%s\nbranch\t%s\nfrom\t%s\nto\t%s\ncompactions\t%s\n' \
   "$run" "${project:-unknown}" "$(query 'map(select(.ev == "run_start"))[0].branch // "unknown"')" \
-  "$from" "$to" "$(query 'map(select(.ev == "compact")) | length')" | table)
+  "$from" "$to" "$(query 'map(select(.ev == "compact")) | "\(length)  controller \(map(select(.agent == null)) | length), agents \(map(select(.agent != null)) | length)"')" | table)
 EOF
 
 node "$delivery/lifecycle.mjs" builds "$file" | jq -r '
@@ -114,7 +132,7 @@ while IFS= read -r transcript; do
 done <<< "$controllers" | section "Human turns"
 
 query '
-  map(select(.ev == "refusal")) | group_by(.reason[0:60])
+  map(select(.ev == "refusal") | .reason |= sub("^delivery run active on .*?: "; "")) | group_by(.reason[0:60])
   | sort_by(-length)[] | [(length | tostring), (.[0].tool // "stop"), .[0].reason[0:140]] | @tsv
 ' | table | section Refusals
 
@@ -131,13 +149,15 @@ query '
 
 {
   while IFS= read -r transcript; do
-    [ -f "$transcript" ] && printf '%s\tcontroller\t%s\n' "$(wc -l < "$transcript" | tr -d ' ')" "$transcript"
+    [ -f "$transcript" ] || continue
+    printf '%s\tcontroller\t%s\n' "$(wc -l < "$transcript" | tr -d ' ')" "$transcript"
   done <<< "$controllers"
   query '
     map(select(.agent != null)) | group_by(.agent)[]
     | [(map(.agent_type // empty)[0] // "general-purpose"), (map(.agent_transcript // empty)[0] // "")] | @tsv
   ' | while IFS=$'\t' read -r seat transcript; do
     transcript="${transcript/#\~/$HOME}"
-    [ -f "$transcript" ] && printf '%s\t%s\t%s\n' "$(wc -l < "$transcript" | tr -d ' ')" "$seat" "$transcript"
+    [ -f "$transcript" ] || continue
+    printf '%s\t%s\t%s\n' "$(wc -l < "$transcript" | tr -d ' ')" "$seat" "$transcript"
   done | sort -rn
 } | table | section "Transcripts, lines and seat, longest agent first"
