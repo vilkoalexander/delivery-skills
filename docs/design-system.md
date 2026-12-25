@@ -95,6 +95,11 @@ in JavaScript are not read.
   from outside), **raw values**, and imports against the **direction**.
 - `--before <directory>` compares two scorecards: `usage 41% → 78%`.
 
+- A **MESS** line says what is wrong with the values of one family, as a
+  count: groups of colours that look the same, named colours used nowhere,
+  a text size with many line heights, values off the 4 px grid, shadows
+  with two light directions, stacking numbers with no name.
+
 What a repository cannot show is not scored: trust, funding, governance.
 
 ## The gate
@@ -185,6 +190,16 @@ Then the skill stops and you read the page. To correct it, say what is
 wrong: Claude changes the layer file or an answer and builds the proposal
 again. When you approve, the hash of `proposal.json` is recorded. A later
 stage does not start when the proposal changed after the approval.
+
+### A copy of today, or a designed scale
+
+The proposal is a copy of the values of today. For spacing and for text
+sizes the draft also offers a designed scale: spacing on a 4 px grid, text
+sizes on the steps 12, 14, 16, 18, 20, 24, 30, 36, 48, 60, 72 px. The
+question gives the count of places that would move. `designed` is a set of
+merges, so the page shows each of them and `migrate` allows them on the
+screens. Only the human chooses it. Colours, shadows and stacking have no
+designed scale yet: for them the scorecard says what is wrong.
 
 ## How `build` works
 

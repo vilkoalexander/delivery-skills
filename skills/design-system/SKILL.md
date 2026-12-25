@@ -103,12 +103,15 @@ screens of this repository. It is optional. No stage needs it.
       layer, the signals sort the components.
    2. Read `$OUT/inventory.json`: the `file` and the `layer` of each
       component. Find the directory that each layer has in this project.
-   3. Write the file from
+   3. The scope. If the repository holds more than one app or library
+      directory, ask the human one time which of them are in scope. `roots`
+      holds the answer. With one, do not ask.
+   4. Write the file from
       [`templates/design-system.json`](../../templates/design-system.json)
       with the patterns that fit those directories. A layer that the
       project does not have gets an empty list. A filled file is in
       [`examples/layer.json`](examples/layer.json).
-   4. Tell the human that the file is new and that `git diff` shows it. Do
+   5. Tell the human that the file is new and that `git diff` shows it. Do
       not stop.
 
    Then `node $DS/scripts/layer.mjs check`, until it is silent.
@@ -127,8 +130,12 @@ screens of this repository. It is optional. No stage needs it.
 6. `node $DS/scripts/scorecard.mjs --out $OUT` again. Exit 2 names the row
    that the script refused: correct the row and run it again.
 7. `node $DS/scripts/measure.mjs`.
-8. Report in the format below. If the human asked for the scorecard only,
-   stop.
+8. `node $DS/scripts/chunks.mjs gate`. Exit 1 is not an error here: its
+   `GATE` line goes in the report, so the human knows the step now and not
+   after the approval.
+9. Report in the format below. Each `MESS` line says what is wrong with the
+   values of one family: copy it as it is, and do not soften it. If the
+   human asked for the scorecard only, stop.
 
 ## Workflow: design
 
@@ -143,6 +150,12 @@ screens of this repository. It is optional. No stage needs it.
    - Read the evidence of the question before you answer it.
    - `merge`: `merge` only when the two values have the same purpose in the
      evidence. A merge changes pixels. When you are not sure, `keep-both`.
+   - `scale`: this one is the human's choice, not yours. `designed` moves
+     each value that is off the steps to the nearest step, and it changes
+     pixels in each place the question counts. Answer `copy`, with the
+     reason `the human has not chosen`, and put the question in the report
+     with its count of places. After the human chooses `designed`, change
+     the answer and its reason to their words.
    - `role`: the one role that most uses have, or `none`.
    - `duplicate`: `same` only when one component can replace the other with
      no new input.
@@ -275,8 +288,9 @@ Rules for an implementer of a migration chunk:
   layer. You change no file of the app.
 - Do not write `proposal.json`, a token name or a value. `proposal.mjs`
   makes each of them from your answers.
-- The values are a copy of the app of today. Do not propose a new colour, a
-  new size or a better look.
+- The values are a copy of the app of today, or the designed scale that the
+  script offers and the human chose. Do not propose a new colour, a new size
+  or a better look of your own.
 - Do not record an approval that the human did not give.
 - A `not-measured` line stays `not-measured`. Do not judge it from the code.
 - A file in a `NOT READ` line was not counted: a rule in it does not close,
@@ -322,7 +336,10 @@ Meter:     <the METER line>
 Components: <n> stable, <n> candidate
 Worst:
   <the WORST lines>
+Mess:
+  <each MESS line>
 Before:    <the BEFORE line, and each GONE line>
+Gate:      <the GATE line, if the gate exits 1>
 Not measured: <n> lines, as the SCORECARD line counts them — most need the workshop
 To judge:  <n> lines with no verdict
 Not read:  <each NOT READ line, up to three, then the count of the rest>
@@ -348,7 +365,9 @@ Dropped:   <each DROPPED line>
 Page:      <the link or the path>
 Merges:
   <family>: <values> → <value>, <n> uses — <your reason>
-Asked:     Correct the proposal, or approve it.
+Scale:
+  <family>: copy of today, or designed — <n> values in <n> places would move to <the rule>
+Asked:     Choose copy or designed for each scale. Correct the proposal, or approve it.
 ```
 
 At the start of `build`, before the run of `chunked-delivery`:

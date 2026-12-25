@@ -71,3 +71,10 @@ test('the script writes proposal.html, and could not run with no proposal', () =
   write(dir, { 'none/x': '' });
   assert.deepEqual([run(dir, 'page.mjs', ['--out', 'none']).code, run(dir, 'page.mjs', []).code], [1, 2]);
 });
+
+test('an offered scale is in what you decide, with the places and what was chosen', () => {
+  const offer = { id: 'scale:spacing:a', family: 'spacing', rule: 'a 4 px grid', values: 3, places: 41 };
+  const base = { stack: 'react', library: null, counts: {}, scales: [], textStyles: [], merges: [], components: [], created: [], merged: [], split: [], contracts: [] };
+  assert.match(page({ ...base, offers: [{ ...offer, chosen: 'copy' }] }), /3 values in 41 places are off a 4 px grid\. This proposal keeps them as they are today\. Say "designed"/);
+  assert.match(page({ ...base, offers: [{ ...offer, chosen: 'designed' }] }), /This proposal moves them to the nearest step/);
+});

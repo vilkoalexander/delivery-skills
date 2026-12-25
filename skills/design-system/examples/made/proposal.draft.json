@@ -243,6 +243,73 @@
       ],
       "near": [],
       "nearNotShown": 0,
+      "designed": {
+        "id": "scale:spacing:a9e0ec",
+        "rule": "a 4 px grid",
+        "groups": [
+          {
+            "keep": "8px",
+            "values": [
+              {
+                "value": "8px",
+                "uses": 1,
+                "name": "--gap-md",
+                "source": "existing",
+                "from": [
+                  "libs/ui/tokens/tokens.css:6",
+                  "libs/ui/tokens/tokens.css:6"
+                ]
+              },
+              {
+                "value": "6px",
+                "uses": 1,
+                "name": "spacing-6",
+                "source": "new",
+                "from": [
+                  "libs/ui/badge/badge.component.ts:8"
+                ]
+              }
+            ]
+          },
+          {
+            "keep": "12px",
+            "values": [
+              {
+                "value": "12px",
+                "uses": 0,
+                "name": "spacing-12",
+                "source": "new",
+                "from": []
+              },
+              {
+                "value": "13px",
+                "uses": 1,
+                "name": "spacing-13",
+                "source": "new",
+                "from": [
+                  "apps/web/src/app/people/people.page.scss:3"
+                ]
+              }
+            ]
+          }
+        ],
+        "added": [
+          {
+            "id": "spacing:12px",
+            "value": "12px",
+            "name": "spacing-12",
+            "aliases": [],
+            "source": "new",
+            "designed": true,
+            "from": [],
+            "where": [],
+            "uses": 0,
+            "props": {}
+          }
+        ],
+        "values": 2,
+        "places": 2
+      },
       "rolesNotAsked": 0
     },
     {

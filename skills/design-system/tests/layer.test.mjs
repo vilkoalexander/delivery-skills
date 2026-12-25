@@ -71,11 +71,18 @@ test('the example file passes check; the template is refused until each placehol
   const raw = run(project({ '.delivery-skills/design-system.json': template }), 'layer.mjs', ['check']);
   assert.equal(raw.code, 2);
   assert.match(raw.err, /layers\.tokens\[0\]: placeholder not filled in/);
-  const filled = template.replace(/<[^>"]*>/g, 'x');
+  const filled = template.replace(/<[^>"]*>/g, 'filled');
   assert.equal(run(project({ '.delivery-skills/design-system.json': filled }), 'layer.mjs', ['check']).all, '');
 });
 
 test('a pattern with a named group or a lookbehind is not a placeholder', () => {
   const dir = project({ '.delivery-skills/design-system.json': { layers: { base: ['(?<n>src/ui)/', '(?<=libs/)ui/'] } } });
   assert.deepEqual([run(dir, 'layer.mjs', ['check']).code, run(dir, 'layer.mjs', ['check']).err], [0, '']);
+});
+
+test('a product pattern that matches a library is refused', () => {
+  const dir = project({ '.delivery-skills/design-system.json': { product: ['^@app/', 'core'] } });
+  const done = run(dir, 'layer.mjs', ['check']);
+  assert.equal(done.code, 2, done.all);
+  assert.match(done.err, /product\[1\]: core matches @angular\/core, which is a library and not product code/);
 });

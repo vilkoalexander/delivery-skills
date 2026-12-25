@@ -1,0 +1,46 @@
+{
+  "screen": "wide",
+  "state": "default",
+  "role": "admin",
+  "width": 1440,
+  "instance": "local",
+  "console": [],
+  "requests": [],
+  "status": "ok",
+  "screenshot": "admin/wide/default@1440.png",
+  "snapshot": "admin/wide/default@1440.html",
+  "axe": [
+    {
+      "id": "html-has-lang",
+      "impact": "serious",
+      "nodes": 1,
+      "targets": [
+        "html"
+      ]
+    }
+  ],
+  "overflow": [],
+  "styles": {
+    "buttons": [],
+    "colors": {
+      "#000000": 3,
+      "#cccccc": 1
+    },
+    "fonts": {
+      "32px Times": 1,
+      "16px Times": 1
+    }
+  },
+  "census": [
+    {
+      "type": "heading",
+      "sig": "h1|32px|700|#000000",
+      "source": "raw",
+      "n": 1,
+      "text": "Wide"
+    }
+  ],
+  "geometry": [],
+  "rawKeys": [],
+  "brokenImages": []
+}

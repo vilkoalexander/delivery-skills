@@ -79,3 +79,11 @@ test('no census rows: exit 1 with what to do', () => {
   assert.equal(r.status, 1);
   assert.match(r.stderr, /^CONSISTENCY: no census rows in /);
 });
+
+test('a line that was cut in the capture log is skipped', () => {
+  const out = audit([row('s1', [item('button', A, 'ui-button')])]);
+  writeFileSync(join(out, 'capture/capture.jsonl'), `${readFileSync(join(out, 'capture/capture.jsonl'), 'utf8')}{"screen": "s2", "cen`);
+  const done = run(out);
+  assert.equal(done.status, 0, done.stderr);
+  assert.match(done.stdout, /^CONSISTENCY: 1 states/);
+});

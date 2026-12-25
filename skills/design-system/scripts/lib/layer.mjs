@@ -21,6 +21,8 @@ export function usesReactNative(root) {
     } catch { return false; }
   });
 }
+// An import that no product pattern may match: a pattern that does is too wide, and each component would be product code.
+const NOT_PRODUCT = ['@angular/core', '@angular/common', 'react', 'react-dom', 'react-native', 'vue', 'svelte', 'rxjs', 'lodash'];
 const DEFAULT_STATES = { base: ['default', 'disabled'], patterns: ['default', 'empty', 'loading', 'error'], components: {} };
 
 export class Invalid extends Error {}
@@ -51,6 +53,11 @@ function resolve(raw, path) {
   }
 
   const product = patterns(raw.product ?? [], 'product');
+  product.forEach((pattern, i) => {
+    let hit;
+    try { hit = NOT_PRODUCT.find((name) => new RegExp(pattern).test(name)); } catch { return; }
+    if (hit) bad(`product[${i}]: ${pattern} matches ${hit}, which is a library and not product code`);
+  });
 
   const components = raw.components ?? DEFAULT_COMPONENTS;
   if (!Array.isArray(components)) bad('components must be a list');

@@ -41,6 +41,14 @@ describe('capture in a browser', { skip }, () => {
   let list;
   const hits = {};
 
+  test('examples/capture-row.json has the fields of a real row', () => {
+    const row = list.find((r) => r.status === 'ok');
+    const example = join(import.meta.dirname, '../examples/capture-row.json');
+    const scrubbed = JSON.parse(JSON.stringify(row).replace(/127\.0\.0\.1:\d+/g, '127.0.0.1:4200'));
+    if (process.env.EXAMPLES_WRITE) writeFileSync(example, `${JSON.stringify(scrubbed, null, 2)}\n`);
+    assert.deepEqual(Object.keys(JSON.parse(readFileSync(example, 'utf8'))).sort(), Object.keys(row).sort());
+  });
+
   before(async () => {
     server = createServer((req, res) => {
       const path = new URL(req.url, 'http://x').pathname;

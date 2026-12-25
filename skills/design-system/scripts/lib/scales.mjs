@@ -163,6 +163,51 @@ export function scale(family, values = [], variables = []) {
   return { family, tokens, single, near: groups.slice(0, MAX_GROUPS), nearNotShown: Math.max(0, groups.length - MAX_GROUPS) };
 }
 
+// The steps of a designed scale. Spacing is on a 4 px grid, and 1 and 2 px stay. A text size is one of the steps.
+const TEXT_STEPS = [12, 14, 16, 18, 20, 24, 30, 36, 48, 60, 72];
+export const DESIGNED = { spacing: 'a 4 px grid', 'font-size': `the steps ${TEXT_STEPS.join(', ')} px` };
+function stepOf(family, size) {
+  if (family === 'spacing') return size <= 2 ? size : Math.max(4, Math.round(size / 4) * 4);
+  return TEXT_STEPS.reduce((best, step) => (Math.abs(step - size) <= Math.abs(best - size) ? step : best));
+}
+
+// The choice beside a copy of today: each value that is off the steps moves to the nearest step.
+// A value in a near group is left to that question; `all` counts it too, for a report.
+// one: what scale() gives. null when no value moves.
+export function designed(family, one, { all = false } = {}) {
+  if (!DESIGNED[family]) return null;
+  const sized = (line) => (unitless(line.value) && px(line.value) !== 0 ? null : px(line.value));
+  const asked = new Set(one.near.flatMap((group) => group.values.map((line) => line.value)));
+  const goes = new Set(one.near.flatMap((group) => group.values.filter((line) => line.value !== group.keep).map((line) => line.value)));
+  const lines = [...one.tokens, ...one.single];
+  const taken = new Set(lines.map((line) => line.name));
+  const groups = new Map();
+  const added = [];
+  for (const line of lines) {
+    const size = sized(line);
+    if (size === null || (!all && asked.has(line.value)) || !Number.isFinite(size)) continue;
+    const target = Math.sign(size) * stepOf(family, Math.abs(size));
+    if (target === size) continue;
+    let keep = lines.find((other) => sized(other) === target && (all || !goes.has(other.value))) ?? added.find((other) => px(other.value) === target);
+    if (!keep) {
+      if (lines.some((other) => sized(other) === target)) continue;
+      const base = `${family}-${target < 0 ? 'n' : ''}${Math.abs(target)}`;
+      let name = base;
+      for (let n = 2; taken.has(name); n++) name = `${base}-${n}`;
+      taken.add(name);
+      keep = { id: `${family}:${target}px`, value: `${target}px`, name, aliases: [], source: 'new', designed: true, from: [], where: [], uses: 0, props: {} };
+      added.push(keep);
+    }
+    if (!groups.has(keep.value)) groups.set(keep.value, { keep: keep.value, values: [keep] });
+    groups.get(keep.value).values.push(line);
+  }
+  if (!groups.size) return null;
+  const short = (line) => ({ value: line.value, uses: line.uses, name: line.name, source: line.source, from: line.where.slice(0, 3) });
+  const list = [...groups.values()].map((group) => ({ keep: group.keep, values: group.values.map(short) }));
+  const moved = list.flatMap((group) => group.values.slice(1));
+  return { id: `scale:${family}:${mark(moved.map((line) => line.value))}`, rule: DESIGNED[family], groups: list, added, values: moved.length, places: moved.reduce((sum, line) => sum + line.uses, 0) };
+}
+
 // How many uses of a token each role has. Only a colour has roles in this version.
 export function roleCounts(family, token) {
   const counts = {};

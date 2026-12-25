@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { execFile } from 'node:child_process';
-import { existsSync, readFileSync, statSync } from 'node:fs';
+import { existsSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { join } from 'node:path';
 import { after, before, describe, test } from 'node:test';
@@ -29,6 +29,14 @@ describe('crawl in a browser', { skip }, () => {
     assert.ok(row, `no row for ${name}: ${rows.map((r) => r.control).join(' | ')}`);
     return row;
   };
+
+  test('examples/crawl-row.json has the fields of a real row', () => {
+    const row = rows.find((r) => r.result === 'changed');
+    const example = join(import.meta.dirname, '../examples/crawl-row.json');
+    const scrubbed = JSON.parse(JSON.stringify(row).replace(/127\.0\.0\.1:\d+/g, '127.0.0.1:4200'));
+    if (process.env.EXAMPLES_WRITE) writeFileSync(example, `${JSON.stringify(scrubbed, null, 2)}\n`);
+    assert.deepEqual(Object.keys(JSON.parse(readFileSync(example, 'utf8'))).sort(), Object.keys(row).sort());
+  });
 
   before(async () => {
     server = createServer((req, res) => {

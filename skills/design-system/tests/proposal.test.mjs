@@ -2,7 +2,8 @@ import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { fixture, project, readJson, run, SKILL, write } from './helpers.mjs';
+import { commit, fixture, project, readJson, run, SKILL, write } from './helpers.mjs';
+import { page } from '../scripts/lib/page.mjs';
 
 const proposal = (dir, command) => run(dir, 'proposal.mjs', [command, '--out', 'out']);
 const answer = (id, choice, more = {}) => ({ id, choice, reason: 'because the code shows it', ...more });
@@ -19,7 +20,7 @@ const FILES = {
   'src/lib/Old.tsx': 'export function Old() { return <u />; }',
   'src/pages/Home.tsx': 'export function Home() { return <main><IconButton /><TextButton /><Stack /></main>; }',
 };
-const KINDS = ['merge', 'role', 'duplicate', 'layer', 'variant-names'];
+const KINDS = ['merge', 'scale', 'role', 'duplicate', 'layer', 'variant-names'];
 const drafted = (more = {}) => {
   const dir = project({ ...FILES, ...more });
   const done = proposal(dir, 'draft');
@@ -182,13 +183,13 @@ test('the draft of the Angular fixture names its split and its contracts', () =>
 
 test('examples/decisions.json has one answer of each kind and each has a reason', () => {
   const rows = JSON.parse(readFileSync(join(SKILL, 'examples/decisions.json'), 'utf8'));
-  assert.deepEqual(rows.map((row) => row.id.split(':')[0]), ['near', 'role', 'dup', 'layer', 'names']);
+  assert.deepEqual(rows.map((row) => row.id.split(':')[0]), ['near', 'scale', 'role', 'dup', 'layer', 'names']);
   assert.ok(rows.every((row) => row.reason.length >= 12));
   assert.equal(KINDS.length, rows.length);
 });
 
 test('text styles that the code sets two times, or that have a name, are in the draft and the proposal', () => {
-  const dir = project({ 'src/t.scss': '@mixin title { font-size: 24px; line-height: 32px; font-weight: 600; }\n.a { font-size: 14px; line-height: 20px; }\n.b { font-size: 14px; line-height: 20px; }\n.c { font-size: 40px; line-height: 60px; }' });
+  const dir = project({ 'src/t.scss': '@mixin title { font-size: 24px; line-height: 32px; font-weight: 600; }\n.a { font-size: 14px; line-height: 20px; }\n.b { font-size: 14px; line-height: 20px; }\n.c { font-size: 48px; line-height: 60px; }' });
   assert.match(proposal(dir, 'draft').out, /^TEXT STYLES: 2 — 1 have a name today$/m);
   assert.equal(proposal(dir, 'build').code, 0);
   const made = readJson(dir, 'out/proposal.json');
@@ -205,4 +206,39 @@ test('each merged value has the parts of a look that its properties set', () => 
   write(mixed, { 'out/decisions.json': readJson(mixed, 'out/to-decide.json').map((q) => answer(q.id, q.choices[0])) });
   assert.equal(proposal(mixed, 'build').code, 0);
   assert.deepEqual(readJson(mixed, 'out/proposal.json').merges[0].values.map((v) => [v.value, v.props]), [['#343434', ['background', 'border-color']], ['#323232', []]]);
+});
+
+const SPACED = {
+  'src/a.scss': '.a { margin: 15px; padding: 16px; gap: 30px; }\n.b { margin: 15px; padding: 16px; gap: 30px; font-size: 13px; }\n.c { padding: 16px; margin: 8px; font-size: 13px; }\n.d { margin: 8px; font-size: 14px; }\n.e { font-size: 14px; }\n',
+};
+
+test('values off the steps give one question for the family, with the places that move', () => {
+  const dir = project(SPACED);
+  commit(dir);
+  assert.equal(run(dir, 'proposal.mjs', ['draft', '--out', 'out']).code, 0);
+  const asked = readJson(dir, 'out/to-decide.json').filter((question) => question.kind === 'scale');
+  assert.deepEqual(asked.map((question) => question.choices), [['copy', 'designed']]);
+  assert.match(asked[0].question, /^1 spacing values in 2 places are off a 4 px grid\. "designed" moves each to the nearest step: 30px → 32px \(2 uses\)\./);
+});
+
+test('designed moves each value to its step and makes the step that is not there; copy moves nothing', () => {
+  const dir = project(SPACED);
+  commit(dir);
+  run(dir, 'proposal.mjs', ['draft', '--out', 'out']);
+  const questions = readJson(dir, 'out/to-decide.json');
+  const answer = (pick) => questions.map((question) => ({ id: question.id, choice: question.kind === 'scale' ? pick : question.kind === 'merge' ? 'keep-both' : question.choices[0], reason: 'the grid of the design system' }));
+  write(dir, { 'out/decisions.json': answer('designed') });
+  const built = run(dir, 'proposal.mjs', ['build', '--out', 'out']);
+  assert.equal(built.code, 0, built.all);
+  const proposal = readJson(dir, 'out/proposal.json');
+  const move = proposal.merges.find((merge) => merge.rule);
+  assert.deepEqual([move.into, move.intoName, move.values.map((line) => line.value), move.uses, move.question], ['32px', 'spacing-32', ['30px'], 2, questions.find((question) => question.kind === 'scale').id]);
+  const spacing = proposal.scales.find((one) => one.family === 'spacing').tokens.map((token) => token.value);
+  assert.ok(spacing.includes('32px') && !spacing.includes('30px'), spacing.join(' '));
+  assert.equal(run(dir, 'proposal.mjs', ['check', '--out', 'out']).code, 0);
+  assert.match(page(proposal, answer('designed')), /This move puts the value on a 4 px grid\./);
+
+  write(dir, { 'out/decisions.json': answer('copy') });
+  assert.equal(run(dir, 'proposal.mjs', ['build', '--out', 'out']).code, 0);
+  assert.deepEqual(readJson(dir, 'out/proposal.json').merges.filter((merge) => merge.rule), []);
 });

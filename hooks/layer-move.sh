@@ -28,6 +28,15 @@ rubrics="angular-review api-contract-review go-service-review htmx-review jpa-sc
   terraform-review test-review"
 names=(delivery.json drift.checks ui-audit.json ui-map.json ui-audit.md ui-audit verify.md features)
 for rubric in $rubrics; do names+=("$rubric.md"); done
+# A step of the gate is a file of the project with a name of its own: the config names it, in the old or in the new folder.
+named=()
+for config in "$old/delivery.json" "$new/delivery.json"; do
+  [ -f "$config" ] || continue
+  while IFS= read -r name; do
+    [ -n "$name" ] && [ -e "$old/$name" ] && named+=("$name")
+  done < <(grep -oE '(docs/review|\.delivery-skills)/[A-Za-z0-9_.-]+' "$config" | sed -E 's#^(docs/review|\.delivery-skills)/##' | sort -u)
+done
+[ ${#named[@]} -eq 0 ] || names+=("${named[@]}")
 
 # verify.md and features/ are names anybody could pick: they count only when the recipe is ours.
 ours=""
@@ -38,6 +47,7 @@ for name in "${names[@]}"; do
   esac
   [ -e "$old/$name" ] && ours=1 && break
 done
+[ ${#named[@]} -eq 0 ] || ours=1
 [ -n "$ours" ] || exit 0
 
 mkdir -p "$new"

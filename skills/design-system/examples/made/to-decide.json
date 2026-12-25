@@ -1,1 +1,15 @@
-[]
+[
+  {
+    "id": "scale:spacing:a9e0ec",
+    "kind": "scale",
+    "question": "2 spacing values in 2 places are off a 4 px grid. \"designed\" moves each to the nearest step: 6px → 8px (1 uses), 13px → 12px (1 uses). \"copy\" keeps the values of today. Which one?",
+    "choices": [
+      "copy",
+      "designed"
+    ],
+    "evidence": [
+      "libs/ui/badge/badge.component.ts:8",
+      "apps/web/src/app/people/people.page.scss:3"
+    ]
+  }
+]

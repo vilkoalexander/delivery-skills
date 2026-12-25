@@ -6,12 +6,12 @@ import { lookKeys } from './census.mjs';
 import { detect } from './detect.mjs';
 import { buildInventory } from './inventory.mjs';
 import { layerOrExit, LAYERS } from './layer.mjs';
-import { mainRole, mark, roles, scale } from './scales.mjs';
+import { designed, mainRole, mark, roles, scale } from './scales.mjs';
 import { FAMILIES } from './styles.mjs';
 import { scan } from './values.mjs';
 import { readJson } from '../../../delivery-pipeline/scripts/lib/cli.mjs';
 
-const KINDS = { near: 'merge', role: 'role', dup: 'duplicate', layer: 'layer', names: 'variant-names' };
+const KINDS = { near: 'merge', scale: 'scale', role: 'role', dup: 'duplicate', layer: 'layer', names: 'variant-names' };
 const REASON = 12;
 // The colours with the most uses whose role the properties do not settle. The rest get no role.
 const MAX_ROLE_QUESTIONS = 12;
@@ -45,6 +45,12 @@ export function draft(root, out) {
   for (const one of scales) {
     for (const group of one.near) {
       questions.push({ id: group.id, kind: 'merge', question: `Are these ${one.family} values one value: ${group.values.map((line) => `${line.value} (${line.uses} uses${line.source === 'existing' ? `, token ${line.name}` : ''})`).join(', ')}? "merge" moves each use to ${group.keep}, which changes pixels.`, choices: ['merge', 'keep-both'], evidence: group.values.flatMap((line) => line.from) });
+    }
+    const offer = designed(one.family, one);
+    if (offer) {
+      one.designed = offer;
+      const moves = offer.groups.flatMap((group) => group.values.slice(1).map((line) => `${line.value} → ${group.keep} (${line.uses} uses)`));
+      questions.push({ id: offer.id, kind: 'scale', question: `${offer.values} ${one.family} values in ${offer.places} places are off ${offer.rule}. "designed" moves each to the nearest step: ${moves.join(', ')}. "copy" keeps the values of today. Which one?`, choices: ['copy', 'designed'], evidence: offer.groups.flatMap((group) => group.values.slice(1).flatMap((line) => line.from)).slice(0, 12) });
     }
     // The role that most uses have needs no question. A question is for a colour with no such role.
     let asked = 0;
@@ -134,15 +140,21 @@ export function build(root, out) {
 
   const choice = (id) => chosen.get(id)?.choice;
   const merges = [];
+  const moved = new Map();
   const scales = body.scales.map((one) => {
     const gone = new Map();
-    for (const group of one.near.filter((entry) => choice(entry.id) === 'merge')) {
+    const scaled = one.designed && choice(one.designed.id) === 'designed' ? one.designed : null;
+    const lines = [...one.tokens, ...one.single, ...(scaled?.added ?? [])];
+    const merge = (group, more) => {
       const others = group.values.filter((line) => line.value !== group.keep);
-      for (const line of others) gone.set(line.value, group.keep);
+      for (const line of others) { gone.set(line.value, group.keep); moved.set(`${one.family}:${line.value}`, group.keep); }
       const kept = group.values.find((line) => line.value === group.keep);
-      merges.push({ id: group.id, family: one.family, into: group.keep, intoName: kept.name, intoUses: kept.uses, values: others.map((line) => ({ value: line.value, name: line.name, source: line.source, uses: line.uses, from: line.from, props: lookKeys(one.family, [...one.tokens, ...one.single].find((entry) => entry.value === line.value)?.props) })), uses: others.reduce((sum, line) => sum + line.uses, 0) });
-    }
-    const tokens = [...one.tokens, ...one.single.filter((line) => [...gone.values()].includes(line.value))].filter((token) => !gone.has(token.value))
+      merges.push({ id: group.id, ...more, family: one.family, into: group.keep, intoName: kept.name, intoUses: kept.uses, values: others.map((line) => ({ value: line.value, name: line.name, source: line.source, uses: line.uses, from: line.from, props: lookKeys(one.family, lines.find((entry) => entry.value === line.value)?.props) })), uses: others.reduce((sum, line) => sum + line.uses, 0) });
+    };
+    for (const group of one.near.filter((entry) => choice(entry.id) === 'merge')) merge(group);
+    // One answer makes all the moves of a designed scale, so each of them names its question.
+    for (const group of scaled?.groups ?? []) merge({ ...group, id: `${scaled.id}:${group.keep}` }, { question: scaled.id, rule: scaled.rule });
+    const tokens = [...one.tokens, ...one.single.filter((line) => [...gone.values()].includes(line.value)), ...(scaled?.added ?? [])].filter((token) => !gone.has(token.value))
       .map((token) => ({ ...token, uses: token.uses + [...one.tokens, ...one.single].filter((other) => gone.get(other.value) === token.value).reduce((sum, other) => sum + other.uses, 0) }));
     const role = (token) => (token.roleAsked ? choice(token.roleAsked) : token.role ?? 'none');
     const counted = {};
@@ -170,6 +182,7 @@ export function build(root, out) {
     newTokens: tokens.filter((token) => token.source === 'new').length,
     meaning: scales.reduce((n, one) => n + one.meaning.length, 0),
     merges: merges.length,
+    designed: merges.filter((merge) => merge.question).length,
     usesMoved: merges.reduce((n, merge) => n + merge.uses, 0),
     components: components.length,
     created: body.missing.length,
@@ -179,7 +192,12 @@ export function build(root, out) {
     textStyles: (body.textStyles ?? []).length,
   };
   // No date in the file: the approval is a hash of it, and the same answers must give the same file.
-  const proposal = { stack: body.stack, library: body.library, counts, scales, textStyles: body.textStyles ?? [], merges, components, created: body.missing, merged, split: body.splits, contracts };
+  // A text style follows its size, its line height and its weight when a merge moves one of them.
+  const now = (family, value) => moved.get(`${family}:${value}`) ?? value;
+  const textStyles = (body.textStyles ?? []).map((style) => ({ ...style, size: now('font-size', style.size), lineHeight: now('line-height', style.lineHeight), weight: now('font-weight', style.weight) }));
+  // What the human may still choose: a designed scale that was offered, taken or not.
+  const offers = body.scales.filter((one) => one.designed).map((one) => ({ id: one.designed.id, family: one.family, rule: one.designed.rule, values: one.designed.values, places: one.designed.places, chosen: choice(one.designed.id) }));
+  const proposal = { stack: body.stack, library: body.library, counts, scales, textStyles, offers, merges, components, created: body.missing, merged, split: body.splits, contracts };
   writeFileSync(join(out, 'proposal.json'), `${JSON.stringify(proposal, null, 2)}\n`);
   record('ds-proposal', join(out, 'proposal.json'));
   return {
@@ -187,7 +205,7 @@ export function build(root, out) {
     problems: [],
     lines: [
       ...dropped.map((id) => `DROPPED: ${id}`),
-      `DECIDED: ${questions.length} questions — ${counts.merges} merges, ${questions.filter((question) => question.kind === 'merge').length - counts.merges} kept apart`,
+      `DECIDED: ${questions.length} questions — ${counts.merges - counts.designed} merges, ${questions.filter((question) => question.kind === 'merge').length - counts.merges + counts.designed} kept apart${counts.designed ? `, ${counts.designed} moves to a designed scale` : ''}`,
       `PROPOSAL: ${counts.tokens} tokens (${counts.newTokens} new, ${counts.meaning} with a role) · ${counts.merges} merges that move ${counts.usesMoved} uses · ${counts.components} components · create ${counts.created} · merge ${counts.merged} · split ${counts.split} · ${counts.contracts} contracts`,
     ],
   };
@@ -205,6 +223,7 @@ export function check(root, out) {
   const problems = [];
   for (const one of proposal.scales) {
     for (const token of one.tokens) {
+      if (token.designed) continue;
       if (token.source === 'existing' ? !token.from.every((name) => names.has(name)) || !defined(token.from[0], token.value) : !has(one.family, token.value)) problems.push(`proposal.json: ${one.family} token ${token.name} (${token.value}) is not in the repository now`);
     }
   }

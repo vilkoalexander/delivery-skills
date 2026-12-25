@@ -93,4 +93,18 @@ eq   "the old one stays for a merge"           "$(cat docs/review/delivery.json)
 eq   "the rest moved"                          "$(cat .delivery-skills/verify.md)" '# V'
 has  "the next run says nothing about the clash" 0 "" hook
 
+echo "# the config moved before, and a gate step it names stayed behind"
+new_repo steps
+mkdir -p docs/review .delivery-skills
+echo '{"gate": [{"run": "bash .delivery-skills/web-lint.sh"}, {"run": "bash docs/review/web-jest.sh"}]}' > .delivery-skills/delivery.json
+echo lint > docs/review/web-lint.sh
+echo jest > docs/review/web-jest.sh
+echo mine > docs/review/notes.md
+commit_all
+out=$(hook 2>&1)
+sees "it moved the two steps"                  '^delivery-skills: moved 2 entries' "$out"
+eq   "a step named by the new path moved"      "$(cat .delivery-skills/web-lint.sh)" lint
+eq   "a step named by the old path moved"      "$(cat .delivery-skills/web-jest.sh)" jest
+eq   "a file that the config does not name stays" "$(cat docs/review/notes.md)" mine
+
 finish

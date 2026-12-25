@@ -1,0 +1,14 @@
+{
+  "screen": "controls",
+  "state": "default",
+  "role": "admin",
+  "width": 1440,
+  "instance": "local",
+  "control": "button \"Count\"",
+  "result": "changed",
+  "changes": [
+    "text"
+  ],
+  "requests": [],
+  "console": []
+}

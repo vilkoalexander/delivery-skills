@@ -1,5 +1,6 @@
 [
   { "id": "near:colour:#333333:48196d", "choice": "merge", "reason": "One grey for body text; #343434 is in two old files only" },
+  { "id": "scale:spacing:7a1c3e", "choice": "designed", "reason": "15, 25 and 30 px are slips; the app is on a 4 px grid" },
   { "id": "role:colour:#333333:9c1f2a", "choice": "text", "reason": "58 of 61 uses set the colour of text" },
   { "id": "dup:word:Button:c9a46a", "choice": "different", "reason": "IconButton has no label and a square hit area" },
   { "id": "layer:src/ui/Old.tsx#Old", "choice": "base", "reason": "Two plain inputs, no product import, no other component" },

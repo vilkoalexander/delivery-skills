@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { chunkList, tokenFile, writtenIn } from '../scripts/lib/chunks.mjs';
@@ -11,7 +11,13 @@ const DS = `node ${SCRIPTS}`;
 const MACHINE = 'MACHINE: chunks.json has the path of the plugin on this computer — make it again on a different computer\n';
 const chunks = (dir, out = OUT) => run(dir, 'chunks.mjs', ['--out', out]);
 const steps = (dir, out, list) => { for (const [name, ...args] of list) { const done = run(dir, name, [...args, '--out', out]); assert.equal(done.code, 0, `${name}: ${done.all}`); } };
-const approved = (dir, out = OUT) => { steps(dir, out, [['scorecard.mjs'], ['proposal.mjs', 'draft'], ['proposal.mjs', 'build'], ['state.mjs', 'approve', 'design']]); return dir; };
+const proposed = (dir, out = OUT) => {
+  steps(dir, out, [['scorecard.mjs'], ['proposal.mjs', 'draft']]);
+  writeFileSync(join(dir, out, 'decisions.json'), JSON.stringify(readJson(dir, join(out, 'to-decide.json')).map((question) => ({ id: question.id, choice: question.choices[0], reason: 'because the code shows it' }))));
+  steps(dir, out, [['proposal.mjs', 'build']]);
+  return dir;
+};
+const approved = (dir, out = OUT) => { steps(proposed(dir, out), out, [['state.mjs', 'approve', 'design']]); return dir; };
 const ESLINT = { 'package.json': { dependencies: { react: '^19.0.0' }, devDependencies: { eslint: '^9.0.0' } } };
 
 test('the React fixture gives the workshop, one token family and three components, with the exact sentences of Badge', () => {
@@ -123,7 +129,7 @@ test('a family with a new token and a merge names each token, its file, and the 
 
 test('no approval is exit 1; a repository that changed after the approval gives the check line', () => {
   const dir = fixture('react');
-  steps(dir, OUT, [['scorecard.mjs'], ['proposal.mjs', 'draft'], ['proposal.mjs', 'build']]);
+  proposed(dir);
   assert.deepEqual([chunks(dir).code, chunks(dir).err], [1, 'STATE: no approval of design\n']);
   steps(dir, OUT, [['state.mjs', 'approve', 'design']]);
   write(dir, { 'src/ui/Badge.tsx': '' });

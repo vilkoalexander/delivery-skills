@@ -1,3 +1,4 @@
+import { mess } from './mess.mjs';
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
@@ -195,7 +196,7 @@ export function score(root, out) {
 
   let commit = null;
   try { commit = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim(); } catch { /* no commit yet, or not a repository */ }
-  const scorecard = { at: new Date().toISOString(), commit, numbers, system, components };
+  const scorecard = { at: new Date().toISOString(), commit, numbers, system, components, mess: mess(values) };
   const write = (name, data) => writeFileSync(join(out, name), `${JSON.stringify(data, null, 2)}\n`);
   write('values.json', values);
   write('inventory.json', inventory);
@@ -221,6 +222,7 @@ export function lines({ stack, values, inventory, scorecard }, before) {
     `SCORECARD: ${scorecard.components.length} components — ${n.stable} stable, ${n.total - n.stable} candidate; ${count('not-measured')} lines not measured, ${count('to-judge')} to judge`,
     `SYSTEM: usage ${percent(n.usage)} · conformance ${n.conformance} · raw values ${n.rawValues} · direction ${n.direction} · stable ${n.stable} of ${n.total}`,
     ...worst.map((component) => `WORST: ${component.name} — ${fails(component).join(', ')}`),
+    ...(scorecard.mess ?? []).flatMap((entry) => entry.lines.map((line) => `MESS ${entry.family}: ${line}`)),
   ];
   if (before) {
     const o = before.numbers;
