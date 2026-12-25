@@ -7,7 +7,7 @@ Each review rubric in this plugin is two layers:
    framework.
 2. **The project layer** — reference implementations, shared primitives,
    known ceilings, deferred features. Codebase knowledge. Lives in **your**
-   repository at `docs/review/<rubric-name>.md`, and the rubric loads it at
+   repository at `.delivery-skills/<rubric-name>.md`, and the rubric loads it at
    step 2 of its workflow.
 
 A rubric without a project layer still works: it reviews against the
@@ -21,25 +21,27 @@ will skim both.
 
 | Template | Goes to |
 | --- | --- |
-| `react-review.md` | `docs/review/react-review.md` |
-| `angular-review.md` | `docs/review/angular-review.md` |
-| `nestjs-service-review.md` | `docs/review/nestjs-service-review.md` |
-| `prisma-schema-review.md` | `docs/review/prisma-schema-review.md` |
-| `spring-service-review.md` | `docs/review/spring-service-review.md` |
-| `jpa-schema-review.md` | `docs/review/jpa-schema-review.md` |
-| `go-service-review.md` | `docs/review/go-service-review.md` |
-| `htmx-review.md` | `docs/review/htmx-review.md` |
-| `api-contract-review.md` | `docs/review/api-contract-review.md` |
-| `test-review.md` | `docs/review/test-review.md` |
-| `observability-review.md` | `docs/review/observability-review.md` |
-| `security-review.md` | `docs/review/security-review.md` |
-| `terraform-review.md` | `docs/review/terraform-review.md` |
-| `react-screen-authoring.md` | `docs/review/react-screen-authoring.md` |
-| `verify.md` | `docs/review/verify.md` — not a rubric layer: how an agent starts, drives and cleans up the app. The `verify-recipe` skill writes it |
-| `verify-feature.md` | `docs/review/features/<feature>.md` — one per user-facing feature, with a `README.md` index beside them |
-| `ui-audit.md` | `docs/review/ui-audit.md` — not a rubric layer: brand, base components, exceptions, viewports, instances and accounts for the UI audit. Accounts name env vars, never values. The `ui-audit` skill drafts it |
-| `drift.checks` | `docs/review/drift.checks` — not a rubric layer: the drift checks the static gate runs |
-| `delivery.json` | `docs/review/delivery.json` — not a rubric layer: the stack, the command each static step runs per workspace, and the project's patterns. `static-gate.sh init` drafts it |
+| `react-review.md` | `.delivery-skills/react-review.md` |
+| `angular-review.md` | `.delivery-skills/angular-review.md` |
+| `nestjs-service-review.md` | `.delivery-skills/nestjs-service-review.md` |
+| `prisma-schema-review.md` | `.delivery-skills/prisma-schema-review.md` |
+| `spring-service-review.md` | `.delivery-skills/spring-service-review.md` |
+| `jpa-schema-review.md` | `.delivery-skills/jpa-schema-review.md` |
+| `go-service-review.md` | `.delivery-skills/go-service-review.md` |
+| `htmx-review.md` | `.delivery-skills/htmx-review.md` |
+| `api-contract-review.md` | `.delivery-skills/api-contract-review.md` |
+| `test-review.md` | `.delivery-skills/test-review.md` |
+| `observability-review.md` | `.delivery-skills/observability-review.md` |
+| `security-review.md` | `.delivery-skills/security-review.md` |
+| `terraform-review.md` | `.delivery-skills/terraform-review.md` |
+| `react-screen-authoring.md` | `.delivery-skills/react-screen-authoring.md` |
+| `verify.md` | `.delivery-skills/verify.md` — not a rubric layer: how an agent starts, drives and cleans up the app. The `verify-recipe` skill writes it |
+| `verify-feature.md` | `.delivery-skills/features/<feature>.md` — one per user-facing feature, with a `README.md` index beside them |
+| `ui-audit.md` | `.delivery-skills/ui-audit.md` — not a rubric layer: brand, base components, exceptions, viewports, instances and accounts for the UI audit. Accounts name env vars, never values. The `ui-audit` skill drafts it |
+| `measurement.json` | `.delivery-skills/measurement.json` — not a rubric layer: the tool the project uses for each source of numbers and where it is wired, `null` for a source it lacks. The `measurement-map` skill writes it |
+| `measure-plan.md` | `.delivery-skills/measure/<change>.md` — one per planned change: metric, baseline, comparison, decision rule. The `measure-plan` skill writes it |
+| `drift.checks` | `.delivery-skills/drift.checks` — not a rubric layer: the drift checks the static gate runs |
+| `delivery.json` | `.delivery-skills/delivery.json` — not a rubric layer: the stack, the command each static step runs per workspace, and the project's patterns. `static-gate.sh init` drafts it |
 
 ## The `As of:` line
 

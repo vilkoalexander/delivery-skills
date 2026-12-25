@@ -15,7 +15,7 @@ diff review reaches it through `review-routing` and never loads this file.
 ## Workflow
 
 1. **Target.** One `.tsx` component file. None given — ask which.
-2. **Project layer.** `docs/review/react-review.md` if the repository has one:
+2. **Project layer.** `.delivery-skills/react-review.md` if the repository has one:
    reference components, shared layers, styling system, known ceilings. If it
    is absent, derive the same from `CLAUDE.md` / `AGENTS.md` and say so in one
    line. Then the file under review, plus one sibling in the same directory as

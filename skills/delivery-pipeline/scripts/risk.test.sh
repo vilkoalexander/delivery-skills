@@ -34,8 +34,8 @@ class "go money path"       internal/billing/charge.go        high "money path"
 class "security module"     security/src/main/java/shop/filter/PhoneFilter.java high "auth, guard, session"
 class "java auth class"     user/src/main/java/shop/JwtTokenManager.java high "auth, guard, session"
 
-class "the config of the gate" docs/review/delivery.json        high "the config of the gate"
-class "the drift checks"    docs/review/drift.checks          high "the config of the gate"
+class "the config of the gate" .delivery-skills/delivery.json        high "the config of the gate"
+class "the drift checks"    .delivery-skills/drift.checks          high "the config of the gate"
 class "money word, any case" api/src/main/java/shop/PaymentService.java high "money path"
 class "money word in a screen" src/features/cart/CheckoutScreen.tsx high "money path"
 class "kotlin entity"       model/src/main/kotlin/shop/OrderEntity.kt high "schema or migration"
@@ -103,9 +103,9 @@ has "RISK_MEDIUM"                 0 '^medium  README.md  \(RISK_MEDIUM\)$'     e
 has "RISK_HIGH beats RISK_MEDIUM" 0 '\(RISK_HIGH\)'                            env RISK_HIGH='thing' RISK_MEDIUM='thing' bash "$risk" src/thing.ts
 
 has "a pattern that does not compile" 2 "RISK_HIGH .* is not a valid pattern" env RISK_HIGH='(reports' bash "$risk" src/thing.ts
-mkdir -p docs/review && echo '{"risk":{"hihg":["x"]},"typo":1}' > docs/review/delivery.json
+mkdir -p .delivery-skills && echo '{"risk":{"hihg":["x"]},"typo":1}' > .delivery-skills/delivery.json
 has "an invalid config"               2 'unknown key "typo"'                   bash "$risk" src/thing.ts
-rm -rf docs
+rm -rf .delivery-skills
 
 echo "# input"
 has "paths on stdin"   0 '^class: high$'      bash -c "printf 'README.md\n\nsrc/auth/a.ts\n' | bash '$risk'"

@@ -6,9 +6,9 @@ tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 
 repo="$tmp/repo"
-mkdir -p "$repo/docs/review" "$repo/gen" "$repo/apps/mobile" && git -C "$repo" init -q
+mkdir -p "$repo/.delivery-skills" "$repo/gen" "$repo/apps/mobile" && git -C "$repo" init -q
 cd "$repo" || exit 1
-checks=docs/review/drift.checks
+checks=.delivery-skills/drift.checks
 
 pass=0; fail=0
 ok()  { pass=$((pass+1)); echo "ok   - $1"; }

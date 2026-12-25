@@ -25,7 +25,7 @@ observability rubrics; this one does not repeat them.
    or handles a secret. None given — ask which.
 2. **Project layer.** [INVARIANTS.md](INVARIANTS.md), which says what the
    project layer must supply and which rules are one-way doors. Then
-   `docs/review/security-review.md` if the repository has
+   `.delivery-skills/security-review.md` if the repository has
    one: the global guard and its public marker, the public routes, how the
    caller is identified, the fields a client may never set or see, the hash
    and token helpers, the throttler, the hosts the server may call. If it is

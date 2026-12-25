@@ -1,0 +1,47 @@
+{
+  "sources": {
+    "behaviour": [
+      {
+        "app": "web",
+        "tool": "amplitude",
+        "wrapper": "web/src/analytics/analytics.service.ts",
+        "events": "web/src/analytics/events.ts",
+        "convention": "object_action"
+      }
+    ],
+    "facts": [
+      {
+        "app": "api",
+        "store": "postgres",
+        "schema": "api/prisma/schema.prisma",
+        "query": "bi",
+        "queryTool": "metabase"
+      }
+    ],
+    "errors": [
+      {
+        "app": "web",
+        "tool": "sentry",
+        "release": true
+      },
+      {
+        "app": "api",
+        "tool": "sentry",
+        "release": false
+      }
+    ],
+    "performance": [
+      {
+        "app": "api",
+        "tool": "opentelemetry",
+        "release": true
+      }
+    ]
+  },
+  "flags": null,
+  "release": "version-field",
+  "identity": {
+    "user": "userId",
+    "group": "organisationId"
+  }
+}

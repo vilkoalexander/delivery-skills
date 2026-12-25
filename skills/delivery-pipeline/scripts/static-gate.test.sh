@@ -8,7 +8,7 @@ echo "# modes"
 new_repo empty
 has "no mode prints the header" 2 'bash static-gate.sh coverage \[root\]' bash "$gate"
 has "unknown mode"              2 'unknown mode: lint \(coverage \| check \| init\)' bash "$gate" lint
-has "check with no config"      2 'no docs/review/delivery.json' bash "$gate" check
+has "check with no config"      2 'no .delivery-skills/delivery.json' bash "$gate" check
 
 # value NAME prints the status column of one coverage row
 value() { printf '%s\n' "$out" | grep -E "^  $1 " | head -1 | sed -E "s|^  $1 +||"; }

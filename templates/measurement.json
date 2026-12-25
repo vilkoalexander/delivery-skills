@@ -1,0 +1,36 @@
+{
+  "sources": {
+    "behaviour": [
+      {
+        "app": "<directory of the app>",
+        "tool": "<product-analytics tool>",
+        "wrapper": "<path of the one file that calls the SDK>",
+        "events": "<path of the file that lists the event names>",
+        "convention": "object_action"
+      }
+    ],
+    "facts": [
+      {
+        "app": "<directory of the app>",
+        "store": "<database>",
+        "schema": "<path of the schema file or the migrations directory>",
+        "query": "sql",
+        "queryTool": null
+      }
+    ],
+    "errors": [
+      {
+        "app": "<directory of the app>",
+        "tool": "<error reporting tool>",
+        "release": false
+      }
+    ],
+    "performance": null
+  },
+  "flags": null,
+  "release": "none",
+  "identity": {
+    "user": "<field that holds the user id>",
+    "group": null
+  }
+}

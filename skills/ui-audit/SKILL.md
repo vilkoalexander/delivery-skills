@@ -25,20 +25,20 @@ It is a one-time review, as a product owner and a designer would do it. It
 does not watch for later regressions: visual regression tests do that.
 
 Everything project-specific comes from the project layer, two files in
-`docs/review/`: `ui-audit.json` holds the settings that the scripts read,
+`.delivery-skills/`: `ui-audit.json` holds the settings that the scripts read,
 and `ui-audit.md` holds the prose that you and the human read (the brand,
-the base components, the reason for each exception). The start, sign-in and cleanup come from `docs/review/verify.md`.
+the base components, the reason for each exception). The start, sign-in and cleanup come from `.delivery-skills/verify.md`.
 Nothing is committed. The human reads `git diff` for the map and the layer.
 
 In the commands, `UI` is `${CLAUDE_PLUGIN_ROOT}/skills/ui-audit` and `MAP` is
-`docs/review/ui-map.json`. `OUT` is the directory of one audit,
-`docs/review/ui-audit/<name>`: the screenshots, the measurements, the
+`.delivery-skills/ui-map.json`. `OUT` is the directory of one audit,
+`.delivery-skills/ui-audit/<name>`: the screenshots, the measurements, the
 findings and the report. Get it with `bash $UI/scripts/out.sh`:
 
 - With no name, it gives the newest audit, or a new one named by the date.
   Use it to continue an audit.
 - `bash $UI/scripts/out.sh <name>` starts another audit.
-- It adds `docs/review/ui-audit/` to `.gitignore` when git does not ignore
+- It adds `.delivery-skills/ui-audit/` to `.gitignore` when git does not ignore
   it: the screenshots can show the data of real users. Tell the human. The
   human removes the line to keep an audit in the repository.
 
@@ -56,7 +56,7 @@ The human can be away for hours while the audit runs.
 - Do not remove files in `OUT` by hand. `--fresh` does a capture again, and
   each script removes its own temporary files and the sign-in state.
 - Put your own temporary files in the scratch directory of the session, not
-  in `OUT` and not in `docs/review/`.
+  in `OUT` and not in `.delivery-skills/`.
 - Write no report and no summary file of your own. The scripts write each
   file of the audit. `render.mjs` prints `EXTRA:` for each entry of `OUT`
   that no script wrote: move it out, unless it is the `--shots` directory.
@@ -68,13 +68,13 @@ The human can be away for hours while the audit runs.
 1. The root is the git root of the cwd.
 2. Run `bash ${CLAUDE_PLUGIN_ROOT}/skills/chunked-delivery/scripts/run.sh status`.
    Exit 0 means a run is active: stop, because this skill writes project files.
-3. If `docs/review/verify.md` does not exist, stop with
+3. If `.delivery-skills/verify.md` does not exist, stop with
    `UI AUDIT: no verify recipe — run verify-recipe first`.
 
 ### 2. Project layer
 
-1. If `docs/review/ui-audit.json` does not exist, draft it and
-   `docs/review/ui-audit.md` from
+1. If `.delivery-skills/ui-audit.json` does not exist, draft it and
+   `.delivery-skills/ui-audit.md` from
    [`templates/ui-audit.json`](../../templates/ui-audit.json),
    [`templates/ui-audit.md`](../../templates/ui-audit.md), the code and
    `verify.md`. No settings go in the `.md` file. A layer from before has
@@ -391,7 +391,7 @@ Page:     <link or path>
 Files:
   read    <the REPORT line of render.mjs>
   plan    <the BRIEF line of render.mjs>
-  commit  docs/review/ui-audit.json, ui-audit.md, ui-map.json — the next audit reads them
+  commit  .delivery-skills/ui-audit.json, ui-audit.md, ui-map.json — the next audit reads them
   data    <OUT> — screenshots and measurements; git ignores it; keep it to continue or to compare
 Asked:    <each thing the human must supply>
 ```

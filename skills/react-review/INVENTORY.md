@@ -9,7 +9,7 @@ Output is capped at `INVENTORY_LIMIT` lines per layer (default 40) and shows
 the overflow count; `INVENTORY_DOCS=1` adds each module's first doc line. In
 a monorepo pass the root: `scripts/inventory.sh <app>/src`.
 
-The project layer (`docs/review/react-review.md`, template in
+The project layer (`.delivery-skills/react-review.md`, template in
 `templates/react-review.md`) adds what a listing cannot: the
 symptom → use-this-instead table, the variant names per primitive, and the
 known ceilings. Name a replacement by its real export, never a guess.

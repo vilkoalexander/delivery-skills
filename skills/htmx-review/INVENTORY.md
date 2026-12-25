@@ -19,7 +19,7 @@ It prints, each section capped at `INVENTORY_LIMIT` lines (default 40):
 
 In a monorepo pass the application directory: `bash scripts/inventory.sh <app>`.
 
-The project layer (`docs/review/htmx-review.md`, template in
+The project layer (`.delivery-skills/htmx-review.md`, template in
 `templates/htmx-review.md`) adds what a listing cannot: the htmx major and
 the rule for files during an upgrade, whether the Content-Security-Policy
 allows evaluated attributes, how a fragment endpoint is told from a page

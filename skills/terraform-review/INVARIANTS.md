@@ -1,7 +1,7 @@
 # Terraform Invariants
 
 The generic one-way doors. The project layer
-(`docs/review/terraform-review.md`) adds this stack's topology and the gaps
+(`.delivery-skills/terraform-review.md`) adds this stack's topology and the gaps
 that are deliberate; `scripts/inventory.sh` says what exists now.
 
 ## What the project layer must supply

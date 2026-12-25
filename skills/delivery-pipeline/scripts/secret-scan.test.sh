@@ -91,9 +91,9 @@ echo "# it says so when it cannot scan"
 printf 'const k = "%s"\n' "$aws" > src/bad.ts
 has "an allow pattern that does not compile" 2 "SECRET_ALLOW .* is not a valid pattern" env SECRET_ALLOW='(' bash "$scan" src/bad.ts
 has "a range git does not know"              2 "git diff failed"                       env SECRET_DIFF_RANGE=nope..nowhere bash "$scan" src/bad.ts
-mkdir -p docs/review && echo '{"typo": 1}' > docs/review/delivery.json
+mkdir -p .delivery-skills && echo '{"typo": 1}' > .delivery-skills/delivery.json
 has "an invalid config"                      2 'unknown key "typo"'                    bash "$scan" src/bad.ts
-rm -rf docs src/bad.ts
+rm -rf .delivery-skills src/bad.ts
 
 echo "# file names"
 printf 'line one\nconst k = "%s"\n' "$aws" > "src/café.ts"

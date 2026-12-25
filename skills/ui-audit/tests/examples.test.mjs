@@ -11,17 +11,17 @@ const run = (script, args, cwd) => spawnSync(process.execPath, [join(here, '../s
 
 function project() {
   const dir = mkdtempSync(join(tmpdir(), 'ui-audit-examples-'));
-  mkdirSync(join(dir, 'docs/review'), { recursive: true });
+  mkdirSync(join(dir, '.delivery-skills'), { recursive: true });
   mkdirSync(join(dir, 'out/walk'), { recursive: true });
-  writeFileSync(join(dir, 'docs/review/verify.md'), '# Verify recipe\n\nSurface: web app at http://127.0.0.1:1\n');
-  writeFileSync(join(dir, 'docs/review/ui-audit.json'), JSON.stringify({ instances: [{ name: 'local', url: 'http://127.0.0.1:1', shared: true }], accounts: [{ role: 'admin', instance: 'local', userEnv: 'U', passwordEnv: 'P' }] }));
-  cpSync(example('map.json'), join(dir, 'docs/review/ui-map.json'));
+  writeFileSync(join(dir, '.delivery-skills/verify.md'), '# Verify recipe\n\nSurface: web app at http://127.0.0.1:1\n');
+  writeFileSync(join(dir, '.delivery-skills/ui-audit.json'), JSON.stringify({ instances: [{ name: 'local', url: 'http://127.0.0.1:1', shared: true }], accounts: [{ role: 'admin', instance: 'local', userEnv: 'U', passwordEnv: 'P' }] }));
+  cpSync(example('map.json'), join(dir, '.delivery-skills/ui-map.json'));
   return dir;
 }
 
 test('the example map passes the map check', () => {
   const dir = project();
-  const r = run('map.mjs', ['check', join(dir, 'docs/review/ui-map.json')], dir);
+  const r = run('map.mjs', ['check', join(dir, '.delivery-skills/ui-map.json')], dir);
   assert.equal(r.status, 0, r.stderr + r.stdout);
 });
 
@@ -29,7 +29,7 @@ test('the example findings are accepted against the example map, the design one 
   const dir = project();
   cpSync(example('finding.json'), join(dir, 'out/walk/people.json'));
   cpSync(example('design-finding.json'), join(dir, 'out/walk/judge-person.json'));
-  const r = run('findings.mjs', ['build', '--map', join(dir, 'docs/review/ui-map.json'), '--out', join(dir, 'out')], dir);
+  const r = run('findings.mjs', ['build', '--map', join(dir, '.delivery-skills/ui-map.json'), '--out', join(dir, 'out')], dir);
   assert.equal(r.status, 0, r.stderr + r.stdout);
   const data = JSON.parse(readFileSync(join(dir, 'out/findings.json'), 'utf8'));
   assert.deepEqual(data.groups.map((g) => g.section).sort(), ['defects', 'design']);

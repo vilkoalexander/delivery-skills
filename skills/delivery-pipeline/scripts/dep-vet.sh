@@ -19,7 +19,7 @@
 #   DEP_MIN_VERSION_DAYS  default 7
 #   DEP_VET_ALLOW         ERE of package names never vetted (private scopes)
 #                         (default for the three: deps.minAgeDays, deps.minVersionDays
-#                         and deps.allow in docs/review/delivery.json)
+#                         and deps.allow in .delivery-skills/delivery.json)
 #   DEP_VET_RANGE         base..head for --diff instead of the working tree
 #   DELIVERY_BASE         tree-ish --diff compares the working tree with (default HEAD)
 #   DEP_VET_TIMEOUT       seconds for the whole run, default 6

@@ -4,14 +4,14 @@ source "$here/../../../scripts/test-lib.sh"
 layer="$here/layer.mjs"
 
 new_repo app
-mkdir -p docs/review
+mkdir -p .delivery-skills
 
 field() {
   printf '%s' "$1" | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const v=eval("("+process.argv[1]+")")(JSON.parse(s));console.log(typeof v==="string"?v:JSON.stringify(v))})' "$2"
 }
 
 write_verify() {
-  cat > docs/review/verify.md <<'MD'
+  cat > .delivery-skills/verify.md <<'MD'
 # Verify recipe
 
 ## Launch
@@ -37,7 +37,7 @@ write_layer() {
     echo '```json'
     printf '%s\n' "$1"
     echo '```'
-  } > docs/review/ui-audit.md
+  } > .delivery-skills/ui-audit.md
 }
 
 valid='{
@@ -73,14 +73,14 @@ has "check --env with vars set" 0 '' env UI_AUDIT_ADMIN_USER=u UI_AUDIT_ADMIN_PA
 
 echo "# UI_AUDIT_LAYER"
 mkdir -p elsewhere
-sed 's/1280/800/' docs/review/ui-audit.md > elsewhere/layer.md
-rm docs/review/ui-audit.md
+sed 's/1280/800/' .delivery-skills/ui-audit.md > elsewhere/layer.md
+rm .delivery-skills/ui-audit.md
 out=$(UI_AUDIT_LAYER="$PWD/elsewhere/layer.md" node "$layer" json 2>&1)
 eq "path override read" "$(field "$out" 'j=>j.viewports')" '[800]'
 
 echo "# bad layers"
 write_layer "$valid"
-printf '\n```json\n{}\n```\n' >> docs/review/ui-audit.md
+printf '\n```json\n{}\n```\n' >> .delivery-skills/ui-audit.md
 has "two json blocks" 2 'one json block' node "$layer" check
 
 write_layer "${valid//passwordEnv/password}"
@@ -110,14 +110,14 @@ has "check without --env ignores unset vars" 0 '' env -u UI_AUDIT_ADMIN_PASSWORD
 has "an unset password var" 2 'UI_AUDIT_ADMIN_PASSWORD is not set' env -u UI_AUDIT_ADMIN_PASSWORD UI_AUDIT_ADMIN_USER=u node "$layer" check --env
 
 echo "# no instance url"
-rm -f docs/review/ui-audit.md
-printf '# Verify recipe\n\n## Launch\n\nnpm run dev\n' > docs/review/verify.md
+rm -f .delivery-skills/ui-audit.md
+printf '# Verify recipe\n\n## Launch\n\nnpm run dev\n' > .delivery-skills/verify.md
 has "no url in verify.md" 2 'no instance url' node "$layer" check
 write_verify
 
 echo "# malformed layers"
 write_layer "$valid"
-node -e 'const fs=require("fs");const p="docs/review/ui-audit.md";const t=fs.readFileSync(p,"utf8");const m=t.match(/```json\n([\s\S]*?)```/);const j=JSON.parse(m[1]);j.accounts="x";fs.writeFileSync(p,t.replace(m[1],JSON.stringify(j)+"\n"))'
+node -e 'const fs=require("fs");const p=".delivery-skills/ui-audit.md";const t=fs.readFileSync(p,"utf8");const m=t.match(/```json\n([\s\S]*?)```/);const j=JSON.parse(m[1]);j.accounts="x";fs.writeFileSync(p,t.replace(m[1],JSON.stringify(j)+"\n"))'
 has "accounts that is not an array" 2 '.' env UI_AUDIT_ADMIN_USER=u UI_AUDIT_ADMIN_PASSWORD=p node "$layer" check --env
 lacks "accounts error has no stack trace" 'TypeError' env UI_AUDIT_ADMIN_USER=u node "$layer" check --env
 
@@ -130,7 +130,7 @@ eq "signIn ready defaults to null" "$(field "$out" 'j=>j.signIn.ready')" 'null'
 
 has "a layer path that is not there" 2 "$tmp/app/missing/layer.md" env UI_AUDIT_LAYER="$tmp/app/missing/layer.md" node "$layer" check
 
-rm docs/review/verify.md
+rm .delivery-skills/verify.md
 has "no verify recipe" 1 'UI AUDIT: no verify recipe — run verify-recipe first' node "$layer" json
 write_verify
 
@@ -138,16 +138,16 @@ write_layer '{"signIn": "x"}'
 has "signIn that is not an object" 2 'signIn must be an object' node "$layer" check
 
 echo "# round 3"
-cp "$here/../../../templates/ui-audit.md" docs/review/ui-audit.md
-cp "$here/../../../templates/ui-audit.json" docs/review/ui-audit.json
+cp "$here/../../../templates/ui-audit.md" .delivery-skills/ui-audit.md
+cp "$here/../../../templates/ui-audit.json" .delivery-skills/ui-audit.json
 has "an unedited template" 2 'placeholder' node "$layer" check
-rm docs/review/ui-audit.json
+rm .delivery-skills/ui-audit.json
 
 write_layer "$valid"
 has "an unknown flag" 2 'usage' node "$layer" check --evn
 
-rm docs/review/ui-audit.md
-cat > docs/review/verify.md <<'MD'
+rm .delivery-skills/ui-audit.md
+cat > .delivery-skills/verify.md <<'MD'
 # Verify recipe
 
 ## Launch
@@ -229,22 +229,22 @@ has "an exception with no match" 2 'exceptions\[0\] must be text' node "$layer" 
 write_layer "$valid"
 
 echo "# settings in ui-audit.json"
-printf '%s\n' "$valid" > docs/review/ui-audit.json
+printf '%s\n' "$valid" > .delivery-skills/ui-audit.json
 has "settings in two places" 2 'remove the json block' node "$layer" check
-printf '# UI audit layer\n\n## Brand\n\nBlue.\n' > docs/review/ui-audit.md
+printf '# UI audit layer\n\n## Brand\n\nBlue.\n' > .delivery-skills/ui-audit.md
 has "ui-audit.json is the layer, ui-audit.md is prose" 0 '' node "$layer" check
 eq "ui-audit.json is read" "$(field "$(node "$layer" json 2>&1)" 'j=>j.exceptions')" '["footer"]'
-rm docs/review/ui-audit.md
+rm .delivery-skills/ui-audit.md
 has "ui-audit.json with no ui-audit.md" 0 '' node "$layer" check
-echo '{"viewports": "wide"}' > docs/review/ui-audit.json
+echo '{"viewports": "wide"}' > .delivery-skills/ui-audit.json
 has "a bad value names the json file" 2 'ui-audit.json: viewports' node "$layer" check
-echo '{' > docs/review/ui-audit.json
+echo '{' > .delivery-skills/ui-audit.json
 has "a file that does not parse" 2 'ui-audit.json: file does not parse' node "$layer" check
-echo '[]' > docs/review/ui-audit.json
+echo '[]' > .delivery-skills/ui-audit.json
 has "a file that is not an object" 2 'file must be an object' node "$layer" check
 printf '%s\n' "$valid" > "$tmp/elsewhere.json"
 has "UI_AUDIT_LAYER can name a json file" 0 '' env UI_AUDIT_LAYER="$tmp/elsewhere.json" node "$layer" check
-rm docs/review/ui-audit.json
+rm .delivery-skills/ui-audit.json
 write_layer "$valid"
 
 finish

@@ -30,6 +30,8 @@ script and an inventory script.
 | --- | --- |
 | `ui-audit` | Opens every screen, tab, dialog, form and table of the running app, checks each against a checklist, reviews the design of each screen against named principles and gives a ranked list of findings with screenshots and coverage numbers. It also lists each look of each control and each raw element that a base component should replace. It finds defects and changes no code. It needs the verify recipe. |
 | `comment-cleanup` | Removes comments a reader does not need. |
+| `measurement-map` | Says what the project can count today in four sources (database facts, product-analytics events, error reports, latency), what to add or change so that a change can be compared before and after, and writes which tool the project uses for each. It suggests and changes no code. |
+| `measure-plan` | For one planned change: the success metric and its guardrails, where each number comes from, the baseline to take first, the events to add before the change, and how to compare. It needs the measurement map. |
 | `reuse-guardrails` | Audits whether the project stops agents rewriting what already exists. |
 | `memory-dash` | Dashboard and audit of Claude Code auto-memory across projects. |
 | `setup` | Turns the review skills for stacks you do not use on or off for this machine. The first session after install offers it. |

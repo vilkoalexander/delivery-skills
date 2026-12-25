@@ -1,4 +1,4 @@
-# Goes to docs/review/drift.checks. One check per line:
+# Goes to .delivery-skills/drift.checks. One check per line:
 #
 #   name :: when :: command :: generated
 #

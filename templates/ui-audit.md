@@ -3,7 +3,7 @@
 What the UI audit needs from this project, in words. The settings that the scripts read are in
 `ui-audit.json`, beside this file. No settings go here.
 Everything in `<angle brackets>` is a placeholder — replace it or delete the line.
-The app start and sign-in recipe lives in `docs/review/verify.md`.
+The app start and sign-in recipe lives in `.delivery-skills/verify.md`.
 
 ## Brand
 

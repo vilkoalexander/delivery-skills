@@ -1,7 +1,7 @@
 # Schema Invariants
 
 The generic one-way doors. `scripts/inventory.sh` is authoritative for what
-the schema currently holds; the project layer (`docs/review/prisma-schema-review.md`)
+the schema currently holds; the project layer (`.delivery-skills/prisma-schema-review.md`)
 says which of these apply and names the project's own reference models,
 tiers, and ceilings. `templates/prisma-schema-review.md` in this repository
 is a starting point for writing one.
@@ -20,7 +20,7 @@ Treat a violation as 🔴 even if nothing is broken yet.
 
 ## What the project layer must say
 
-A project's `docs/review/prisma-schema-review.md` answers, in this order:
+A project's `.delivery-skills/prisma-schema-review.md` answers, in this order:
 
 | Question | Why the review needs it |
 | --- | --- |

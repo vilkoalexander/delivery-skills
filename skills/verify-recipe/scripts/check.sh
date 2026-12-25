@@ -9,7 +9,7 @@
 # (exit 0), `VERIFY RECIPE: N problems` (exit 1) or `VERIFY RECIPE: none`
 # (exit 1) when the project has no recipe.
 #
-#   VERIFY_DIR   where the recipe lives, relative to the root (default docs/review)
+#   VERIFY_DIR   where the recipe lives, relative to the root (default .delivery-skills)
 set -uo pipefail
 
 root="${1:-$(git rev-parse --show-toplevel 2>/dev/null || pwd)}"
@@ -17,7 +17,7 @@ if ! cd "$root" 2>/dev/null; then
   echo "check: no directory $root" >&2
   exit 2
 fi
-dir="${VERIFY_DIR:-docs/review}"
+dir="${VERIFY_DIR:-.delivery-skills}"
 recipe="$dir/verify.md"
 features="$dir/features"
 index="$features/README.md"

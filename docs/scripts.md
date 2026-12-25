@@ -17,6 +17,7 @@ plugins that commit keep working.
 | --- | --- | --- |
 | `hooks/guard.sh` | During a run git is read-only on the command line: no commit, add, push, merge, stash or PR, except the controller's add, commit and unforced push after the human accepts a chunk, and no install of a package the registry does not vouch for. It reads the command text, so it stops mistakes, not a script written to get around it. Reviewer and verifier cannot write. An implementer report has its Proof block. A chunk task completes only after your decision is in the run log. | On every tool call |
 | `delivery-pipeline/scripts/dep-vet.sh` | A package exists in the registry, is not days old and is not reported as malware; flags install scripts and known advisories | In the hook before an install or `npx` during a run |
+| `hooks/layer-move.sh` | Nothing: moves the files of a project from `docs/review`, where they lived before, to `.delivery-skills`, rewrites the old path inside them and in `.gitignore`, and names the other files that still mention it | On session start, on each prompt and before a skill starts; by hand with the root as the argument |
 | `hooks/tree-check.sh` | A reviewer or verifier seat left the working tree as it found it; a seat that wrote is refused once, then recorded | When a read-only seat starts and stops |
 | `hooks/emit.sh` | Nothing: records every tool call, agent start and stop, and refusal of a run, in the background | On every tool call during a run |
 
@@ -26,7 +27,7 @@ Runs after each chunk, before any reviewer. One red step sends the chunk back.
 
 | Script | Decides | Runs |
 | --- | --- | --- |
-| `delivery-pipeline/scripts/static-gate.sh check` | The commands your `docs/review/delivery.json` names for typecheck, lint, format and tests pass; a step with no command is reported as skipped, and a step that could not run fails the gate | After each chunk, before any reviewer |
+| `delivery-pipeline/scripts/static-gate.sh check` | The commands your `.delivery-skills/delivery.json` names for typecheck, lint, format and tests pass; a step with no command is reported as skipped, and a step that could not run fails the gate | After each chunk, before any reviewer |
 | `test-review/scripts/test-lock.sh` | No existing test was deleted, skipped or had an assertion rewritten | In the gate |
 | `test-review/scripts/revert-check.sh` | New tests pass with the change and fail when it is reverted | In the gate, when tests and source changed |
 | `delivery-pipeline/scripts/drift.sh` | Two copies of one fact still agree: schema and migrations, API and generated client, native deps and SDK. You declare the pairs. | In the gate, when a matching path changed |
@@ -64,7 +65,7 @@ Scripts measure, the agent judges what they captured.
 | --- | --- | --- |
 | `ui-audit/scripts/surface.mjs` | The routes, dialogs, tabs, forms, tables, filters and menus that the code has, as candidates for the UI map; `--diff` lists what the map does not have and the components that are gone. It needs ast-grep and says it is not a proof of completeness | When the UI map is written or used again |
 | `ui-audit/scripts/map.mjs` | The UI map is whole: no route param without a value, no state without its steps, no unknown role; `summary` names each area with no feature file; `drift` lists the screens whose code changed since the map was stamped | After the map is written, and at the start of each audit |
-| `ui-audit/scripts/out.sh` | The directory of one audit, `docs/review/ui-audit/<name>`, and that git ignores it: it adds the line to `.gitignore` when it does not. | Before the capture, and to continue an audit |
+| `ui-audit/scripts/out.sh` | The directory of one audit, `.delivery-skills/ui-audit/<name>`, and that git ignores it: it adds the line to `.gitignore` when it does not. | Before the capture, and to continue an audit |
 | `ui-audit/scripts/capture.mjs` | For each screen, state, role and width: a screenshot, console errors, failed requests, overflow, raw i18n keys, axe serious and critical rules, broken images, a census of the look of each control and measured layout faults: crowded rows, text flush under a list, cut text, small controls at phone width. A state it cannot reach is `UNREACHED` with the reason, and a write on a shared instance is `SKIPPED`; nothing is dropped | Before the agent walks an area |
 | `ui-audit/scripts/crawl.mjs` | For each control of each state, role and width: what it changed when operated, on a fresh page. A control that changed nothing is `nothing`; a shared instance is refused; `status` gives the counts of a run in progress | After the capture, on an instance that is not shared |
 | `ui-audit/scripts/consistency.mjs` | For each element type, each look that the captured states show, its count and its screens; `NO STANDARD` marks a type with more than one look and no chosen one. No browser. | After the capture, and after the standards are chosen |
@@ -77,6 +78,8 @@ Scripts measure, the agent judges what they captured.
 
 | Script | Decides | Runs |
 | --- | --- | --- |
+| `measurement-map/scripts/inventory.sh` | Nothing: lists the measurement tools by source that the dependency files name, the files that import an analytics SDK, event call sites, identity and opt-out calls, the schema and its time columns, flags and release markers. `tools.json` beside it maps a dependency name to a source | When a measurement map is written or updated |
+| `measurement-map/scripts/check.sh` | The measurement map is whole: each source a list or null, every entry names its app, closed fields hold a known value, no placeholder, no path that is gone | After the map is written, and before a measure plan |
 | `verify-recipe/scripts/check.sh` | The verify recipe and the feature map are whole: every section filled, every feature in the index, no placeholder, no path that is gone | After the recipe is written, and at the cut |
 | `comment-cleanup/scripts/verify.sh` | A cleanup changed comment lines only | After a comment cleanup |
 

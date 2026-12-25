@@ -12,9 +12,9 @@ const INPUT = { use: 'ui-input', replaces: ['input', 'textarea'] };
 
 function project(files, components = [BUTTON, CHECK, INPUT]) {
   const dir = mkdtempSync(join(tmpdir(), 'ui-audit-components-'));
-  mkdirSync(join(dir, 'docs/review'), { recursive: true });
-  writeFileSync(join(dir, 'docs/review/verify.md'), '# Verify recipe\n\nSurface: web app at http://127.0.0.1:1\n');
-  writeFileSync(join(dir, 'docs/review/ui-audit.json'), `${JSON.stringify({ instances: [{ name: 'local', url: 'http://127.0.0.1:1', shared: true }], components })}\n`);
+  mkdirSync(join(dir, '.delivery-skills'), { recursive: true });
+  writeFileSync(join(dir, '.delivery-skills/verify.md'), '# Verify recipe\n\nSurface: web app at http://127.0.0.1:1\n');
+  writeFileSync(join(dir, '.delivery-skills/ui-audit.json'), `${JSON.stringify({ instances: [{ name: 'local', url: 'http://127.0.0.1:1', shared: true }], components })}\n`);
   for (const [name, body] of Object.entries(files)) {
     mkdirSync(dirname(join(dir, 'src', name)), { recursive: true });
     writeFileSync(join(dir, 'src', name), body);

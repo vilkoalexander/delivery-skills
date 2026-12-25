@@ -22,7 +22,7 @@ reaches both through `review-routing` and never loads this file.
 
 1. **Target.** One controller, service, configuration, filter, listener, job
    or test class. None given — ask which.
-2. **Project layer.** INVARIANTS.md, then `docs/review/spring-service-review.md`
+2. **Project layer.** INVARIANTS.md, then `.delivery-skills/spring-service-review.md`
    if the repository has one: how handlers are authorized, shared primitives,
    reference implementations, ceilings, deferred features. If it is absent,
    derive the same from `CLAUDE.md` / `AGENTS.md` and say so in one line. Then

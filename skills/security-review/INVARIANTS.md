@@ -31,7 +31,7 @@ next deploy: data that left has left.
 
 ## What the project layer must supply
 
-`docs/review/security-review.md` (template in
+`.delivery-skills/security-review.md` (template in
 `templates/security-review.md`). Without it the rubric derives what it can
 from `CLAUDE.md` and `scripts/inventory.sh` and says so.
 

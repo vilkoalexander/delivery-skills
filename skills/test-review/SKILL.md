@@ -19,7 +19,7 @@ covers were wrong?** A test that cannot fail is cost with no return.
 
 1. **Target.** One test file. None given — ask which. Resolve the unit under
    test from its imports; read that too.
-2. **Project layer.** `docs/review/test-review.md` if the repository has one:
+2. **Project layer.** `.delivery-skills/test-review.md` if the repository has one:
    the test stack, factories, custom render, fixture strategy, what the
    project has decided not to test. If it is absent, derive the same from
    `CLAUDE.md` / `AGENTS.md` and say so in one line. Then one sibling test in

@@ -6,8 +6,8 @@ here=$(cd "$(dirname "$0")" && pwd)
 source "$here/../../../scripts/test-lib.sh"
 parts="$here/skill-parts.mjs"; cfg="$here/config.mjs"
 export CLAUDE_CONFIG_DIR="$tmp/claude"
-write() { mkdir -p docs/review; cat > docs/review/delivery.json; }
-config() { cat docs/review/delivery.json; }
+write() { mkdir -p .delivery-skills; cat > .delivery-skills/delivery.json; }
+config() { cat .delivery-skills/delivery.json; }
 
 new_repo repo
 repo=$(pwd -P)

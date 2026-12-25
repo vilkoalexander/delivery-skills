@@ -27,7 +27,7 @@ rubric cannot know on its own.
 
 ## What the project layer must supply
 
-`docs/review/observability-review.md` (template in
+`.delivery-skills/observability-review.md` (template in
 `templates/observability-review.md`). Without it the rubric derives what it
 can from `CLAUDE.md` and `scripts/inventory.sh` and says so.
 

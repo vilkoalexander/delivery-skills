@@ -8,7 +8,7 @@ usage() {
   cat >&2 <<'TEXT'
 bash static-gate.sh coverage [root]     once per run — what is enforced
 bash static-gate.sh check [path...]     per chunk — does the change pass
-bash static-gate.sh init                once per project — draft docs/review/delivery.json
+bash static-gate.sh init                once per project — draft .delivery-skills/delivery.json
 
 `coverage` prints a table of checks and their status (error / warn / absent
 / none) and ends with an ABSENT: list for the Global Constraints block. In a
@@ -17,7 +17,7 @@ monorepo, name the workspace directory as [root].
 `check` takes the changed paths from its arguments, else from stdin, else
 from git: everything between DELIVERY_BASE (default HEAD) and the working
 tree, deleted and untracked files included. It runs its own steps, then the
-commands docs/review/delivery.json names for the workspace of each changed
+commands .delivery-skills/delivery.json names for the workspace of each changed
 path (see config.mjs). It detects nothing: without that file it refuses.
 
 Every step ends in the summary with one status: ok, FAIL, could not run,
@@ -29,7 +29,7 @@ ran is not clean. Exit 0 clean, 1 failed, 2 the gate itself could not start.
   STATIC_SKIP       space-separated steps to skip for this call: test-lock
                     revert-check drift reuse, or
                     any step name from the config
-  DRIFT_FILE        the project's drift checks (default docs/review/drift.checks); see drift.sh
+  DRIFT_FILE        the project's drift checks (default .delivery-skills/drift.checks); see drift.sh
   TEST_LOCK_ALLOW   ERE of existing test paths a plan task names as changing
   TEST_CMD          the test runner for revert-check.sh, when it cannot be detected
 RISK_HIGH and RISK_MEDIUM are not read here; see risk.sh.
@@ -463,7 +463,7 @@ flag_steps=(reuse)
 
 # Sets `step_command` and `step_shown` for one of the gate's own steps, or `step_reason` to why it has nothing to do.
 own_step() {
-  local drift_file="${DRIFT_FILE:-docs/review/drift.checks}"
+  local drift_file="${DRIFT_FILE:-.delivery-skills/drift.checks}"
   step_command=()
   step_reason=""
   step_shown="$1 on ${#changed[@]} path(s)"
@@ -512,7 +512,7 @@ run_own_steps() {
   done
 }
 
-# The project's own steps, as docs/review/delivery.json names them.
+# The project's own steps, as .delivery-skills/delivery.json names them.
 run_project_steps() {
   local kind dir name text label rows
   if ! rows=$(node "$here/config.mjs" plan "${changed[@]}" 2> "$step_log"); then

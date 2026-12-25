@@ -194,7 +194,7 @@ whole-tree review at the end includes it.
    install and `.env`.
 2. Make sure that the plan file exists and that the human approved it. If
    not, stop the preflight and do phase 0.
-3. Make sure that `docs/review/delivery.json` exists. It names the stack and
+3. Make sure that `.delivery-skills/delivery.json` exists. It names the stack and
    the command for each static step in each workspace. The gate refuses to
    run without it. If it does not exist,
    run `bash delivery-pipeline/scripts/static-gate.sh init`. Then stop. The
@@ -233,7 +233,7 @@ Then do phase 2: read `references/plan.md`.
 
 ## Parts of other skills
 
-`skills` in `docs/review/delivery.json` can name files of another installed
+`skills` in `.delivery-skills/delivery.json` can name files of another installed
 skill for a step: `plan`, `tests`, `implement`, `review` or `verify`.
 `/delivery-skills:setup skills` picked them with the human. Before you dispatch
 a seat of such a step, run
@@ -411,7 +411,7 @@ changed path. A reviewer sees only a diff that the tools accept.
 | --- | --- |
 | test lock | a test that was there before the chunk is gone, skipped, or has a changed assertion. If a plan task names the test file, set `TEST_LOCK_ALLOW` and name the file on the `Rulings:` line |
 | revert check | a new test passes with the change of the chunk reversed |
-| drift | two copies of one fact in `docs/review/drift.checks` do not agree |
+| drift | two copies of one fact in `.delivery-skills/drift.checks` do not agree |
 | typecheck, lint, format, test | the command from the config fails |
 | each step | it could not run: a config that is not valid, a pattern that does not compile, a range that git does not know |
 | reuse scan (`reuse-scan.sh`) | never. It gives flags |
@@ -428,7 +428,7 @@ other two: `delivery-pipeline/STATIC-SETUP.md` has the rules, and
   say so in the report.
 - **A failed step is never a known failure.** Do not continue to a reviewer
   with a step that fails. If the command in the config is wrong, stop and
-  tell the human. The human corrects `docs/review/delivery.json`. If the
+  tell the human. The human corrects `.delivery-skills/delivery.json`. If the
   human tells you to continue, write the failed step on the `Fixed:` line of
   each report until it passes.
 - **A skipped step is not a pass and not a failure.** The gate ends with one
@@ -501,8 +501,8 @@ dispatch `delivery-skills:verifier` with:
 - each finding that is open after the fix rounds, quoted from the reviewer;
 - the parts of the `verify` step.
 
-The verifier reads `docs/review/verify.md` and the feature map in
-`docs/review/features/` when the project has them. Do not copy them into the
+The verifier reads `.delivery-skills/verify.md` and the feature map in
+`.delivery-skills/features/` when the project has them. Do not copy them into the
 dispatch.
 
 The verifier gives one line for each item:
@@ -513,7 +513,7 @@ The verifier gives one line for each item:
 | `FAIL` | It is a finding. Do one more fix round, if the limit of the chunk permits one. Then verify only the lines that failed. If the limit does not permit one, park the `FAIL` and write `FAIL — parked` on the `Verified:` line |
 | `needs human` | Put the tap on the `Verified:` line. It is the first thing that the human does |
 | `confirmed`, `not reproduced` or `not runnable`, for a finding | Put the word on the `Parked:` line of that finding |
-| `recipe — STALE` | `docs/review/verify.md` or the feature map is wrong. Put the line on the `Verified:` line. Do not correct the recipe during the run: the `verify-recipe` skill does it after the handoff |
+| `recipe — STALE` | `.delivery-skills/verify.md` or the feature map is wrong. Put the line on the `Verified:` line. Do not correct the recipe during the run: the `verify-recipe` skill does it after the handoff |
 
 A claim that the verifier cannot reproduce is a `FAIL` of the Proof block.
 Say so in the report.
@@ -537,7 +537,7 @@ Do not start the next chunk. Do not prepare it. Do not read the next tasks.
 | The human says | Do |
 | --- | --- |
 | `next` | Start the next chunk at step 1 |
-| `fix <thing>` | Dispatch a fix implementer and a scoped re-review. Write the report of the same chunk again. If a map exists, make it again before the report. If the thing is a defect in a reviewed file, count it for `human_found`. Then offer one line for `docs/review/<rubric>.md` of that rubric, as a rule that a reviewer can examine. Write the line only if the human says yes |
+| `fix <thing>` | Dispatch a fix implementer and a scoped re-review. Write the report of the same chunk again. If a map exists, make it again before the report. If the thing is a defect in a reviewed file, count it for `human_found`. Then offer one line for `.delivery-skills/<rubric>.md` of that rubric, as a rule that a reviewer can examine. Write the line only if the human says yes |
 | `map` | Read `references/review-map.md`. Make the map for this chunk where `pages` says. Answer with the path or the link. With `none`, say that pages are off. Continue to wait |
 | `redo` | Get a confirmation first: the chunk has no commit, thus the discarded work is a real loss. Add the run-log line with `decision=rejected`. Then run `bash chunked-delivery/scripts/redo.sh "$N"`. It returns the tree to the record of step 1 and saves what it discards as a patch. Then start the chunk again at step 2a, with the correction as added context. Not available in long-run mode |
 | `stop` | Stop. Add the run-log line with `decision=stopped` if the human did not approve the chunk. Report the chunks that are complete and the chunks that you did not start. Then run `bash chunked-delivery/scripts/run.sh stop` |

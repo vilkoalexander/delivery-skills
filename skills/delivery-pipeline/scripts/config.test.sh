@@ -5,7 +5,7 @@
 here=$(cd "$(dirname "$0")" && pwd)
 source "$here/../../../scripts/test-lib.sh"
 cfg="$here/config.mjs"; gate="$here/static-gate.sh"
-write() { mkdir -p docs/review; cat > docs/review/delivery.json; }
+write() { mkdir -p .delivery-skills; cat > .delivery-skills/delivery.json; }
 
 new_repo repo
 repo="$tmp/repo"
@@ -13,7 +13,7 @@ mkdir -p apps/api/src apps/web/src tools
 T=$'\t'
 
 echo "# check and get"
-has "no file: refuses and names init"  2 "no docs/review/delivery.json.*static-gate.sh init" node "$cfg" check
+has "no file: refuses and names init"  2 "no .delivery-skills/delivery.json.*static-gate.sh init" node "$cfg" check
 has "no file: get is empty, exit 0"    0 "" node "$cfg" get risk.high
 has "no file: the gate refuses"        2 "static-gate.sh init" bash "$gate" check apps/api/src/a.ts
 echo '{ nope' | write
@@ -78,7 +78,7 @@ for step in test-lock typecheck:apps/api lint:apps/api format:apps/api reuse; do
   sees "the summary has $step" "^  $step +ok$" "$out"
 done
 sees "a step with nothing to do says why" '^  revert-check +n/a — no changed test file$' "$out"
-sees "and so does drift"               '^  drift +n/a — no docs/review/drift.checks$' "$out"
+sees "and so does drift"               '^  drift +n/a — no .delivery-skills/drift.checks$' "$out"
 has "a missing step is printed as skipped" 0 "^-- typecheck:apps/web: skipped — no command for apps/web" bash "$gate" check apps/web/src/c.tsx
 has "and the summary lists it"         0 "^  typecheck:apps/web +skipped — no command for apps/web" bash "$gate" check apps/web/src/c.tsx
 has "no failing step ran: not clean"   1 "^static gate: NOT RUN$" env STATIC_SKIP="test-lock" bash "$gate" check README.md
@@ -140,7 +140,7 @@ J
 has "an unknown writing value is refused" 2 "writing must be one of: ste100, free" node "$cfg" check
 
 echo "# pages"
-rm docs/review/delivery.json
+rm .delivery-skills/delivery.json
 has "pages defaults to artifact with no file" 0 "^artifact$" node "$cfg" get pages
 write <<'J'
 { "pages": "artifact", "workspaces": { ".": {} } }
@@ -158,9 +158,9 @@ touch pnpm-lock.yaml eslint.config.mjs .prettierrc apps/api/tsconfig.json apps/a
 echo '{"dependencies":{"@nestjs/core":"11","@prisma/client":"6"},"devDependencies":{"jest":"29"}}' > apps/api/package.json
 echo '{"dependencies":{"react":"19","next":"15"},"devDependencies":{"vitest":"2"}}' > apps/web/package.json
 echo '{}' > packages/empty/package.json
-has "init writes the file"             0 "wrote docs/review/delivery.json" bash "$gate" init
+has "init writes the file"             0 "wrote .delivery-skills/delivery.json" bash "$gate" init
 has "the draft validates"              0 "" node "$cfg" check
-q() { node -e 'const c=JSON.parse(require("fs").readFileSync("docs/review/delivery.json","utf8"));const v=process.argv[1].split("|").reduce((o,k)=>o?.[k],c);console.log(typeof v==="string"?v:JSON.stringify(v))' "$1"; }
+q() { node -e 'const c=JSON.parse(require("fs").readFileSync(".delivery-skills/delivery.json","utf8"));const v=process.argv[1].split("|").reduce((o,k)=>o?.[k],c);console.log(typeof v==="string"?v:JSON.stringify(v))' "$1"; }
 has "stack from the dependencies"      0 '^\["nestjs","next","react","prisma"\]$' q stack
 has "root: package script, pnpm"       0 '^pnpm run typecheck$' q 'workspaces|.|typecheck|run'
 has "api: tsc from its tsconfig"       0 '^pnpm exec tsc --noEmit -p tsconfig.json$' q 'workspaces|apps/api|typecheck|run'
@@ -170,8 +170,8 @@ has "api: jest"                        0 'jest --findRelatedTests' q 'workspaces
 has "api: prisma step"                 0 'prisma validate' q 'workspaces|apps/api|prisma|run'
 has "web: vitest"                      0 'vitest related --run' q 'workspaces|apps/web|test|run'
 has "web: no typecheck guessed"        0 '^undefined$' q 'workspaces|apps/web|typecheck'
-has "init states the writing default"   0 "\"writing\": \"ste100\"" cat docs/review/delivery.json
-has "init states the pages default"     0 "\"pages\": \"artifact\"" cat docs/review/delivery.json
+has "init states the writing default"   0 "\"writing\": \"ste100\"" cat .delivery-skills/delivery.json
+has "init states the pages default"     0 "\"pages\": \"artifact\"" cat .delivery-skills/delivery.json
 has "init never overwrites"            2 "exists; edit it" bash "$gate" init
 
 echo "# init, a Java repository"
@@ -184,7 +184,7 @@ echo '{"dependencies":{"@angular/core":"19"}}' > web/package.json
 has "init writes the file"             0 "a guess from your build files" bash "$gate" init
 has "the draft validates"              0 "" node "$cfg" check
 has "stack names spring and jpa"       0 '^\["angular","spring","jpa"\]$' q stack
-has "one workspace per build root"     0 '^\[".","core","tools"\]$' node -e 'console.log(JSON.stringify(Object.keys(JSON.parse(require("fs").readFileSync("docs/review/delivery.json","utf8")).workspaces).sort()))'
+has "one workspace per build root"     0 '^\[".","core","tools"\]$' node -e 'console.log(JSON.stringify(Object.keys(JSON.parse(require("fs").readFileSync(".delivery-skills/delivery.json","utf8")).workspaces).sort()))'
 has "gradle: compile through the wrapper" 0 '^./gradlew -q compileJava compileTestJava$' q 'workspaces|core|typecheck|run'
 has "gradle: tests"                    0 '^./gradlew test$' q 'workspaces|core|test|run'
 has "gradle: checkstyle when configured" 0 'checkstyleMain' q 'workspaces|core|lint|run'
@@ -196,7 +196,7 @@ has "a migration runs the tests only"  0 "^RUN.core.test../gradlew test$" node "
 
 echo "# one directory with a package.json and a Gradle build"
 echo '{"scripts":{"test":"vitest run"},"devDependencies":{"vitest":"3"}}' > core/package.json
-rm docs/review/delivery.json && bash "$gate" init > /dev/null
+rm .delivery-skills/delivery.json && bash "$gate" init > /dev/null
 has "the js test command stays"        0 'vitest' q 'workspaces|core|test|run'
 has "the jvm one runs beside it"       0 '^./gradlew test$' q 'workspaces|core|test-jvm|run'
 has "the draft still validates"        0 "" node "$cfg" check
@@ -208,21 +208,21 @@ printf 'module shop\n\ngo 1.25\n\nrequire github.com/a-h/templ v0.3.0\n' > go.mo
 printf 'module x\n' > tools/vendor/x/go.mod
 echo 'package main' > cmd/server/main.go
 echo '<form hx-post="/cart" hx-target="#cart"></form>' > internal/cart/cart.templ
-has "init writes the file"             0 "wrote docs/review/delivery.json" bash "$gate" init
+has "init writes the file"             0 "wrote .delivery-skills/delivery.json" bash "$gate" init
 has "the draft validates"              0 "" node "$cfg" check
 has "stack names go, templ and htmx"   0 '^\["go","templ","htmx"\]$' q stack
-has "a vendored go.mod is no workspace" 0 '^\["."\]$' node -e 'console.log(JSON.stringify(Object.keys(JSON.parse(require("fs").readFileSync("docs/review/delivery.json","utf8")).workspaces).sort()))'
+has "a vendored go.mod is no workspace" 0 '^\["."\]$' node -e 'console.log(JSON.stringify(Object.keys(JSON.parse(require("fs").readFileSync(".delivery-skills/delivery.json","utf8")).workspaces).sort()))'
 has "go: build"                        0 '^go build \./\.\.\.$' q 'workspaces|.|typecheck|run'
 has "go: vet when no golangci config"  0 '^go vet \./\.\.\.$' q 'workspaces|.|lint|run'
 has "go: gofmt"                        0 'gofmt -l' q 'workspaces|.|format|run'
 has "go: tests"                        0 '^go test \./\.\.\.$' q 'workspaces|.|test|run'
 has "a go path plans the build"        0 "RUN...typecheck.go build" node "$cfg" plan internal/cart/handler.go
 has "a template runs the tests only"   0 "^RUN...test.go test ./...$" node "$cfg" plan internal/cart/cart.templ
-touch .golangci.yml && rm docs/review/delivery.json && bash "$gate" init > /dev/null
+touch .golangci.yml && rm .delivery-skills/delivery.json && bash "$gate" init > /dev/null
 has "go: golangci-lint when configured" 0 '^golangci-lint run \./\.\.\.$' q 'workspaces|.|lint|run'
-printf 'module shop\n' > go.mod && rm internal/cart/cart.templ docs/review/delivery.json && bash "$gate" init > /dev/null
+printf 'module shop\n' > go.mod && rm internal/cart/cart.templ .delivery-skills/delivery.json && bash "$gate" init > /dev/null
 has "plain go: no templ, no htmx"      0 '^\["go"\]$' q stack
-mkdir -p infra && touch infra/main.tf && rm docs/review/delivery.json && bash "$gate" init > /dev/null
+mkdir -p infra && touch infra/main.tf && rm .delivery-skills/delivery.json && bash "$gate" init > /dev/null
 has "a .tf file adds terraform"       0 '^\["go","terraform"\]$' q stack
 
 finish

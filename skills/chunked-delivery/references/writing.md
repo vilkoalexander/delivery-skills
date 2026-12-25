@@ -3,7 +3,7 @@
 The default for all text that a person reads in a run: questions, the chunk
 list, reports, findings, rulings, code comments, documents and text for a
 commit or a pull request. The source is ASD-STE100. `"writing": "free"` in
-`docs/review/delivery.json` sets these rules off.
+`.delivery-skills/delivery.json` sets these rules off.
 
 ## Words
 

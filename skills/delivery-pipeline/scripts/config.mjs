@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// The project's delivery config, docs/review/delivery.json: what the stack is,
+// The project's delivery config, .delivery-skills/delivery.json: what the stack is,
 // which command each static step runs per workspace, and the project's own
 // patterns. The gate runs what this file names and guesses nothing.
 //
@@ -10,7 +10,7 @@
 //                                    RUN|SKIP  workspace  step  command-or-reason
 //   node config.mjs init             write a first draft from what the repo has; never overwrites
 //
-//   DELIVERY_CONFIG   path of the file (default: <git root>/docs/review/delivery.json)
+//   DELIVERY_CONFIG   path of the file (default: <git root>/.delivery-skills/delivery.json)
 //
 // A step is a command string, `false` for "this workspace has none", or
 // { "run": "...", "files": "<ERE>" } to run only when a changed path matches.
@@ -47,7 +47,7 @@ function git(...args) {
 }
 
 export const root = () => git('rev-parse', '--show-toplevel') || process.cwd();
-export const file = () => process.env.DELIVERY_CONFIG || join(root(), 'docs/review/delivery.json');
+export const file = () => process.env.DELIVERY_CONFIG || join(root(), '.delivery-skills/delivery.json');
 export const ere = patterns => (patterns || []).map(pattern => `(${pattern})`).join('|');
 
 export class Invalid extends Error {}

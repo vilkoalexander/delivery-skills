@@ -15,8 +15,8 @@ const screen = (id, extra = {}) => ({
 
 function project({ viewports = [1440], exceptions = [], palette, screens, capture, walk = {}, walkStates = {}, shots = [] } = {}) {
   const dir = mkdtempSync(join(tmpdir(), 'ui-audit-findings-'));
-  mkdirSync(join(dir, 'docs/review'), { recursive: true });
-  writeFileSync(join(dir, 'docs/review/verify.md'), '# Verify recipe\n\nSurface: web app at http://127.0.0.1:1\n');
+  mkdirSync(join(dir, '.delivery-skills'), { recursive: true });
+  writeFileSync(join(dir, '.delivery-skills/verify.md'), '# Verify recipe\n\nSurface: web app at http://127.0.0.1:1\n');
   const account = (role) => ({ role, instance: 'local', userEnv: 'U', passwordEnv: 'P' });
   const layer = {
     viewports,
@@ -26,8 +26,8 @@ function project({ viewports = [1440], exceptions = [], palette, screens, captur
     exceptions,
     ...(palette ? { palette } : {}),
   };
-  writeFileSync(join(dir, 'docs/review/ui-audit.json'), `${JSON.stringify(layer, null, 2)}\n`);
-  const mapPath = join(dir, 'docs/review/ui-map.json');
+  writeFileSync(join(dir, '.delivery-skills/ui-audit.json'), `${JSON.stringify(layer, null, 2)}\n`);
+  const mapPath = join(dir, '.delivery-skills/ui-map.json');
   writeFileSync(mapPath, JSON.stringify({ asOf: null, app: '.', screens: screens ?? [screen('s1'), screen('s2'), screen('s3')] }, null, 2));
   const out = join(dir, 'out');
   if (capture) {

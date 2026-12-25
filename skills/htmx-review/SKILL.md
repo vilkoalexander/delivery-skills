@@ -22,7 +22,7 @@ diff review reaches it through `review-routing` and never loads this file.
 ## Workflow
 
 1. **Target.** One template file. None given — ask which.
-2. **Project layer.** `docs/review/htmx-review.md` if the repository has
+2. **Project layer.** `.delivery-skills/htmx-review.md` if the repository has
    one: the htmx major, extensions, the Content-Security-Policy, the CSRF
    mechanism, reference templates, shared partials, ceilings. If it is
    absent, derive the same from `CLAUDE.md` / `AGENTS.md`, the layout

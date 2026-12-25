@@ -11,7 +11,7 @@ capped at `INVENTORY_LIMIT` lines per root (default 40) and shows the overflow
 count; `INVENTORY_DOCS=1` adds each unit's first doc line. In a monorepo pass
 the root: `scripts/inventory.sh <app>/src`.
 
-The project layer (`docs/review/angular-review.md`, template in
+The project layer (`.delivery-skills/angular-review.md`, template in
 `templates/angular-review.md`) adds what a listing cannot: the
 symptom → use-this-instead table, which API generation the project is on
 (and the rule for new files mid-migration), and the known ceilings.

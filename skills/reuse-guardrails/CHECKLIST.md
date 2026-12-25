@@ -102,18 +102,18 @@ to its implementer report format.
 
 ### A4 Project layer names the shared primitives
 
-**Rule.** For each rubric the project uses, `docs/review/<rubric>.md` exists
+**Rule.** For each rubric the project uses, `.delivery-skills/<rubric>.md` exists
 and its shared-primitives section lists the real exports: the date helper,
 the money formatter, the list hook, the base DTO. Templates are in this
 plugin's `templates/`.
 
-**Audit.** At least one `docs/review/*.md` exists, and none still holds the
+**Audit.** At least one `.delivery-skills/*.md` exists, and none still holds the
 template's angle-bracket placeholders.
 
 **Absent.** Both the implementer and the reviewer derive "what exists" from
 a directory listing and a model's memory, which is where reinvention starts.
 
-**Recipe.** Copy `templates/<rubric>.md` to `docs/review/<rubric>.md`, run
+**Recipe.** Copy `templates/<rubric>.md` to `.delivery-skills/<rubric>.md`, run
 that rubric's `scripts/inventory.sh` and paste the exports it prints under
 the shared-primitives heading, one line each with the file. Ten minutes per
 rubric. Keep the file under a hundred lines.
@@ -338,13 +338,13 @@ block in this report is a finding unless both copies predate the branch".
 catches by hand gets written once, as one of: a B2 selector, a line in the
 A4 project layer, or a Global Constraints line. Never the same catch twice.
 
-**Audit.** MANUAL. The audit prints the ask: does `docs/review/*.md` have a
+**Audit.** MANUAL. The audit prints the ask: does `.delivery-skills/*.md` have a
 "Caught by hand" section, and is its newest line younger than the newest
 merged branch.
 
 **Absent.** This item is the reason the human still reads every diff.
 
-**Recipe.** Add to each `docs/review/<rubric>.md`:
+**Recipe.** Add to each `.delivery-skills/<rubric>.md`:
 
 ```
 ## Caught by hand

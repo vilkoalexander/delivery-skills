@@ -34,7 +34,7 @@ permitted. Name them on the `Rulings:` line of the chunk report.
 ## 2. Drift
 
 `delivery-pipeline/scripts/drift.sh check` runs when the project has
-`docs/review/drift.checks`. Each line of that file names two copies of one
+`.delivery-skills/drift.checks`. Each line of that file names two copies of one
 fact and the command that fails when they do not agree. Examples: the schema
 and the migrations, the API and its generated client, the native dependencies
 and the SDK.
@@ -46,7 +46,7 @@ the pairs that the project has and does not examine, as `drift:<name>` in the
 ## 3. The steps from the config
 
 For each changed path, the gate finds the workspace in
-`docs/review/delivery.json` with the longest matching directory. It runs the
+`.delivery-skills/delivery.json` with the longest matching directory. It runs the
 commands of that workspace in the workspace directory. `{files}` in a command
 becomes the changed paths that exist.
 
@@ -82,7 +82,7 @@ The gate does not vet dependencies. The hook does it before an install or an
 on `BLOCK`: the registry does not know the name or has no published version,
 the package is less than 30 days old, the version is less than 7 days old, or
 a malware advisory exists. Put private scopes in `deps.allow` in
-`docs/review/delivery.json`.
+`.delivery-skills/delivery.json`.
 
 The flags go to the reviewer with the snapshot. On a low-risk chunk they go
 directly to the `Reuse:` line of the chunk report. A flag that the Reuse block

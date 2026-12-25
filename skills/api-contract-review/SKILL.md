@@ -25,7 +25,7 @@ this file.
 
 1. **Target.** A file under the shared contract package, or a diff of one.
    None given — ask which.
-2. **Project layer.** INVARIANTS.md, then `docs/review/api-contract-review.md`
+2. **Project layer.** INVARIANTS.md, then `.delivery-skills/api-contract-review.md`
    if the repository has one: the contract chain, which packages reach which
    bundle, release trains, shared primitives, ceilings. If it is absent,
    derive the same from `CLAUDE.md` / `AGENTS.md` and the package graph, and

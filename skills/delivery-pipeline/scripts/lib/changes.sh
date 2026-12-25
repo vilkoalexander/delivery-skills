@@ -20,7 +20,7 @@
 #   added_lines RANGE PATH...        "path:line:text" for each line the change adds
 #   is_test_path PATH
 #   valid_ere NAME PATTERN           returns 2 when grep -E cannot compile PATTERN
-#   config_get KEY                   a value of docs/review/delivery.json; returns 2 when the file is invalid
+#   config_get KEY                   a value of .delivery-skills/delivery.json; returns 2 when the file is invalid
 
 changes_lib_dir=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // UI candidates from source (routes, dialogs, tabs, forms, tables, filters, paginators, menus)
-// for building docs/review/ui-map.json. A list, never a proof of completeness.
+// for building .delivery-skills/ui-map.json. A list, never a proof of completeness.
 //
 // Usage: node surface.mjs <app-root>
 //        node surface.mjs --diff <ui-map.json> <app-root>

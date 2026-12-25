@@ -17,7 +17,7 @@ not a finding.
 
 ## Before you start
 
-- Read the project layer, `docs/review/ui-audit.md`: the brand, the base
+- Read the project layer, `.delivery-skills/ui-audit.md`: the brand, the base
   components and the exceptions. An element in `Exceptions` is not a finding.
 - Read the capture lines for this state first: the screenshot of each width,
   `console`, `requests`, `overflow`, `geometry`, `rawKeys`, `axe` and

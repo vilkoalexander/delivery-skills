@@ -21,7 +21,7 @@ diff review reaches it through `review-routing` and never loads this file.
 
 1. **Target.** One `*.component.ts` (plus its `templateUrl` / `styleUrl`
    files), `*.directive.ts` or `*.pipe.ts`. None given — ask which.
-2. **Project layer.** `docs/review/angular-review.md` if the repository has
+2. **Project layer.** `.delivery-skills/angular-review.md` if the repository has
    one: reference components, shared libs, styling system, ceilings, and the
    API generation the project standardised on. If it is absent, derive the
    same from `CLAUDE.md` / `AGENTS.md`, `angular.json` and the siblings, and

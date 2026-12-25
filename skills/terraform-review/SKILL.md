@@ -28,7 +28,7 @@ each rule to that provider's resource and say so in one line.
 1. **Target.** A module directory, one `.tf` file, or a plan. None given —
    ask which. A module is not reviewable from `main.tf` alone: read its
    `variables.tf` and `outputs.tf` too.
-2. **Project layer.** INVARIANTS.md, then `docs/review/terraform-review.md`
+2. **Project layer.** INVARIANTS.md, then `.delivery-skills/terraform-review.md`
    if the repository has one: the topology, the deliberate gaps (cost
    decisions read as missing features), the house secret pattern, the deploy
    identity, the ceilings. If it is absent, derive the same from `CLAUDE.md`

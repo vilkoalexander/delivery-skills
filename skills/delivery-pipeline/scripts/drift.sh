@@ -6,7 +6,7 @@
 #                                   with no paths, run them all
 #   bash drift.sh coverage          declared checks, and known pairs with none
 #
-# Checks live in docs/review/drift.checks (or DRIFT_FILE), one per line:
+# Checks live in .delivery-skills/drift.checks (or DRIFT_FILE), one per line:
 #
 #   name :: when :: command :: generated
 #
@@ -28,7 +28,7 @@ if [ -z "$mode" ]; then
 fi
 root=$(git rev-parse --show-toplevel 2>/dev/null || pwd)
 cd "$root" || exit 2
-checks_file="${DRIFT_FILE:-docs/review/drift.checks}"
+checks_file="${DRIFT_FILE:-.delivery-skills/drift.checks}"
 
 # ------------------------------------------------------- the checks file
 trim() {

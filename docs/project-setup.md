@@ -1,12 +1,16 @@
 # Set up your project
 
 Only the first step is required. Everything a run reads about your project
-lives in `docs/review/` of that project.
+lives in `.delivery-skills/` of that project.
+
+A project set up when these files lived in `docs/review/` is moved the first
+time a session starts there: `hooks/layer-move.sh` does it and says so. Read
+the result with `git status`.
 
 ## Required: say what the gate runs
 
 `bash skills/delivery-pipeline/scripts/static-gate.sh init` drafts
-`docs/review/delivery.json` from your `package.json` files and your Gradle or
+`.delivery-skills/delivery.json` from your `package.json` files and your Gradle or
 Maven build: the stack, one command per static step per workspace, and your
 own risk, secret, dependency and shared-layer patterns. Correct it and commit
 it. The gate runs what it names and refuses to run without it. Example in
@@ -18,20 +22,20 @@ reviewer.
 
 ## Verify recipe
 
-Ask for one and the `verify-recipe` skill writes `docs/review/verify.md`
-(launch, doctor, drive, evidence, cleanup) and `docs/review/features/`, then
+Ask for one and the `verify-recipe` skill writes `.delivery-skills/verify.md`
+(launch, doctor, drive, evidence, cleanup) and `.delivery-skills/features/`, then
 proves them by running one feature. Starting points in
 [`templates/verify.md`](../templates/verify.md) and
 [`templates/verify-feature.md`](../templates/verify-feature.md).
 
 ## Rubrics that know your codebase
 
-One file per rubric at `docs/review/<rubric>.md`. Starting points in
+One file per rubric at `.delivery-skills/<rubric>.md`. Starting points in
 [`templates/`](../templates/README.md).
 
 ## Drift checks
 
-Declare them in `docs/review/drift.checks`, one line each; start from
+Declare them in `.delivery-skills/drift.checks`, one line each; start from
 [`templates/drift.checks`](../templates/drift.checks). `coverage` names the
 pairs you have and do not check.
 
@@ -40,22 +44,22 @@ pairs you have and do not check.
 `/delivery-skills:setup skills` reads such a skill with you, keeps the files
 that add knowledge (checklists, test rules, a browser driver) and drops what
 the run already does (its own review, fix loop or agents). The picks go to
-`skills` in `docs/review/delivery.json`, and a seat reads only those files.
+`skills` in `.delivery-skills/delivery.json`, and a seat reads only those files.
 When the skill changes, the cut of the next run lists it as `DRIFT`.
 
 ## UI audit
 
-Ask for one and the `ui-audit` skill drafts `docs/review/ui-audit.json`
+Ask for one and the `ui-audit` skill drafts `.delivery-skills/ui-audit.json`
 (viewports, instances, the env var names of each account, base components,
-exceptions), `docs/review/ui-audit.md` (the brand and the reasons, in words)
-and `docs/review/ui-map.json` (every screen and the states to reach), and
+exceptions), `.delivery-skills/ui-audit.md` (the brand and the reasons, in words)
+and `.delivery-skills/ui-map.json` (every screen and the states to reach), and
 stops for you to read them. Starting points in
 [`templates/ui-audit.json`](../templates/ui-audit.json) and
 [`templates/ui-audit.md`](../templates/ui-audit.md). Credentials stay in env
 vars, Playwright installs in the plugin data directory and not in your
 project, and a shared instance gets no writes.
 
-The audit writes to `docs/review/ui-audit/<name>/`, which git ignores:
+The audit writes to `.delivery-skills/ui-audit/<name>/`, which git ignores:
 
 | File | For |
 | --- | --- |
@@ -65,6 +69,21 @@ The audit writes to `docs/review/ui-audit/<name>/`, which git ignores:
 
 Commit `ui-audit.json`, `ui-audit.md` and `ui-map.json`: the next audit
 reads them.
+
+## Measurement
+
+Ask what the project can measure and the `measurement-map` skill writes
+`.delivery-skills/measurement.json`: for each of four sources (database
+facts, product-analytics events, error reports, latency) the tool you use
+and where it is wired, or `null` when you have none. It asks you once for
+the tools that no dependency file names. Starting point in
+[`templates/measurement.json`](../templates/measurement.json). Commit it.
+
+Before a change, ask what to measure for it and the `measure-plan` skill
+writes `.delivery-skills/measure/<change>.md`: the metric, the baseline query
+or the events to add first, and the rule that decides keep or roll back. You
+run the query and fill in the baseline numbers. Neither skill runs a query
+or changes your code.
 
 ## How a run writes to you
 

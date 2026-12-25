@@ -21,7 +21,7 @@ reaches both through `review-routing` and never loads this file.
 
 1. **Target.** A `*.prisma` file, a diff of one, or one
    `migrations/<ts>_*/migration.sql`. None given — ask which.
-2. **Project layer.** INVARIANTS.md, then `docs/review/prisma-schema-review.md`
+2. **Project layer.** INVARIANTS.md, then `.delivery-skills/prisma-schema-review.md`
    if the repository has one: tenant key, money conventions, ledger tables,
    reference models, ceilings. If it is absent, derive the same from
    `CLAUDE.md` / `AGENTS.md` and the data-architecture doc, and say so in one

@@ -12,7 +12,7 @@
 #
 #   RISK_HIGH    extra ERE for paths that are always high
 #   RISK_MEDIUM  extra ERE for paths that are always medium
-#                (default for both: risk.high and risk.medium in docs/review/delivery.json)
+#                (default for both: risk.high and risk.medium in .delivery-skills/delivery.json)
 #
 # With TYPESAFE_API_KEY set and RISK_CONTENT=on, the path class becomes a floor and risk-content.sh
 # reads the hunks for the escalators (signature changed, caller sees a change,
@@ -58,7 +58,7 @@ fi
 # A pattern that starts with (?i) is matched against the path in lower case.
 rules=(
   # a chunk that edits these changes what the gate checks
-  'high :: the config of the gate :: (^|/)docs/review/(delivery\.json|drift\.checks)$'
+  'high :: the config of the gate :: (^|/)\.delivery-skills/(delivery\.json|drift\.checks)$'
   'high :: lint, type or test config :: (^|/)(\.?eslint|\.?biome|tsconfig|\.golangci|\.?ruff|\.?stylelint|vitest\.config|jest\.config|detekt|checkstyle)[^/]*$|(^|/)\.shellcheckrc$'
 
   # prose and styles are never the auth or money logic they are named after

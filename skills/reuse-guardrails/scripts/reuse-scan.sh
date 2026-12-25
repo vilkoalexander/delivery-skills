@@ -11,7 +11,7 @@
 #
 #   REUSE_DIFF_RANGE   base..head to scan instead of the working tree vs HEAD
 #   REUSE_SHARED       ERE for shared-layer directories (default: `shared` in
-#                      docs/review/delivery.json, else utils|lib|helpers|hooks|common|shared|components/ui)
+#                      .delivery-skills/delivery.json, else utils|lib|helpers|hooks|common|shared|components/ui)
 #   REUSE_STRICT=1     exit 1 when anything was flagged
 #   DEP_VET=off        skip the registry and advisory lookup for changed dependencies
 # Exits 2 when it could not scan (bad pattern, bad range, invalid config).

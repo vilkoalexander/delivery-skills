@@ -76,6 +76,11 @@ echo "Loaded only when a verify recipe is written or updated"
 row "verify-recipe: SKILL + both templates" skills/verify-recipe/SKILL.md templates/verify.md templates/verify-feature.md
 
 echo
+echo "Loaded only when a measurement map or a measure plan is asked for"
+row "measurement-map: SKILL + CHECKLIST" skills/measurement-map/SKILL.md skills/measurement-map/CHECKLIST.md
+row "measure-plan: SKILL + METRICS + template" skills/measure-plan/SKILL.md skills/measure-plan/METRICS.md templates/measure-plan.md
+
+echo
 echo "Controller, loaded only when its condition is true"
 for reference in final static-gate cross-model risk-content long-run models review-map; do
   row "chunked-delivery/references/$reference.md" "$references/$reference.md"

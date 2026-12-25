@@ -21,7 +21,7 @@ does one log line say what failed, for whom, and with which request?**
    resolver, middleware, job. None given — ask which.
 2. **Project layer.** [INVARIANTS.md](INVARIANTS.md), which says what the
    project layer must supply and which rules are one-way doors. Then
-   `docs/review/observability-review.md` if the
+   `.delivery-skills/observability-review.md` if the
    repository has one: the logger and how it is injected, the correlation
    mechanism, the redaction list, the error filter, the tracing setup, the
    events the project has decided must be logged. If it is absent, derive

@@ -12,7 +12,7 @@ suite so a stray one is visible before the review starts. Output is capped at
 `INVENTORY_LIMIT` lines per section (default 40) and shows the overflow
 count. In a monorepo pass the root: `scripts/inventory.sh <app>`.
 
-The project layer (`docs/review/test-review.md`, template in
+The project layer (`.delivery-skills/test-review.md`, template in
 `templates/test-review.md`) adds what a listing cannot: which helper to use
 for which situation, the fixture strategy for the database and the network,
 and the test types the project has decided against. Name a replacement by

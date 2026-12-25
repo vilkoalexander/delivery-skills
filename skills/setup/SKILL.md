@@ -60,7 +60,7 @@ The steps, and the seat that reads the files of each:
 | `verify` | the verifier | how to drive and check the app |
 
 The script is `${CLAUDE_PLUGIN_ROOT}/skills/delivery-pipeline/scripts/skill-parts.mjs`.
-Run it from the project root. The project must have `docs/review/delivery.json`.
+Run it from the project root. The project must have `.delivery-skills/delivery.json`.
 
 1. Ask one question: which skills, and which step each one serves. One skill
    can serve two steps.
@@ -91,7 +91,7 @@ Run it from the project root. The project must have `docs/review/delivery.json`.
 5. For each approved step, run
    `node skill-parts.mjs set <step> <skill> <file>...`. It checks that each
    file exists, writes the files and the hash into `skills` of
-   `docs/review/delivery.json`, and validates the file.
+   `.delivery-skills/delivery.json`, and validates the file.
    `node skill-parts.mjs unset <step> [skill]` removes a step or one skill
    of it.
 6. Run `node skill-parts.mjs check` and show its lines.

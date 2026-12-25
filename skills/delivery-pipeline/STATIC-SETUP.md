@@ -327,7 +327,7 @@ it. File and function length budgets and the duplicate threshold are
 ## drift
 
 Two copies of one fact, and a command that fails when they disagree. Declare
-each in `docs/review/drift.checks`; `scripts/drift.sh` runs them in the static
+each in `.delivery-skills/drift.checks`; `scripts/drift.sh` runs them in the static
 gate. One line per check, `name :: when :: command :: generated`; start from
 `templates/drift.checks` in this plugin. Take each tool's flags from its
 current documentation.

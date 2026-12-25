@@ -25,7 +25,7 @@ reaches both through `review-routing` and never loads this file.
 1. **Target.** One handler, service, store, middleware, `main.go`, worker or
    test file. None given — ask which. A file that starts with
    `// Code generated … DO NOT EDIT.` is not a target: review its source.
-2. **Project layer.** INVARIANTS.md, then `docs/review/go-service-review.md`
+2. **Project layer.** INVARIANTS.md, then `.delivery-skills/go-service-review.md`
    if the repository has one: where authorization happens, shared primitives,
    reference implementations, ceilings, deferred features. If it is absent,
    derive the same from `CLAUDE.md` / `AGENTS.md` and say so in one line. With

@@ -13,7 +13,7 @@
 #
 #   SECRET_DIFF_RANGE  base..head to scan instead of the working tree vs HEAD
 #   SECRET_ALLOW       ERE over `path:line:text`; matching lines are not hits
-#                      (default: secrets.allow in docs/review/delivery.json)
+#                      (default: secrets.allow in .delivery-skills/delivery.json)
 set -uo pipefail
 
 here=$(cd "$(dirname "$0")" && pwd)

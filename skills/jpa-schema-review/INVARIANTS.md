@@ -1,7 +1,7 @@
 # Persistence Invariants
 
 The generic non-negotiables. `scripts/inventory.sh` is authoritative for what
-currently exists; the project layer (`docs/review/jpa-schema-review.md`) names
+currently exists; the project layer (`.delivery-skills/jpa-schema-review.md`) names
 the project's own conventions, reference files and ceilings.
 `templates/jpa-schema-review.md` in this repository is a starting point.
 

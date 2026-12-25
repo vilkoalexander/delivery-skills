@@ -20,7 +20,7 @@ screen creates, the platform checklist, and the lint that enforces all of it.
 
 ## Workflow
 
-1. **Project layer.** `docs/review/react-screen-authoring.md` if the
+1. **Project layer.** `.delivery-skills/react-screen-authoring.md` if the
    repository has one: the architecture doc, the path alias, the reference
    builder and spec, the test-id convention, the E2E runner, the lint and
    test commands. If it is absent, derive the same from `CLAUDE.md` /

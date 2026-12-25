@@ -19,7 +19,7 @@
 # A named path is a span in backticks with a "/" or a "." in it that is a file or
 # a directory now, or was one at the commit. Paths in the documents' own directory do not count.
 #
-#   VERIFY_DIR   where the documents live, relative to the root (default docs/review)
+#   VERIFY_DIR   where the documents live, relative to the root (default .delivery-skills)
 set -uo pipefail
 
 usage() {
@@ -37,7 +37,7 @@ if ! root=$(git rev-parse --show-toplevel 2> /dev/null); then
   exit 2
 fi
 prefix=$(git rev-parse --show-prefix)
-dir="${VERIFY_DIR:-docs/review}"
+dir="${VERIFY_DIR:-.delivery-skills}"
 dir="${dir%/}"
 
 files=()

@@ -6,7 +6,7 @@ description: Use when asked to write, set up or update how agents run and verify
 # Verify Recipe
 
 Writes down, once, how an agent starts this app, drives it the way a user
-does and shows what happened. Two things in the project's `docs/review/`:
+does and shows what happened. Two things in the project's `.delivery-skills/`:
 
 - `verify.md` — the recipe: launch, doctor, drive, evidence, cleanup.
 - `features/` — the feature map: one file per user-facing feature, saying
@@ -53,7 +53,7 @@ nothing left as a placeholder.
 4. **The checkout must start.** If it does not build or start as it is, stop
    and report exactly what fails. A recipe written against a broken base
    teaches wrong steps.
-5. **Write `docs/review/verify.md`** from [`templates/verify.md`](../../templates/verify.md),
+5. **Write `.delivery-skills/verify.md`** from [`templates/verify.md`](../../templates/verify.md),
    every section from what step 3 found:
    - *Launch* — the command, and how to tell the app is usable, not only
      that a process answers. It reaches a usable state from an empty data
@@ -72,7 +72,7 @@ nothing left as a placeholder.
    - *Cleanup* — stops what the recipe started, by pid or by compose
      project, never by process name. It removes instances and scratch state
      and leaves the evidence.
-6. **Seed the feature map.** `docs/review/features/README.md` as the index
+6. **Seed the feature map.** `.delivery-skills/features/README.md` as the index
    and one file per feature from [`templates/verify-feature.md`](../../templates/verify-feature.md).
    Start with the three to five features a user touches most, found from
    routes, navigators, commands or menus. Name a file for what the user
@@ -85,7 +85,7 @@ nothing left as a placeholder.
    after every failed attempt. A recipe nobody executed is a draft.
 8. **`bash ${CLAUDE_PLUGIN_ROOT}/skills/verify-recipe/scripts/check.sh <root>`** until it ends with `ok`.
 9. **Stamp what step 7 proved.**
-   `bash ${CLAUDE_PLUGIN_ROOT}/skills/delivery-pipeline/scripts/stamp.sh set docs/review/verify.md <the feature files driven>`
+   `bash ${CLAUDE_PLUGIN_ROOT}/skills/delivery-pipeline/scripts/stamp.sh set .delivery-skills/verify.md <the feature files driven>`
    writes the commit of HEAD below the title of each, as an `As of:` line.
    Do not stamp a file that nobody drove. `DIRTY` means that a path the file
    names has uncommitted changes: do not stamp, say so in the report.

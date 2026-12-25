@@ -127,7 +127,7 @@ may import.
 This rubric judges a finished file against that table; the two must never
 describe different shapes. Apply this subsection when the project has
 adopted the split — its lint config carries the role blocks, or
-`docs/review/react-screen-authoring.md` exists. Otherwise skip it and say so
+`.delivery-skills/react-screen-authoring.md` exists. Otherwise skip it and say so
 in one line.
 
 - **[hard] A container has no effects.** `useEffect` / `useLayoutEffect` in a

@@ -109,7 +109,7 @@ pipeline_says() {
   grep -q "$1" "$pipeline_text"
 }
 
-layers=$(ls docs/review/*.md 2>/dev/null)
+layers=$(ls .delivery-skills/*.md 2>/dev/null)
 
 # ------------------------------------------------- A — before the code exists
 check_a1_constraints() {
@@ -138,7 +138,7 @@ check_a3_reuse_block() {
 
 check_a4_project_layers() {
   if [ -z "$layers" ]; then
-    row A4 MISS "no docs/review/*.md — no project layer names the shared primitives"
+    row A4 MISS "no .delivery-skills/*.md — no project layer names the shared primitives"
     return
   fi
   local with_placeholders layer
@@ -288,7 +288,7 @@ check_c4_caught_by_hand() {
   if [ -n "$layers" ] && grep -qi 'caught by hand' $layers 2>/dev/null; then
     row C4 MANUAL "Caught by hand section exists — check its newest line is younger than the last merged branch"
   else
-    row C4 MANUAL "no 'Caught by hand' section in docs/review — where do hand-caught findings go?"
+    row C4 MANUAL "no 'Caught by hand' section in .delivery-skills — where do hand-caught findings go?"
   fi
 }
 

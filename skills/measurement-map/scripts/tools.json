@@ -1,0 +1,104 @@
+{
+  "behaviour": {
+    "packages": [
+      "@amplitude/.*",
+      "amplitude-js",
+      "mixpanel(-browser|-react-native)?",
+      "posthog-(js|node|react-native)",
+      "@segment/analytics-.*",
+      "@rudderstack/.*",
+      "@snowplow/.*",
+      "@matomo/.*",
+      "@vercel/analytics",
+      "@react-native-firebase/analytics",
+      "com\\.amplitude:.*",
+      "com\\.mixpanel:.*",
+      "com\\.posthog:.*",
+      "com\\.segment\\.analytics\\..*:.*",
+      "github\\.com/amplitude/.*",
+      "github\\.com/posthog/posthog-go",
+      "github\\.com/segmentio/analytics-go.*",
+      "github\\.com/mixpanel/.*"
+    ],
+    "imports": "['\"](@amplitude/|amplitude-js['\"]|mixpanel(-browser|-react-native)?['\"]|posthog-(js|node|react-native)['\"]|@segment/analytics|@rudderstack/|@snowplow/)|import +com\\.(amplitude|mixpanel|posthog|segment)\\.|\"github\\.com/(amplitude|posthog|segmentio|mixpanel)/",
+    "calls": "(^|[^A-Za-z0-9_])(track|trackEvent|logEvent|sendEvent)\\(|posthog\\.capture\\(",
+    "identify": "(^|[^A-Za-z0-9_])(setUserId|identify|setGroup|groupIdentify|setUserProperties)\\(",
+    "optOut": "setOptOut|opt_out_tracking|opt_out_capturing|optOut\\(|has_opted_out"
+  },
+  "errors": {
+    "packages": [
+      "@sentry/.*",
+      "sentry-expo",
+      "io\\.sentry:.*",
+      "github\\.com/getsentry/sentry-go.*",
+      "@bugsnag/.*",
+      "com\\.bugsnag:.*",
+      "rollbar",
+      "com\\.rollbar:.*",
+      "@honeybadger-io/.*"
+    ],
+    "release": "(^|[^A-Za-z0-9_])release *[:=]|setRelease|SENTRY_RELEASE|sentry\\.release|appVersion *[:=]"
+  },
+  "performance": {
+    "packages": [
+      "dd-trace",
+      "@datadog/(browser|mobile)-.*",
+      "com\\.datadoghq:.*",
+      "gopkg\\.in/DataDog/dd-trace-go.*",
+      "github\\.com/DataDog/(dd-trace-go|datadog-go).*",
+      "@opentelemetry/.*",
+      "io\\.opentelemetry.*:.*",
+      "go\\.opentelemetry\\.io/.*",
+      "io\\.micrometer:.*",
+      "prom-client",
+      "@willsoto/nestjs-prometheus",
+      "github\\.com/prometheus/client_golang",
+      "newrelic",
+      "com\\.newrelic.*:.*",
+      "github\\.com/newrelic/go-agent.*",
+      "@coralogix/.*",
+      "com\\.coralogix:.*",
+      "web-vitals",
+      "elastic-apm-node",
+      "@elastic/apm-rum"
+    ]
+  },
+  "facts": {
+    "packages": [
+      "metabase(-.*)?",
+      "prisma",
+      "@prisma/client",
+      "typeorm",
+      "sequelize",
+      "drizzle-orm",
+      "knex",
+      "org\\.flywaydb:.*",
+      "org\\.liquibase:.*",
+      "org\\.springframework\\.boot:spring-boot-starter-data-jpa",
+      "gorm\\.io/gorm",
+      "github\\.com/golang-migrate/migrate.*",
+      "github\\.com/pressly/goose.*",
+      "github\\.com/jackc/pgx.*"
+    ]
+  },
+  "flags": {
+    "packages": [
+      "launchdarkly-.*",
+      "@launchdarkly/.*",
+      "com\\.launchdarkly:.*",
+      "github\\.com/launchdarkly/.*",
+      "@openfeature/.*",
+      "dev\\.openfeature:.*",
+      "github\\.com/open-feature/.*",
+      "unleash-.*",
+      "io\\.getunleash:.*",
+      "@growthbook/.*",
+      "statsig-.*",
+      "@statsig/.*",
+      "flagsmith.*",
+      "configcat-.*",
+      "org\\.togglz:.*"
+    ],
+    "calls": "(^|[^A-Za-z0-9_])(variation|boolVariation|isFeatureEnabled|getBooleanValue|useFlags|useFeatureFlag|checkGate)\\("
+  }
+}

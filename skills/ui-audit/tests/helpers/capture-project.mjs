@@ -6,8 +6,8 @@ export const pages = ['wide', 'key', 'fetch500', 'twice', 'ok', 'expire'];
 
 export function makeProject({ url, shared = false, map, ready = 'body', accounts, instances, viewports }) {
   const dir = mkdtempSync(join(tmpdir(), 'ui-audit-capture-'));
-  mkdirSync(join(dir, 'docs/review'), { recursive: true });
-  writeFileSync(join(dir, 'docs/review/verify.md'), `# Verify recipe\n\nSurface: web app at ${url}\n`);
+  mkdirSync(join(dir, '.delivery-skills'), { recursive: true });
+  writeFileSync(join(dir, '.delivery-skills/verify.md'), `# Verify recipe\n\nSurface: web app at ${url}\n`);
   const layer = {
     ...(viewports ? { viewports } : {}),
     instances: instances ?? [{ name: 'local', url, shared }],
@@ -19,9 +19,9 @@ export function makeProject({ url, shared = false, map, ready = 'body', accounts
       ready,
     },
   };
-  writeFileSync(join(dir, 'docs/review/ui-audit.json'), `${JSON.stringify(layer, null, 2)}\n`);
+  writeFileSync(join(dir, '.delivery-skills/ui-audit.json'), `${JSON.stringify(layer, null, 2)}\n`);
   writeFileSync(join(dir, 'page.html'), '<p>component</p>\n');
-  const mapPath = join(dir, 'docs/review/ui-map.json');
+  const mapPath = join(dir, '.delivery-skills/ui-map.json');
   writeFileSync(mapPath, JSON.stringify(map ?? siteMap(), null, 2));
   return { dir, mapPath };
 }

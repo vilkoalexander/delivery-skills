@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // The parts of other installed skills that a delivery step reads, as `skills` in
-// docs/review/delivery.json names them. A seat reads those files; it never runs
+// .delivery-skills/delivery.json names them. A seat reads those files; it never runs
 // the other skill, so that skill's own review, fix loop or agents stay out of the run.
 //
 //   node skill-parts.mjs find <skill>                  where it is, its hash, each file with its line count

@@ -23,7 +23,7 @@ reaches both through `review-routing` and never loads this file.
 
 1. **Target.** One entity, one repository or specification, or one migration.
    None given — ask which.
-2. **Project layer.** INVARIANTS.md, then `docs/review/jpa-schema-review.md`
+2. **Project layer.** INVARIANTS.md, then `.delivery-skills/jpa-schema-review.md`
    if the repository has one: migration rules, deploy model, entity
    conventions, large tables, ceilings. If it is absent, derive the same from
    `CLAUDE.md` / `AGENTS.md` and say so in one line. Then the file under

@@ -1,7 +1,7 @@
 # Contract Invariants
 
 The generic shape. `scripts/inventory.sh` is authoritative for the current
-chain; the project layer (`docs/review/api-contract-review.md`) names the
+chain; the project layer (`.delivery-skills/api-contract-review.md`) names the
 packages, the consumers and the release trains.
 `templates/api-contract-review.md` in this repository is a starting point.
 

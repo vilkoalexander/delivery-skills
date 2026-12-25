@@ -1,16 +1,16 @@
 #!/usr/bin/env node
-// The project's UI audit layer, docs/review/ui-audit.json: viewports, key patterns,
+// The project's UI audit layer, .delivery-skills/ui-audit.json: viewports, key patterns,
 // instances, accounts and the sign-in flow. Everything project-specific comes from here.
-// A layer from before keeps its settings in one json block of docs/review/ui-audit.md.
+// A layer from before keeps its settings in one json block of .delivery-skills/ui-audit.md.
 //
 //   node layer.mjs check [--env]   validate; silent when fine, exit 2 with one reason line per problem
 //   node layer.mjs json            the layer with defaults applied, as JSON on stdout
 //
-//   UI_AUDIT_LAYER   path of the file (default: <git root>/docs/review/ui-audit.json)
+//   UI_AUDIT_LAYER   path of the file (default: <git root>/.delivery-skills/ui-audit.json)
 //
 // Accounts name env vars for their credentials; the file never holds a value.
 // --env also checks that every named env var is set.
-// Exit 1 when docs/review/verify.md is missing: the audit needs the verify recipe first.
+// Exit 1 when .delivery-skills/verify.md is missing: the audit needs the verify recipe first.
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -229,13 +229,13 @@ function envProblems(layer, path) {
 
 function load() {
   const base = root();
-  const verifyPath = join(base, 'docs/review/verify.md');
+  const verifyPath = join(base, '.delivery-skills/verify.md');
   if (!existsSync(verifyPath)) {
     console.error('UI AUDIT: no verify recipe — run verify-recipe first');
     process.exit(1);
   }
-  const settings = join(base, 'docs/review/ui-audit.json');
-  const prose = join(base, 'docs/review/ui-audit.md');
+  const settings = join(base, '.delivery-skills/ui-audit.json');
+  const prose = join(base, '.delivery-skills/ui-audit.md');
   if (!process.env.UI_AUDIT_LAYER && existsSync(settings) && jsonBlocks(prose).length) throw new Invalid(`${prose}: the settings are in ui-audit.json — remove the json block from this file`);
   const path = process.env.UI_AUDIT_LAYER || (existsSync(settings) || !existsSync(prose) ? settings : prose);
   if (process.env.UI_AUDIT_LAYER && !existsSync(path)) throw new Invalid(`UI_AUDIT_LAYER: no layer file at ${path}`);

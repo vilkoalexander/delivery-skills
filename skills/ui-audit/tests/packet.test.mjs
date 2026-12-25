@@ -17,7 +17,7 @@ function audit(files = {}) {
   const out = join(project.dir, 'out');
   const all = { 'capture/admin/people/default@1440.png': 'png', 'capture/admin/people/default@390.png': 'png', 'capture/admin/people/edit@1440.png': 'png', 'capture/admin/units/default@1440.png': 'png', ...files };
   for (const [name, body] of Object.entries(all)) {
-    const file = name.startsWith('docs/') ? join(project.dir, name) : join(out, name);
+    const file = name.startsWith('.delivery-skills/') ? join(project.dir, name) : join(out, name);
     mkdirSync(dirname(file), { recursive: true });
     writeFileSync(file, typeof body === 'string' ? body : JSON.stringify(body));
   }
@@ -81,8 +81,8 @@ test('a packet carries what was measured: capture flags, the looks few screens s
 });
 
 test('a packet names the feature files of its area as the tasks to walk', () => {
-  const p = audit({ 'docs/review/features/enrol.md': '# Enrol a person\n\nArea: people, units\n', 'docs/review/features/pay.md': '# Pay\n\nArea: billing\n', 'docs/review/features/README.md': 'Area: people\n' });
-  assert.deepEqual(packet(p, 'people').tasks, [join(p.dir, 'docs/review/features/enrol.md')]);
+  const p = audit({ '.delivery-skills/features/enrol.md': '# Enrol a person\n\nArea: people, units\n', '.delivery-skills/features/pay.md': '# Pay\n\nArea: billing\n', '.delivery-skills/features/README.md': 'Area: people\n' });
+  assert.deepEqual(packet(p, 'people').tasks, [join(p.dir, '.delivery-skills/features/enrol.md')]);
 });
 
 test('an unknown screen is refused', () => {

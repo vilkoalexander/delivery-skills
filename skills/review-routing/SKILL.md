@@ -62,7 +62,7 @@ decorator.
 A rubric switched off by `/delivery-skills:setup` is refused when loaded.
 Skip it, and name the skipped rubric and its files in the review.
 
-When `docs/review/delivery.json` has a `stack`, it settles "under a NestJS
+When `.delivery-skills/delivery.json` has a `stack`, it settles "under a NestJS
 app", "under an Angular app" and the like: a row for a framework the stack
 does not list is not routed.
 
@@ -86,7 +86,7 @@ a diff review.
   consequence in this file), and the do-not-report list.
 - `INVARIANTS.md` (backend, schema, contract) or `INVENTORY.md` (UI).
 
-Plus the **project layer** the rubric names, `docs/review/<rubric>.md`, when
+Plus the **project layer** the rubric names, `.delivery-skills/<rubric>.md`, when
 the repository has one: this codebase's reference implementations, shared
 primitives and ceilings.
 

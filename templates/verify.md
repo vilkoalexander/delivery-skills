@@ -31,7 +31,7 @@ Run it first, and again when anything looks off. `<What a healthy answer looks l
 - Harness: `<the browser tool | Playwright through npx playwright test e2e/<spec> | plain HTTP>`
 - Handles: `<data-testid on every interactive element; find one with getByTestId>`
 - A request: `<curl -fsS -H "Authorization: Bearer $(npm run -s token:demo)" http://localhost:3000/orders>`
-- The feature map in `docs/review/features/` says how to reach and drive each feature.
+- The feature map in `.delivery-skills/features/` says how to reach and drive each feature.
 
 ## Evidence
 

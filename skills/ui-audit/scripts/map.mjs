@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// The UI map, docs/review/ui-map.json: screens, their states and the roles that see them.
+// The UI map, .delivery-skills/ui-map.json: screens, their states and the roles that see them.
 //
 //   node map.mjs check <map>     silent when fine, exit 2 with one reason line per problem
 //   node map.mjs summary <map>   per area: screens, states by kind, write states, roles, and the files of

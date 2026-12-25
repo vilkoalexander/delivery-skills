@@ -1,7 +1,7 @@
 # Spring Backend Invariants
 
 The generic non-negotiables. `scripts/inventory.sh` is authoritative for what
-currently exists; the project layer (`docs/review/spring-service-review.md`)
+currently exists; the project layer (`.delivery-skills/spring-service-review.md`)
 names the project's own primitives, reference files and ceilings.
 `templates/spring-service-review.md` in this repository is a starting point.
 

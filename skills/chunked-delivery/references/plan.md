@@ -188,7 +188,7 @@ the paths on stdin. With no paths, it takes each path that differs from
 `HEAD` in the working tree, new files included.
 
 - The script sees paths, not content. Its class is a minimum, not a verdict.
-- `risk.high` and `risk.medium` in `docs/review/delivery.json` add the paths
+- `risk.high` and `risk.medium` in `.delivery-skills/delivery.json` add the paths
   of the project that are always high or always medium.
 - A `mixed:` line tells you that a dependency change shares the chunk with
   other paths. Put a version bump in its own chunk. A new dependency stays
@@ -228,7 +228,7 @@ Before the first dispatch:
    - a `criteria:` line with the acceptance criteria of the plan that it
      completes;
    - an `exercise:` line: the one request or tap that proves it. The verifier
-     runs it. When the project has a feature map in `docs/review/features/`,
+     runs it. When the project has a feature map in `.delivery-skills/features/`,
      the line names the feature by its file name;
    - a `tests:` line: the behaviours that the test author asserts before
      there is code, one for each criterion. Write `none — <reason>` only for

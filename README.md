@@ -111,6 +111,8 @@ Ask Claude to "audit the UI". It needs the verify recipe:
   API contracts, Terraform, tests, observability and security.
 - `verify-recipe`: how an agent starts and drives your app.
 - `ui-audit`: every screen of the running app, checked and ranked.
+- `measurement-map` and `measure-plan`: what the project can count, and what
+  to measure before a change.
 - `run-retro` and `factory-floor`: look back at a run, or watch one live.
 
 All of them: [Skills](docs/skills.md).

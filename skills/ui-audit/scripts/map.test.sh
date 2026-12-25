@@ -4,9 +4,9 @@ source "$here/../../../scripts/test-lib.sh"
 map="$here/map.mjs"
 
 new_repo app
-mkdir -p docs/review web/src
+mkdir -p .delivery-skills web/src
 
-cat > docs/review/verify.md <<'MD'
+cat > .delivery-skills/verify.md <<'MD'
 # Verify recipe
 
 ## Launch
@@ -18,7 +18,7 @@ npm run dev
 - Ready when: `GET http://localhost:3000/health` answers 200
 MD
 
-cat > docs/review/ui-audit.md <<'MD'
+cat > .delivery-skills/ui-audit.md <<'MD'
 # UI audit layer
 
 ```json
@@ -31,7 +31,7 @@ cat > docs/review/ui-audit.md <<'MD'
 ```
 MD
 
-cat > docs/review/ui-map.json <<'JSON'
+cat > .delivery-skills/ui-map.json <<'JSON'
 {
   "asOf": null,
   "app": "web",
@@ -81,7 +81,7 @@ echo "one" > web/src/list.component.ts
 echo "one" > web/src/prefs.component.ts
 commit_all
 
-base=docs/review/ui-map.json
+base=.delivery-skills/ui-map.json
 
 # variant NAME JS: copy of the base map mutated by JS (m is the parsed map)
 variant() {
@@ -134,17 +134,17 @@ sees "settings: 1 screen" '(1 screens?|screens[ =:]+1)' "$settings"
 sees "settings: 1 dialog" '(1 dialog|dialog[ =:]+1)' "$settings"
 sees "settings: 0 write states" '(0 write|write[ =:]+0)' "$settings"
 misses "no features directory: no feature lines" '(NO FEATURE|NO AREA|features:)' "$out"
-mkdir -p docs/review/features
-printf '# Index\n\nArea: settings\n' > docs/review/features/README.md
-printf '# People list\n\nFind a person.\nArea: people\n' > docs/review/features/people.md
-printf '# Billing\n\nArea: billing, people\n' > docs/review/features/billing.md
+mkdir -p .delivery-skills/features
+printf '# Index\n\nArea: settings\n' > .delivery-skills/features/README.md
+printf '# People list\n\nFind a person.\nArea: people\n' > .delivery-skills/features/people.md
+printf '# Billing\n\nArea: billing, people\n' > .delivery-skills/features/billing.md
 out=$(node "$map" summary "$base" 2>&1)
 sees "area lists its feature files" '^  features: billing\.md, people\.md$' "$out"
 sees "area with no feature file" '^NO FEATURE: settings$' "$out"
 misses "area with a feature file is not flagged" 'NO FEATURE: people' "$out"
 sees "feature file naming an area the map lacks" '^NO AREA: billing \(billing\.md\)$' "$out"
 eq "one line per area with features" "$(printf '%s\n' "$out" | grep -cE '^ *(people|settings)')" 2
-rm -rf docs/review/features
+rm -rf .delivery-skills/features
 
 echo "# stamp and drift"
 has "unstamped map" 0 'UNSTAMPED' node "$map" drift "$base"
@@ -204,7 +204,7 @@ for c in "missing file:$tmp/nope.json" "non-JSON file:$tmp/notjson.json" "no scr
 done
 
 echo "# invalid layer"
-sed 's/"role": "admin",/"role": "admin", "password": "x",/' docs/review/ui-audit.md > "$tmp/badlayer.md"
+sed 's/"role": "admin",/"role": "admin", "password": "x",/' .delivery-skills/ui-audit.md > "$tmp/badlayer.md"
 out=$(UI_AUDIT_LAYER="$tmp/badlayer.md" node "$map" check "$base" 2>&1); code=$?
 eq "invalid layer exit 2" "$code" 2
 sees "invalid layer reason shown" 'passwordEnv' "$out"

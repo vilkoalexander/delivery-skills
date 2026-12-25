@@ -1,7 +1,17 @@
 {
-  "description": "Delivery-run guard and event log. hooks/guard.sh refuses and its header lists every rule; hooks/tree-check.sh compares the working tree before and after a read-only seat; hooks/emit.sh appends each tool call and agent start or stop to the event file of the active run; hooks/first-run.sh offers /delivery-skills:setup until it has run once on this machine.",
+  "description": "Delivery-run guard and event log. hooks/guard.sh refuses and its header lists every rule; hooks/tree-check.sh compares the working tree before and after a read-only seat; hooks/emit.sh appends each tool call and agent start or stop to the event file of the active run; hooks/first-run.sh offers /delivery-skills:setup until it has run once on this machine; hooks/layer-move.sh moves a project's files from docs/review to .delivery-skills before a skill reads them.",
   "hooks": {
     "PreToolUse": [
+      {
+        "matcher": "Skill",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash \"${CLAUDE_PLUGIN_ROOT}/hooks/layer-move.sh\"",
+            "timeout": 10
+          }
+        ]
+      },
       {
         "matcher": "Bash|Read",
         "hooks": [
@@ -128,6 +138,15 @@
         "hooks": [
           {
             "type": "command",
+            "command": "bash \"${CLAUDE_PLUGIN_ROOT}/hooks/layer-move.sh\"",
+            "timeout": 10
+          }
+        ]
+      },
+      {
+        "hooks": [
+          {
+            "type": "command",
             "command": "bash \"${CLAUDE_PLUGIN_ROOT}/hooks/emit.sh\"",
             "async": true,
             "timeout": 5
@@ -160,6 +179,15 @@
       }
     ],
     "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash \"${CLAUDE_PLUGIN_ROOT}/hooks/layer-move.sh\"",
+            "timeout": 10
+          }
+        ]
+      },
       {
         "matcher": "startup",
         "hooks": [

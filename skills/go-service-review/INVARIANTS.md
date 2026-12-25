@@ -1,7 +1,7 @@
 # Go Backend Invariants
 
 The generic non-negotiables. `scripts/inventory.sh` is authoritative for what
-currently exists; the project layer (`docs/review/go-service-review.md`)
+currently exists; the project layer (`.delivery-skills/go-service-review.md`)
 names the project's own primitives, reference files and ceilings.
 `templates/go-service-review.md` in this repository is a starting point.
 

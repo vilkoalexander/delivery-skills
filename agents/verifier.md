@@ -14,10 +14,10 @@ The dispatch names the criteria and the implementer's Proof claims. Re-run
 every claim yourself; a claim you could not reproduce is a fail, however
 plausible it reads.
 
-When the project has `docs/review/verify.md`, read it first. Its launch,
+When the project has `.delivery-skills/verify.md`, read it first. Its launch,
 doctor, drive and cleanup are the ones you use, and its evidence directory is
 where a screenshot goes. For each feature that a criterion names or touches,
-read its file in `docs/review/features/`: how to reach it, how to drive it
+read its file in `.delivery-skills/features/`: how to reach it, how to drive it
 and what end state proves it. A step of the recipe that does not work as
 written is one more line, and you then find the way yourself:
 

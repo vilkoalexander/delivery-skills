@@ -43,8 +43,8 @@ sees "lists what needs a human"              '^MANUAL: C4$' "$out"
 
 echo "# a project with everything set up"
 new_repo ready
-mkdir -p docs/review .claude .github/workflows
-echo "Shared primitives: Button. Caught by hand: none yet." > docs/review/react-review.md
+mkdir -p .delivery-skills .claude .github/workflows
+echo "Shared primitives: Button. Caught by hand: none yet." > .delivery-skills/react-review.md
 echo '{ "devDependencies": { "jscpd": "4.0.0" }, "scripts": { "dupes": "jscpd src" } }' > package.json
 echo '{}' > .jscpd.json
 echo "export default [{ rules: { 'no-restricted-imports': 'error', 'max-lines': ['error', 300] } }]" > eslint.config.mjs
@@ -57,12 +57,12 @@ sees "B2 names the config"                   '^  B2  PASS    hand-roll bans in e
 sees "C4 points at the section"              '^  C4  MANUAL  Caught by hand section exists' "$out"
 
 echo "# markup in a filled layer is not a placeholder"
-printf '%s\n' 'Use `<ui-skeleton>` and a `<button>` in a `<table>`.<br>' '<details><summary>More</summary></details>' > docs/review/react-review.md
+printf '%s\n' 'Use `<ui-skeleton>` and a `<button>` in a `<table>`.<br>' '<details><summary>More</summary></details>' > .delivery-skills/react-review.md
 has "A4 custom elements and HTML tags pass"  0 '^  A4  PASS    1 project layer files$' bash "$audit"
 
 echo "# partial setups"
-echo "Use <the shared button> from <path> here." > docs/review/react-review.md
-has "A4 a layer still holding placeholders"  0 '^  A4  MISS    template placeholders still in: docs/review/react-review.md' bash "$audit"
+echo "Use <the shared button> from <path> here." > .delivery-skills/react-review.md
+has "A4 a layer still holding placeholders"  0 '^  A4  MISS    template placeholders still in: .delivery-skills/react-review.md' bash "$audit"
 echo '{ "devDependencies": { "jscpd": "4.0.0" } }' > package.json
 has "B1 configured but never run"            0 '^  B1  MISS    jscpd configured \(.jscpd.json\) but no script or CI step runs it$' bash "$audit"
 rm .jscpd.json
