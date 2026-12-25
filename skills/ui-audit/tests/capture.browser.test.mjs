@@ -99,6 +99,8 @@ describe('capture in a browser', { skip }, () => {
     const r = pick(list, 'ok', 'default', 1440);
     assert.equal(r.status, 'ok');
     assert.ok(r.screenshot && existsSync(r.screenshot.startsWith('/') ? r.screenshot : join(out, 'capture', r.screenshot)), `missing screenshot ${r.screenshot}`);
+    const snapshot = readFileSync(join(out, 'capture', r.snapshot), 'utf8');
+    assert.ok(snapshot.startsWith('<!DOCTYPE html>') && snapshot.includes('<base href=') && !/<script/i.test(snapshot), 'the snapshot is one file with no script');
   });
 
   test('route with :param and no sample is UNREACHED no param', () => {

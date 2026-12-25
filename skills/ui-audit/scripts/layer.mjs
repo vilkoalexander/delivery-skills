@@ -15,11 +15,12 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { checkExceptions } from '../../delivery-pipeline/scripts/lib/ui/exceptions.mjs';
+import { MATCHER } from '../../delivery-pipeline/scripts/lib/ui/templates.mjs';
 
 const KEYS = ['viewports', 'i18nKeyPatterns', 'instances', 'seed', 'accounts', 'signIn', 'exceptions', 'brand', 'ignoreHosts', 'palette', 'components', 'design'];
 const FILL_VALUES = ['$USER', '$PASSWORD'];
-const BOILERPLATE = /^\W*(this is |it is |it's )?(by design|intentional(ly)?|as designed|as intended|looks (better|good|fine)|not a (bug|finding|problem)|false positive|expected( behaviou?r)?|deliberate(ly)?)\W*$/i;
-export const MATCHER = /^([A-Za-z][\w-]*)?(\[([\w.:-]+)(=([^\]]*))?\])?$/;
+export { MATCHER };
 
 class Invalid extends Error {}
 
@@ -155,22 +156,7 @@ function resolve(raw, verifyUrl, path) {
     }
   }
 
-  const given = raw.exceptions ?? [];
-  const waivers = [];
-  if (!Array.isArray(given)) bad('exceptions must be a list');
-  else {
-    const reasons = new Set();
-    given.forEach((entry, i) => {
-      if (isText(entry)) return waivers.push({ match: entry, reason: null });
-      if (!isObject(entry) || !isText(entry.match)) return bad(`exceptions[${i}] must be text or {"match", "reason"}`);
-      const reason = isText(entry.reason) ? entry.reason.trim() : '';
-      if (reason.length < 24) bad(`exceptions[${i}]: the reason must say why, in 24 characters or more`);
-      else if (BOILERPLATE.test(reason)) bad(`exceptions[${i}]: "${reason}" is not a reason — say what is true of this element`);
-      else if (reasons.has(reason.toLowerCase())) bad(`exceptions[${i}]: the reason repeats another exception`);
-      reasons.add(reason.toLowerCase());
-      waivers.push({ match: entry.match, reason });
-    });
-  }
+  const waivers = checkExceptions(raw.exceptions ?? [], bad, { allowText: true });
   const exceptions = waivers.map((w) => w.match);
 
   const ignoreHosts = raw.ignoreHosts ?? [];

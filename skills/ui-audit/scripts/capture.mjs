@@ -3,7 +3,8 @@ import { spawnSync } from 'node:child_process';
 import { appendFileSync, chmodSync, existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
-import { censusScript, classifyRequest, geometryScript, isSignedOut, overflowScript, rawKeys, stylesScript, resultPath } from './checks.mjs';
+import { record } from '../../delivery-pipeline/scripts/artifacts.mjs';
+import { censusScript, classifyRequest, geometryScript, isSignedOut, overflowScript, rawKeys, snapshotScript, stylesScript, resultPath } from './checks.mjs';
 
 const here = import.meta.dirname;
 const args = process.argv.slice(2);
@@ -169,10 +170,12 @@ async function capture(item, width, stop) {
       const axe = (await new AxeBuilder({ page }).analyze()).violations
         .filter((v) => ['serious', 'critical'].includes(v.impact))
         .map((v) => ({ id: v.id, impact: v.impact, nodes: v.nodes.length, targets: v.nodes.slice(0, 3).map((n) => String(n.target)) }));
+      if (width === layer.viewports[0]) writeFileSync(join(out, 'capture', `${path}.html`), await page.evaluate(`(() => {${snapshotScript}})()`));
       return {
         ...result,
         status: 'ok',
         screenshot: `${path}.png`,
+        ...(width === layer.viewports[0] ? { snapshot: `${path}.html` } : {}),
         axe,
         overflow: await page.evaluate(`(() => {${overflowScript}})()`),
         ...(width === layer.viewports[0] ? { styles: await page.evaluate(`(() => {${stylesScript}})()`) } : {}),
@@ -225,3 +228,4 @@ const all = parse();
 const count = (status) => all.filter((r) => r.status === status).length;
 console.log(`RUN: ${captured} written, ${mine.size - captured} already done`);
 console.log(`CAPTURE: ${count('ok')} ok, ${count('UNREACHED')} unreached, ${count('SKIPPED')} skipped, ${count('WALK')} to walk`);
+record('ui-capture', out);

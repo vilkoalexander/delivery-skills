@@ -1,0 +1,9 @@
+{
+  "roots": ["apps", "libs"],
+  "layers": { "tokens": ["^libs/ui/tokens/"], "base": ["^libs/ui/"], "pages": ["^apps/"] },
+  "product": ["^@app/"],
+  "components": [
+    { "use": "ui-button", "replaces": ["button"] },
+    { "use": null, "replaces": ["input"] }
+  ]
+}

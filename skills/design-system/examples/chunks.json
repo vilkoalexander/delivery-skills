@@ -1,0 +1,127 @@
+{
+  "proposal": "00f489c78792a10cf48723d0db7dc2243f40208da212b722483d389372841841",
+  "chunks": [
+    {
+      "id": "workshop",
+      "kind": "workshop",
+      "name": "install",
+      "files": [
+        ".storybook/",
+        "package.json"
+      ],
+      "does": [
+        "Install Storybook for react.",
+        "Add a script to package.json that builds the workshop.",
+        "Do not change a component or a page."
+      ],
+      "verify": [
+        "`node /plugin/skills/design-system/scripts/workshop.mjs build --out .delivery-skills/design-system` prints `WORKSHOP: built`."
+      ]
+    },
+    {
+      "id": "tokens:colour",
+      "kind": "tokens",
+      "name": "colour",
+      "files": [
+        "src/ui/tokens.css"
+      ],
+      "does": [
+        "Add the meaning token `--text-1` with the value `var(--blue-600)` to src/ui/tokens.css.",
+        "Add the meaning token `--text-2` with the value `var(--text-on-primary)` to src/ui/tokens.css.",
+        "Add the meaning token `--surface-1` with the value `var(--primary)` to src/ui/tokens.css."
+      ],
+      "verify": [
+        "`node /plugin/skills/design-system/scripts/measure.mjs` prints a `values` number that is not higher than before the chunk.",
+        "If .delivery-skills/design-system/baseline/index.json exists, `node /plugin/skills/design-system/scripts/workshop.mjs build --out .delivery-skills/design-system` prints `WORKSHOP: built`.",
+        "If .delivery-skills/design-system/baseline/index.json exists, `node /plugin/skills/design-system/scripts/stories.mjs shoot --out .delivery-skills/design-system` and then `node /plugin/skills/design-system/scripts/stories.mjs compare --out .delivery-skills/design-system --only ''` exit 0."
+      ]
+    },
+    {
+      "id": "component:src/ui/Badge.tsx#Badge",
+      "kind": "component",
+      "name": "Badge",
+      "components": [
+        {
+          "name": "Badge",
+          "file": "src/ui/Badge.tsx"
+        }
+      ],
+      "files": [
+        "src/ui/Badge.tsx"
+      ],
+      "does": [
+        "Remove the product imports from src/ui/Badge.tsx: `@app/api`.",
+        "Move the code that needs them to a domain component.",
+        "Remove the input `className`.",
+        "Correct the scorecard line `tokens-only`: 3 raw values: src/ui/Badge.tsx:10, src/ui/Badge.tsx:10, src/ui/Badge.tsx:10.",
+        "Correct the scorecard line `states`: no story for: default, disabled.",
+        "Correct the scorecard line `content`: no story named: long, short, empty."
+      ],
+      "verify": [
+        "`node /plugin/skills/design-system/scripts/workshop.mjs build --out .delivery-skills/design-system` prints `WORKSHOP: built`.",
+        "`node /plugin/skills/design-system/scripts/stories.mjs check --out .delivery-skills/design-system` exits 0.",
+        "`node /plugin/skills/design-system/scripts/stories.mjs shoot --out .delivery-skills/design-system --only Badge` and then `node /plugin/skills/design-system/scripts/stories.mjs compare --out .delivery-skills/design-system --only Badge` exit 0.",
+        "`node /plugin/skills/design-system/scripts/scorecard.mjs --out .delivery-skills/design-system` gives Badge no line with the status `fail` apart from `baseline`.",
+        "`node /plugin/skills/design-system/scripts/stories.mjs accept --out .delivery-skills/design-system --only Badge` exits 0.",
+        "After the accept, `node /plugin/skills/design-system/scripts/scorecard.mjs --out .delivery-skills/design-system` gives Badge the status `stable`."
+      ]
+    },
+    {
+      "id": "component:src/ui/Button.tsx#Button",
+      "kind": "component",
+      "name": "Button",
+      "components": [
+        {
+          "name": "Button",
+          "file": "src/ui/Button.tsx"
+        }
+      ],
+      "files": [
+        "src/ui/Button.tsx",
+        "src/ui/button.css",
+        "src/ui/Button.stories.tsx"
+      ],
+      "does": [
+        "Give the input `variant` these values only: primary, secondary.",
+        "Give the input `size` these values only: sm, md.",
+        "Correct the scorecard line `states`: no story for: variant=secondary, size=sm, size=md."
+      ],
+      "verify": [
+        "`node /plugin/skills/design-system/scripts/workshop.mjs build --out .delivery-skills/design-system` prints `WORKSHOP: built`.",
+        "`node /plugin/skills/design-system/scripts/stories.mjs check --out .delivery-skills/design-system` exits 0.",
+        "`node /plugin/skills/design-system/scripts/stories.mjs shoot --out .delivery-skills/design-system --only Button` and then `node /plugin/skills/design-system/scripts/stories.mjs compare --out .delivery-skills/design-system --only Button` exit 0.",
+        "`node /plugin/skills/design-system/scripts/scorecard.mjs --out .delivery-skills/design-system` gives Button no line with the status `fail` apart from `baseline`.",
+        "`node /plugin/skills/design-system/scripts/stories.mjs accept --out .delivery-skills/design-system --only Button` exits 0.",
+        "After the accept, `node /plugin/skills/design-system/scripts/scorecard.mjs --out .delivery-skills/design-system` gives Button the status `stable`."
+      ]
+    },
+    {
+      "id": "component:src/ui/Table.tsx#Table",
+      "kind": "component",
+      "name": "Table",
+      "components": [
+        {
+          "name": "Table",
+          "file": "src/ui/Table.tsx"
+        }
+      ],
+      "files": [
+        "src/ui/Table.tsx"
+      ],
+      "does": [
+        "Correct the scorecard line `states`: no story for: default, disabled.",
+        "Correct the scorecard line `content`: no story named: long, short, empty.",
+        "Correct the scorecard line `text-inputs`: 1 literal texts."
+      ],
+      "verify": [
+        "`node /plugin/skills/design-system/scripts/workshop.mjs build --out .delivery-skills/design-system` prints `WORKSHOP: built`.",
+        "`node /plugin/skills/design-system/scripts/stories.mjs check --out .delivery-skills/design-system` exits 0.",
+        "`node /plugin/skills/design-system/scripts/stories.mjs shoot --out .delivery-skills/design-system --only Table` and then `node /plugin/skills/design-system/scripts/stories.mjs compare --out .delivery-skills/design-system --only Table` exit 0.",
+        "`node /plugin/skills/design-system/scripts/scorecard.mjs --out .delivery-skills/design-system` gives Table no line with the status `fail` apart from `baseline`.",
+        "`node /plugin/skills/design-system/scripts/stories.mjs accept --out .delivery-skills/design-system --only Table` exits 0.",
+        "After the accept, `node /plugin/skills/design-system/scripts/scorecard.mjs --out .delivery-skills/design-system` gives Table the status `stable`."
+      ]
+    }
+  ],
+  "notPlanned": []
+}

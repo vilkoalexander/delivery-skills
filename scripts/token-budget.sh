@@ -81,6 +81,10 @@ row "measurement-map: SKILL + CHECKLIST" skills/measurement-map/SKILL.md skills/
 row "measure-plan: SKILL + METRICS + template" skills/measure-plan/SKILL.md skills/measure-plan/METRICS.md templates/measure-plan.md
 
 echo
+echo "Loaded only when a design-system scorecard or proposal is asked for"
+row "design-system: SKILL + CHECKLIST" skills/design-system/SKILL.md skills/design-system/CHECKLIST.md
+
+echo
 echo "Controller, loaded only when its condition is true"
 for reference in final static-gate cross-model risk-content long-run models review-map; do
   row "chunked-delivery/references/$reference.md" "$references/$reference.md"

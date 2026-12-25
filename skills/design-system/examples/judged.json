@@ -1,0 +1,9 @@
+{
+  "layers": [
+    { "name": "OldComponent", "layer": "base", "why": "It takes two plain inputs, imports no product code and uses no other component" }
+  ],
+  "lines": [
+    { "scope": "ButtonComponent", "id": "family", "verdict": "pass", "why": "Both variants take padding and radius from the same tokens and differ only in the colour pair" },
+    { "scope": "system", "id": "naming", "verdict": "fail", "why": "--blue-600 names a value, and the gap scale has sm and md with no rule for the next step" }
+  ]
+}

@@ -1,0 +1,119 @@
+{
+  "proposal": "1fa7c236072f9158e971722c20894a0a74b07043cd9b003c7ae15f34c7f99319",
+  "chunks": [
+    {
+      "id": "domain/orders",
+      "title": "Migrate domain/orders — Stop 2 after this chunk",
+      "layer": "domain",
+      "area": "domain/orders",
+      "files": [
+        "src/features/orders/OrderRow.tsx"
+      ],
+      "screens": [
+        "orders"
+      ],
+      "walks": [],
+      "does": [
+        "Replace 1 raw `button` with `Button` in src/features/orders/OrderRow.tsx."
+      ],
+      "verify": [
+        "`node /plugin/skills/design-system/scripts/measure.mjs check src/features/orders/OrderRow.tsx` exits 0, and `node /plugin/skills/design-system/scripts/areas.mjs rows domain/orders --out out` prints `ROWS: 0`.",
+        "`node /plugin/skills/design-system/scripts/screens.mjs compare --named orders --out out` exits 0.",
+        "`node /plugin/skills/design-system/scripts/screens.mjs accept --named orders --out out` exits 0."
+      ],
+      "stop": true
+    },
+    {
+      "id": "domain/people",
+      "title": "Migrate domain/people",
+      "layer": "domain",
+      "area": "domain/people",
+      "files": [
+        "src/features/people/PersonCard.tsx",
+        "src/features/people/card.css"
+      ],
+      "screens": [
+        "people"
+      ],
+      "walks": [
+        {
+          "screen": "people",
+          "state": "edit-form"
+        },
+        {
+          "screen": "people",
+          "state": "search"
+        }
+      ],
+      "does": [
+        "Replace 2 raw `button` with `Button` in src/features/people/PersonCard.tsx.",
+        "Replace 1 raw `input` in src/features/people/PersonCard.tsx with the base component for it. The layer file names none: stop and tell the owner.",
+        "Move the import of `../../pages/people/util` in src/features/people/PersonCard.tsx to src/features/people/. A domain file must not import from pages.",
+        "Replace `#343434` with `var(--ink)` in src/features/people/card.css.",
+        "Replace `13px` in src/features/people/card.css with a token of the family spacing. The proposal has no token for this value: stop and tell the owner.",
+        "Replace `8px` with `var(--spacing-8)` in src/features/people/card.css.",
+        "Replace `#333333` with `var(--ink)` in src/features/people/card.css."
+      ],
+      "verify": [
+        "`node /plugin/skills/design-system/scripts/measure.mjs check src/features/people/PersonCard.tsx src/features/people/card.css` exits 0, and `node /plugin/skills/design-system/scripts/areas.mjs rows domain/people --out out` prints `ROWS: 0`.",
+        "`node /plugin/skills/design-system/scripts/screens.mjs compare --named people --out out` exits 0.",
+        "Walk the state `edit-form` of `people` and compare it with the screenshot of the audit.",
+        "Walk the state `search` of `people` and compare it with the screenshot of the audit.",
+        "`node /plugin/skills/design-system/scripts/screens.mjs accept --named people --out out` exits 0."
+      ]
+    },
+    {
+      "id": "pages/people",
+      "title": "Migrate pages/people",
+      "layer": "pages",
+      "area": "pages/people",
+      "files": [
+        "src/pages/people/People.tsx"
+      ],
+      "screens": [
+        "people"
+      ],
+      "walks": [
+        {
+          "screen": "people",
+          "state": "edit-form"
+        },
+        {
+          "screen": "people",
+          "state": "search"
+        }
+      ],
+      "does": [
+        "Replace 1 raw `button` with `Button` in src/pages/people/People.tsx."
+      ],
+      "verify": [
+        "`node /plugin/skills/design-system/scripts/measure.mjs check src/pages/people/People.tsx` exits 0, and `node /plugin/skills/design-system/scripts/areas.mjs rows pages/people --out out` prints `ROWS: 0`.",
+        "`node /plugin/skills/design-system/scripts/screens.mjs compare --named people --out out` exits 0.",
+        "Walk the state `edit-form` of `people` and compare it with the screenshot of the audit.",
+        "Walk the state `search` of `people` and compare it with the screenshot of the audit.",
+        "`node /plugin/skills/design-system/scripts/screens.mjs accept --named people --out out` exits 0."
+      ],
+      "after": [
+        "domain/people"
+      ]
+    },
+    {
+      "id": "pages/lost",
+      "title": "Migrate pages/lost",
+      "layer": "pages",
+      "area": "pages/lost",
+      "files": [
+        "src/pages/lost/Lost.tsx"
+      ],
+      "screens": [],
+      "walks": [],
+      "does": [
+        "Replace 2 raw `button` with `Button` in src/pages/lost/Lost.tsx."
+      ],
+      "verify": [
+        "`node /plugin/skills/design-system/scripts/measure.mjs check src/pages/lost/Lost.tsx` exits 0, and `node /plugin/skills/design-system/scripts/areas.mjs rows pages/lost --out out` prints `ROWS: 0`.",
+        "`node /plugin/skills/design-system/scripts/screens.mjs compare --named '' --out out` exits 0."
+      ]
+    }
+  ]
+}

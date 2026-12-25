@@ -1,0 +1,6 @@
+.btn {
+  padding: var(--gap-sm) var(--gap-md);
+  border-radius: var(--radius-md);
+  color: var(--text-on-primary);
+  background: var(--primary);
+}

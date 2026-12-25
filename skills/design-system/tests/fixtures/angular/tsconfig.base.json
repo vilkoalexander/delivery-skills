@@ -1,0 +1,9 @@
+{
+  // Aliases of the workspace.
+  "compilerOptions": {
+    "baseUrl": ".",
+    "paths": {
+      "@ui/*": ["libs/ui/*"],
+    },
+  },
+}

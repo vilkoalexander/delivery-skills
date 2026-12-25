@@ -104,6 +104,13 @@ what is wrong. It finds defects and changes no code.
 Ask Claude to "audit the UI". It needs the verify recipe:
 [Set up your project](docs/project-setup.md#ui-audit).
 
+## Design system
+
+`design-system` scores the design system of your repository from the code:
+[Design system](docs/design-system.md).
+
+[![The five layers, and how the skill works](diagrams/design-system.svg)](diagrams/design-system.svg)
+
 ## What is in the box
 
 - The run: `chunked-delivery`, with `review-routing` to pick the rubrics.
@@ -111,6 +118,7 @@ Ask Claude to "audit the UI". It needs the verify recipe:
   API contracts, Terraform, tests, observability and security.
 - `verify-recipe`: how an agent starts and drives your app.
 - `ui-audit`: every screen of the running app, checked and ranked.
+- `design-system`: scores the design system of your repository from the code, proposes one from what the code holds, builds it chunk by chunk, and moves the pages to it.
 - `measurement-map` and `measure-plan`: what the project can count, and what
   to measure before a change.
 - `run-retro` and `factory-floor`: look back at a run, or watch one live.

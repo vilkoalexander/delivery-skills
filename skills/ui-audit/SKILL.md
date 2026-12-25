@@ -182,6 +182,7 @@ Later audits use the map again:
    no browser. It counts the uses of each base component of the layer and
    lists each raw element that the component replaces, with file and line.
    The `COMPONENTS:` line goes in the report.
+   With no `components` in the layer, it reads them from the inventory of the design system when that is fresh; on the stale line, run the scorecard of the design system first.
 8. Run `node $UI/scripts/consistency.mjs --out "$OUT"`. It needs no browser.
    It reads the census that the capture wrote for each state and lists, for
    each element type, each look, its count and its screens. For each type

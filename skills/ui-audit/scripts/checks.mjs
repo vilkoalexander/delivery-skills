@@ -21,6 +21,33 @@ export const pathScript = `
   const boxOf = (el) => { const r = el.getBoundingClientRect(); return [r.left + scrollX, r.top + scrollY, r.width, r.height].map(Math.round); };
 `;
 
+// The screen as one file with its styles inside and no script, for a skill that draws on it later.
+export const snapshotScript = `
+  const css = [];
+  for (const sheet of document.styleSheets) {
+    try { css.push([...sheet.cssRules].map((rule) => rule.cssText).join('\\n')); } catch { /* a sheet of another origin */ }
+  }
+  const copy = document.documentElement.cloneNode(true);
+  for (const el of copy.querySelectorAll('script, noscript, iframe, style, link[rel="stylesheet"]')) el.remove();
+  // The copy holds what the screenshot shows, and no more: no value that is not on the screen, no handler, no signed address.
+  for (const el of copy.querySelectorAll('input[type="hidden"], meta[name], meta[http-equiv], template')) el.remove();
+  for (const el of copy.querySelectorAll('input[type="password"]')) el.removeAttribute('value');
+  const bare = (address) => address.split(/[?#]/)[0];
+  for (const el of copy.querySelectorAll('*')) {
+    for (const attr of [...el.attributes]) {
+      if (/^on/i.test(attr.name) || attr.name === 'nonce' || attr.name === 'srcdoc') el.removeAttribute(attr.name);
+      else if (['href', 'src', 'action', 'formaction', 'poster', 'data'].includes(attr.name)) el.setAttribute(attr.name, /^\\s*javascript:/i.test(attr.value) ? '#' : /^data:/i.test(attr.value) ? attr.value : bare(attr.value));
+      else if (attr.name === 'srcset') el.removeAttribute(attr.name);
+    }
+  }
+  const base = document.createElement('base');
+  base.href = location.origin + location.pathname;
+  const style = document.createElement('style');
+  style.textContent = css.join('\\n');
+  copy.querySelector('head').prepend(base, style);
+  return '<!DOCTYPE html>' + copy.outerHTML;
+`;
+
 export const overflowScript = `
   const root = document.documentElement;
   const found = [];
@@ -152,6 +179,27 @@ export const censusScript = `
     }
     return [colour(s.backgroundColor), colour(s.color), border, 'r' + px(s.borderRadius), px(s.fontSize) + 'px', s.fontWeight, 'h' + Math.round(box.height)];
   };
+  const SIZED = ['check', 'field', 'select', 'tab', 'button', 'dialog'];
+  const LONG = 'Xx '.repeat(80);
+  // Whether the box follows its text: the text is taken away, then made long, and the box is measured each time. No style rule is read.
+  const sizing = (el) => {
+    if (el.matches('input, textarea')) {
+      const own = getComputedStyle(el).fieldSizing === 'content' ? 'content' : 'fixed';
+      return { width: own, height: own };
+    }
+    const nodes = [];
+    const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+    while (walker.nextNode()) if (walker.currentNode.data.trim() && !walker.currentNode.parentElement.closest('textarea, script, style')) nodes.push([walker.currentNode, walker.currentNode.data]);
+    const size = () => { const box = el.getBoundingClientRect(); return [box.width, box.height]; };
+    const at = [scrollX, scrollY];
+    const was = size();
+    const sizes = ['', LONG].map((text) => { nodes.forEach(([node], i) => { node.data = i ? '' : text; }); return size(); });
+    nodes.forEach(([node, data]) => { node.data = data; });
+    if (scrollX !== at[0] || scrollY !== at[1]) scrollTo(at[0], at[1]);
+    const follows = (i) => (sizes.some((now) => Math.abs(now[i] - was[i]) > 0.5) ? 'content' : 'fixed');
+    return { width: follows(0), height: follows(1) };
+  };
+  const both = (a, b) => ({ width: a.width === 'fixed' ? b.width : 'content', height: a.height === 'fixed' ? b.height : 'content' });
   const seen = new Set();
   const found = new Map();
   for (const [type, selector] of TYPES) {
@@ -163,6 +211,9 @@ export const censusScript = `
       const known = found.get(key);
       if (known) known.n++;
       else if (found.size < 200) found.set(key, { ...item, n: 1, text: (el.innerText || el.value || el.getAttribute('aria-label') || '').trim().replace(/\\s+/g, ' ').slice(0, 40) });
+      // sizing: fixed when the stylesheet sets the size, content when it follows the text; of the first 3 controls with the look.
+      const own = found.get(key);
+      if (own && own.n <= 3 && SIZED.includes(type)) own.sizing = own.sizing ? both(own.sizing, sizing(el)) : sizing(el);
     }
   }
   return [...found.values()];

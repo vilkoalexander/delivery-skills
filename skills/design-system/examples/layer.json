@@ -1,0 +1,30 @@
+{
+  "roots": ["apps", "libs"],
+  "layers": {
+    "tokens": ["^libs/shared/ui/tokens/"],
+    "base": ["^libs/shared/ui/"],
+    "patterns": ["^libs/shared/patterns/"],
+    "domain": ["^libs/[^/]+/feature"],
+    "pages": ["^apps/[^/]+/src/app/"]
+  },
+  "product": ["^@app/(api|store)"],
+  "components": [
+    { "use": "ui-button", "replaces": ["button", "[mat-button]"] },
+    { "use": "ui-input", "replaces": ["input", "textarea"] },
+    { "use": "ui-select", "replaces": ["select"] },
+    { "use": "ui-table", "replaces": ["table"] },
+    { "use": "ui-dialog", "replaces": ["dialog"] }
+  ],
+  "states": {
+    "base": ["default", "disabled"],
+    "patterns": ["default", "empty", "loading", "error"],
+    "components": {
+      "ui-button": ["default", "disabled", "loading"]
+    }
+  },
+  "variantInputs": ["variant", "size"],
+  "workshop": { "build": "npm run build-storybook" },
+  "exceptions": [
+    { "match": "libs/shared/ui/chart/chart.component.ts value", "reason": "The chart library takes its colours as literal values in a config object" }
+  ]
+}

@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Workshop</title>
+<style>
+  body { margin: 16px; font: 16px/1.4 sans-serif; color: #111; background: #fff; }
+  .badge { display: inline-block; padding: 2px 6px; color: #fff; background: #1d4ed8; }
+  .wide { width: 400px; height: 40px; background: #ddd; }
+  .bare:focus { outline: none; }
+  .sb-errordisplay { display: none; }
+  .sb-show-errordisplay .sb-errordisplay { display: block; }
+</style>
+</head>
+<body>
+<div id="storybook-root"></div>
+<div class="sb-errordisplay"><pre id="error-message"></pre></div>
+<script>
+  const root = document.getElementById('storybook-root');
+  const show = (html) => { root.innerHTML = html; };
+  const stories = {
+    'base-button--default': () => show('<button type="button">Save</button>'),
+    'base-button--disabled': () => show('<button type="button" disabled>Save</button>'),
+    'base-badge--default': () => show('<span class="badge">New</span>'),
+    'base-badge--long-label': () => show('<span class="badge">A label that is longer than the others</span>'),
+    'checks--wide': () => show('<div class="wide"></div>'),
+    'checks--no-label': () => show('<button type="button"></button>'),
+    'checks--no-outline': () => show('<button type="button" class="bare">Save</button>'),
+    'checks--throws': () => { throw new Error('the story broke'); },
+    'checks--never': () => console.error('the data did not come'),
+    'checks--portal': () => {
+      const dialog = document.createElement('div');
+      dialog.setAttribute('role', 'dialog');
+      dialog.setAttribute('aria-label', 'Delete the file');
+      dialog.textContent = 'Delete the file?';
+      document.body.append(dialog);
+    },
+    'checks--blur': () => {
+      show('<input id="name" aria-label="Name"><p id="problem"></p>');
+      document.getElementById('name').addEventListener('blur', () => { document.getElementById('problem').textContent = 'Give a name'; });
+    },
+    'проверка--кнопка': () => show('<button type="button">Сохранить</button>'),
+    'checks--clock': () => {
+      show('<p id="clock"></p>');
+      const tick = () => { document.getElementById('clock').textContent = String(performance.now()); requestAnimationFrame(tick); };
+      tick();
+    },
+  };
+  try {
+    stories[new URLSearchParams(location.search).get('id')]();
+  } catch (error) {
+    document.getElementById('error-message').textContent = error.message;
+    document.body.classList.add('sb-show-errordisplay');
+  }
+</script>
+</body>
+</html>

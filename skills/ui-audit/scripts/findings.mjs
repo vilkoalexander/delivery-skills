@@ -2,6 +2,7 @@
 import { spawnSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join, resolve } from 'node:path';
+import { record } from '../../delivery-pipeline/scripts/artifacts.mjs';
 
 const here = import.meta.dirname;
 const args = process.argv.slice(2);
@@ -200,6 +201,7 @@ if (beforeDir) {
 const side = (name) => { const file = join(out, name); return existsSync(file) ? parse(readFileSync(file, 'utf8')) : null; };
 const [consistency, components] = [side('consistency.json'), side('components.json')];
 writeFileSync(join(out, 'findings.json'), `${JSON.stringify({ coverage, grid, groups, excepted, notCovered, consistency, components, ...(before ? { before } : {}) }, null, 2)}\n`);
+record('ui-findings', join(out, 'findings.json'));
 
 const sum = (o) => Object.values(o).reduce((a, b) => a + b, 0);
 console.log(`COVERAGE: ${Object.entries(coverage).map(([role, c]) => `${role} ${c.ok}/${c.total} ok, ${c.walked} walked, ${sum(c.unreached) - (c.unreached['to walk'] ?? 0)} unreached, ${c.unreached['to walk'] ?? 0} to walk, ${sum(c.skipped)} skipped`).join('; ')}`);

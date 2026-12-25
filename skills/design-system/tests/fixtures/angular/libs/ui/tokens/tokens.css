@@ -1,0 +1,9 @@
+:root {
+  --blue-600: #1a73e8;
+  --primary: var(--blue-600);
+  --text-on-primary: #ffffff;
+  --gap-sm: 4px;
+  --gap-md: 8px;
+  --radius-md: 4px;
+  --font-size-lg: 20px;
+}

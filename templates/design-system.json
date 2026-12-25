@@ -1,0 +1,23 @@
+{
+  "roots": ["<directory that holds the source, such as src>"],
+  "layers": {
+    "tokens": ["<pattern of the files that define tokens, such as ^src/styles/tokens/>"],
+    "base": ["<pattern of the base components, such as ^src/ui/>"],
+    "patterns": ["<pattern of the patterns, such as ^src/patterns/>"],
+    "domain": ["<pattern of the domain components, such as ^src/features/[^/]+/components/>"],
+    "pages": ["<pattern of the pages, such as ^src/(app|pages)/>"]
+  },
+  "product": ["<pattern of an import that knows the product, such as ^@app/(api|store)>"],
+  "components": [
+    { "use": "<selector or name of the button component>", "replaces": ["button"] },
+    { "use": "<selector or name of the input component>", "replaces": ["input", "textarea"] }
+  ],
+  "states": {
+    "base": ["default", "disabled"],
+    "patterns": ["default", "empty", "loading", "error"],
+    "components": {}
+  },
+  "variantInputs": ["variant", "size", "appearance", "kind", "tone", "color"],
+  "workshop": null,
+  "exceptions": []
+}

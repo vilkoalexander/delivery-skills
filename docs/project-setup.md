@@ -70,6 +70,26 @@ The audit writes to `.delivery-skills/ui-audit/<name>/`, which git ignores:
 Commit `ui-audit.json`, `ui-audit.md` and `ui-map.json`: the next audit
 reads them.
 
+## Design system
+
+Ask for an evaluation and the `design-system` skill drafts
+`.delivery-skills/design-system.json`: which directory is which layer, which
+imports are product code, which component replaces which raw element, and
+the story states that a component must show. Starting point in
+[`templates/design-system.json`](../templates/design-system.json). Read it
+in `git diff` and commit it: the next run reads it. The results are in
+`.delivery-skills/design-system/`.
+
+To hold the line in each delivery chunk, add the meter as a step of a
+workspace in `.delivery-skills/delivery.json`. This prints the step, with
+the path of the plugin on your computer:
+
+    node "${CLAUDE_PLUGIN_ROOT}/skills/design-system/scripts/chunks.mjs" gate
+
+The step fails when a changed file has more raw values, raw elements, imports
+against the direction or missing story states than at the base commit.
+[More](design-system.md).
+
 ## Measurement
 
 Ask what the project can measure and the `measurement-map` skill writes

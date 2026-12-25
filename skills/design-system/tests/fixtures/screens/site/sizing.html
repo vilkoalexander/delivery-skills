@@ -1,0 +1,30 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Sizing</title>
+<style>
+body { font: 16px/1.5 Arial, sans-serif; margin: 24px; color: #111111; background: #ffffff; }
+button { color: #ffffff; border: 0; border-radius: 4px; font-size: 14px; font-weight: 500; padding: 8px 16px; }
+.auto { background: #101010; }
+.auto-long { background: #202020; }
+.fixed { background: #303030; height: 40px; width: 120px; padding: 0 16px; }
+.fixed-long { background: #404040; height: 40px; width: 120px; padding: 0 16px; }
+.min { background: #505050; min-height: 36px; width: 90px; padding: 0 8px; }
+table { table-layout: fixed; width: 200px; border-collapse: collapse; }
+td { width: 80px; overflow: hidden; padding: 0; }
+[role=tab] { display: block; height: 24px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; }
+input { height: 32px; width: 160px; border: 1px solid #999999; font-size: 14px; box-sizing: border-box; }
+textarea { field-sizing: content; border: 1px solid #999999; font-size: 14px; }
+[role=dialog] { background: #ffffff; border-radius: 8px; margin-top: 8px; }
+.set { width: 300px; }
+.fit { display: inline-block; }
+</style></head><body>
+<main><h1>Sizing</h1>
+<p><button type="button" class="auto">OK</button>
+<button type="button" class="auto-long">Add a new person to the list</button></p>
+<p><button type="button" class="fixed">Go</button>
+<button type="button" class="fixed-long">Go to the next page of the people</button>
+<button type="button" class="min">Min</button></p>
+<table><tr><td><span role="tab">A clipped label of a tab in a cell</span></td><td>x</td></tr></table>
+<p><input aria-label="Name" value="Name"> <textarea aria-label="Note">Note</textarea></p>
+<div role="dialog" aria-label="Fit" class="fit"><p>Fit width</p></div>
+<div role="dialog" aria-label="Set" class="set"><p>Set width</p></div>
+</main>
+</body></html>

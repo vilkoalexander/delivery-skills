@@ -1,0 +1,10 @@
+{
+  "v": 5,
+  "entries": {
+    "base-button--docs": { "type": "docs", "id": "base-button--docs", "title": "Base/Button", "name": "Docs", "importPath": "./src/ui/Button.stories.tsx", "storiesImports": [], "tags": ["autodocs"] },
+    "base-button--default": { "type": "story", "id": "base-button--default", "title": "Base/Button", "name": "Default", "importPath": "./src/ui/Button.stories.tsx", "tags": ["story"] },
+    "base-button--disabled": { "type": "story", "id": "base-button--disabled", "title": "Base/Button", "name": "Disabled", "importPath": "./src/ui/Button.stories.tsx", "tags": ["story"] },
+    "base-badge--default": { "type": "story", "id": "base-badge--default", "title": "Base/Badge", "name": "Default", "importPath": "./src/ui/Badge.stories.tsx", "tags": ["story"] },
+    "base-badge--long-label": { "type": "story", "id": "base-badge--long-label", "title": "Base/Badge", "name": "Long Label", "importPath": "./src/ui/Badge.stories.tsx", "tags": ["story"] }
+  }
+}

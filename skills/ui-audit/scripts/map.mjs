@@ -10,6 +10,7 @@
 import { execFileSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
+import { record } from '../../delivery-pipeline/scripts/artifacts.mjs';
 
 const KINDS = ['page', 'tab', 'dialog', 'form', 'filter', 'table', 'empty', 'menu'];
 const STEPS = ['click', 'fill', 'value', 'press', 'wait', 'goto'];
@@ -64,6 +65,7 @@ try {
       }
     }
     if (problems.length) fail(problems.join('\n'), 2);
+    record('ui-map', file);
   } else if (command === 'summary') {
     const areas = {};
     for (const screen of map.screens) {

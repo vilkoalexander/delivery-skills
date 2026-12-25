@@ -1,0 +1,9 @@
+{
+  "roots": ["src"],
+  "layers": { "tokens": ["^src/ui/tokens\\.css$"], "base": ["^src/ui/"], "pages": ["^src/pages/"] },
+  "product": ["^@app/"],
+  "components": [
+    { "use": "Button", "replaces": ["button"] },
+    { "use": null, "replaces": ["input"] }
+  ]
+}

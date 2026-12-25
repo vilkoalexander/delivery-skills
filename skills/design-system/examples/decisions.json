@@ -1,0 +1,7 @@
+[
+  { "id": "near:colour:#333333:48196d", "choice": "merge", "reason": "One grey for body text; #343434 is in two old files only" },
+  { "id": "role:colour:#333333:9c1f2a", "choice": "text", "reason": "58 of 61 uses set the colour of text" },
+  { "id": "dup:word:Button:c9a46a", "choice": "different", "reason": "IconButton has no label and a square hit area" },
+  { "id": "layer:src/ui/Old.tsx#Old", "choice": "base", "reason": "Two plain inputs, no product import, no other component" },
+  { "id": "names:src/ui/Stack.tsx#Stack:gap:5d0b7e", "choice": "rename", "names": ["sm", "md", "lg"], "reason": "1, 2 and 3 are the three steps of the gap" }
+]

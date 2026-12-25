@@ -1,11 +1,12 @@
 import assert from 'node:assert/strict';
-import { spawnSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { test } from 'node:test';
 
 const script = join(import.meta.dirname, '../scripts/components.mjs');
+const artifacts = join(import.meta.dirname, '../../delivery-pipeline/scripts/artifacts.mjs');
 const BUTTON = { use: 'ui-button', replaces: ['button', '[mat-button]'] };
 const CHECK = { use: 'ui-checkbox', replaces: ['input[type=checkbox]', 'mat-checkbox'] };
 const INPUT = { use: 'ui-input', replaces: ['input', 'textarea'] };
@@ -88,4 +89,91 @@ test('a layer with no components: exit 1 with what to add', () => {
   const r = run(project({ 'a.html': '<button>x</button>' }, []));
   assert.equal(r.status, 1);
   assert.match(r.stderr, /^COMPONENTS: the layer names no components/);
+});
+
+const INVENTORY = {
+  components: [{ name: 'UiInput', layer: 'base' }, { name: 'UiButton', layer: 'base' }, { name: 'UiCard', layer: 'patterns' }, { name: 'Page', layer: 'pages' }],
+  elements: [{ matcher: 'input, textarea', use: 'ui-input', uses: 0, raw: [] }, { matcher: '[mat-button]', use: null, uses: 0, raw: [] }],
+};
+const git = (dir, ...args) => execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', '-c', 'commit.gpgsign=false', ...args], { cwd: dir, stdio: 'ignore' });
+function withInventory(dir) {
+  git(dir, 'init', '-q');
+  git(dir, 'add', '-A');
+  git(dir, 'commit', '-qm', 'one');
+  mkdirSync(join(dir, '.delivery-skills/design-system'), { recursive: true });
+  writeFileSync(join(dir, '.delivery-skills/design-system/inventory.json'), JSON.stringify(INVENTORY));
+  execFileSync(process.execPath, [artifacts, 'put', 'ds-inventory', '.delivery-skills/design-system/inventory.json'], { cwd: dir });
+  return dir;
+}
+const PAGE = { 'a.html': '<input>\n<ui-input></ui-input>\n<button>x</button>\n<a mat-button>y</a>\n' };
+
+test('no components in the layer and a fresh inventory: the components come from the inventory', () => {
+  const r = run(withInventory(project(PAGE, [])));
+  assert.equal(r.status, 0, r.stderr);
+  assert.deepEqual(r.stdout.trim().split('\n'), [
+    'COMPONENTS: from the design system — 2 base, 1 patterns',
+    'COMPONENTS: ui-input 1 uses, 1 raw',
+    'RAW ui-input: a.html:1 <input> (input)',
+  ]);
+});
+
+test('components in the layer win over a fresh inventory, with no line', () => {
+  const r = run(withInventory(project(PAGE, [BUTTON])));
+  assert.deepEqual(r.stdout.trim().split('\n'), ['COMPONENTS: ui-button 0 uses, 2 raw', 'RAW ui-button: a.html:3 <button> (button)', 'RAW ui-button: a.html:4 <a> ([mat-button])']);
+});
+
+test('a stale inventory: the stale line, and the layer is used', () => {
+  const dir = withInventory(project(PAGE, []));
+  writeFileSync(join(dir, 'src/b.html'), '<input>\n');
+  const dirty = run(dir);
+  assert.equal(dirty.status, 1);
+  assert.equal(dirty.stdout.trim(), 'COMPONENTS: the inventory of the design system is stale — run its scorecard');
+  assert.match(dirty.stderr, /^COMPONENTS: the layer names no components/);
+  git(dir, 'add', '-A');
+  git(dir, 'commit', '-qm', 'two');
+  assert.match(run(dir).stdout, /^COMPONENTS: the inventory of the design system is stale/);
+});
+
+test('a stale inventory and components in the layer: the layer wins, with no line', () => {
+  const dir = withInventory(project(PAGE, [BUTTON]));
+  writeFileSync(join(dir, 'src/b.html'), '<input>\n');
+  assert.doesNotMatch(run(dir).stdout, /design system/);
+});
+
+const STALE = /^COMPONENTS: the inventory of the design system is stale/;
+const FRESH = /^COMPONENTS: from the design system/;
+
+test('a commit in a root of the design system that is not in <app-root> makes the inventory stale', () => {
+  const dir = project(PAGE, []);
+  mkdirSync(join(dir, 'libs/ui'), { recursive: true });
+  mkdirSync(join(dir, 'tools'));
+  writeFileSync(join(dir, '.delivery-skills/design-system.json'), JSON.stringify({ roots: ['src', 'libs'] }));
+  withInventory(dir);
+  writeFileSync(join(dir, 'tools/a.html'), '<input>\n');
+  git(dir, 'add', '-A');
+  git(dir, 'commit', '-qm', 'not in a root');
+  assert.match(run(dir).stdout, FRESH);
+  writeFileSync(join(dir, 'libs/ui/button.ts'), 'export class UiButton {}\n');
+  assert.match(run(dir).stdout, STALE);
+  git(dir, 'add', '-A');
+  git(dir, 'commit', '-qm', 'the library got a button');
+  assert.match(run(dir).stdout, STALE);
+});
+
+test('with no roots the whole repository is asked, and a change of the layer file makes the inventory stale', () => {
+  const dir = project(PAGE, []);
+  writeFileSync(join(dir, '.delivery-skills/design-system.json'), JSON.stringify({ states: {} }));
+  withInventory(dir);
+  mkdirSync(join(dir, 'libs'));
+  writeFileSync(join(dir, 'libs/a.ts'), '');
+  assert.match(run(dir).stdout, STALE);
+  const other = withInventory(project(PAGE, []));
+  writeFileSync(join(other, '.delivery-skills/design-system.json'), JSON.stringify({ roots: ['src'] }));
+  assert.match(run(other).stdout, STALE);
+});
+
+test('app-root . : the files of .delivery-skills do not make the inventory stale', () => {
+  const dir = withInventory(project(PAGE, []));
+  const r = spawnSync(process.execPath, [script, '.'], { encoding: 'utf8', cwd: dir });
+  assert.match(r.stdout, FRESH);
 });

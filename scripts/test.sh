@@ -44,6 +44,11 @@ for ui_audit_tests in skills/ui-audit/tests/checks.test.mjs skills/ui-audit/test
   wanted "$ui_audit_tests" "$@" && run "$ui_audit_tests" node --test "$ui_audit_tests"
 done
 
+for shared_ui_tests in skills/delivery-pipeline/scripts/lib/ui/*.test.mjs skills/design-system/tests/*.test.mjs; do
+  [ -f "$shared_ui_tests" ] || continue
+  wanted "$shared_ui_tests" "$@" && run "$shared_ui_tests" node --test "$shared_ui_tests"
+done
+
 if [ "${UI_AUDIT_BROWSER:-}" = 1 ]; then
   for ui_audit_browser in skills/ui-audit/tests/capture.browser.test.mjs skills/ui-audit/tests/crawl.browser.test.mjs; do
     wanted "$ui_audit_browser" "$@" && run "$ui_audit_browser" node --test "$ui_audit_browser"

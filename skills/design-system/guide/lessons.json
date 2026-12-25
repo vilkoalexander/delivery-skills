@@ -1,0 +1,78 @@
+[
+  {
+    "id": "layers",
+    "stage": "evaluate",
+    "title": "Five layers, one direction",
+    "why": "A design system is not a folder of components. It is a rule about who may know what. A button does not know your product. A page does. When a low layer imports a high one, a change to one screen can break a button on each screen.",
+    "how": "The skill sorts each component into one layer and counts each import that goes the wrong way.",
+    "decide": "Where the files of each layer are. You name the directories one time, in the layer file."
+  },
+  {
+    "id": "one-value",
+    "stage": "evaluate",
+    "title": "One decision, one value",
+    "why": "Each pair below is two colours from your code that the eye reads as one. Nobody chose to have both. Each one is a place where a change of the brand colour misses a screen. A token is a decision with a name: change it in one place and each use follows.",
+    "how": "The skill counts each raw value and each token. A raw value is a decision that was made again by hand.",
+    "decide": "For each pair: is it one value or two? You answer with the code in front of you. Only a merge changes a pixel.",
+    "screen": "Each marked element uses a colour that the eye reads as another colour of this app. Nobody chose to have both. Each one is a place that a change of the brand colour misses. A token is a decision with a name: change it in one place and each use follows."
+  },
+  {
+    "id": "scale",
+    "stage": "design",
+    "title": "A scale, not a list",
+    "why": "The first row is each gap that your code uses. The second row is a scale: few steps, each clearly larger than the one before. With a scale, two people who build two screens pick the same gap, and the screens look related. With a list, each new screen adds a value.",
+    "how": "The skill proposes one token for each value that is used more than one time, and asks about values that are 1 px apart.",
+    "decide": "Which near values are one step. Fewer steps is a better scale, but each merge moves pixels.",
+    "screen": "Each marked element uses a gap that is 1 px or a few percent from a gap that the app uses more. Nobody can see 15 px beside 16 px, so nobody chose it: it is a slip. A scale is a short list of steps, each clearly larger than the one before. With a scale, two people who build two screens pick the same gap."
+  },
+  {
+    "id": "type",
+    "stage": "design",
+    "title": "Type is size, weight, line height and typeface together",
+    "why": "Text hierarchy comes from a few clear steps. When sizes are 1 px apart, the reader cannot see which text is more important, and the page looks flat. The same typeface written with different fallback lists is a risk: on a computer without the font, two screens fall back to two different fonts.",
+    "how": "The skill reads each font size, weight, line height, letter spacing and font family, and shows them as text.",
+    "decide": "Which sizes are real steps of the hierarchy, and which one font stack is correct.",
+    "screen": "Each label is one font size on this screen, with its line height and weight. Hierarchy comes from a few clear steps. Two sizes 1 px apart do not tell the reader which text is more important, and the page looks flat."
+  },
+  {
+    "id": "roles",
+    "stage": "design",
+    "title": "Names say the job, not the value",
+    "why": "`blue-600` says what a colour is. `text-muted` says what it is for. A component that uses `text-muted` is correct in a dark theme and after a rebrand; a component that uses `blue-600` is not. So tokens have two tiers: the values, then the roles that point at them.",
+    "how": "The skill reads where each colour is used: as text, as a surface or as a border. A colour with one clear job gets that role.",
+    "decide": "The role of a colour that has more than one job today."
+  },
+  {
+    "id": "usage",
+    "stage": "evaluate",
+    "title": "A component is used, or it is decoration",
+    "why": "Each bar is one of your components. The filled part is the places that use it; the empty part is the places that write the raw element again. Each raw element is a button or an input that will not get the next fix. A system with 30 % usage gives 30 % of its value.",
+    "how": "The skill counts the uses of each base component against the raw elements it replaces. In the migration this number can only go up.",
+    "decide": "Which element each component replaces. You name it one time, in the layer file.",
+    "screen": "Blue is a system component. Pink is a raw element that does the same job by hand. The pink ones do not get the next fix of the component, and each one can look a little different."
+  },
+  {
+    "id": "states",
+    "stage": "build",
+    "title": "A component is all of its states",
+    "why": "Most UI defects are not in the default state. They are in disabled, error, loading, empty, long text. A component without a story for a state has never been looked at in that state. The grid shows which states of your components somebody can look at today.",
+    "how": "The skill requires a story for each state before a component counts as stable, and takes a screenshot of each story, so a later change that moves a pixel is seen.",
+    "decide": "Which states a component must have. The default list is in the layer file."
+  },
+  {
+    "id": "contract",
+    "stage": "build",
+    "title": "A closed contract",
+    "why": "A component with a `class` or `style` input has no look of its own: each page can change it, and soon there are again five buttons. A proper component takes a closed set of variants and sizes with names, and nothing that reaches its inside.",
+    "how": "The skill lists each input that passes a class, a style or a colour to the inside, and each place that changes a component from outside.",
+    "decide": "Nothing here. If a page needs a look that no variant gives, that is a new variant, decided one time for all pages."
+  },
+  {
+    "id": "copy-first",
+    "stage": "design",
+    "title": "Structure first, taste later",
+    "why": "The skill copies the values of your app as they are today; it does not redesign. So after the migration each screen must look the same, and a screenshot before and after can prove it. A redesign at the same time has no such proof. After the migration, an improvement is one change to one token or one component, seen in the workshop before it reaches a page.",
+    "how": "Each line of the proposal names the code it comes from. The proposal lists each merge with the count of uses it moves.",
+    "decide": "You approve the proposal before anything is built."
+  }
+]
