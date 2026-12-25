@@ -1,26 +1,22 @@
 #!/usr/bin/env bash
 set -uo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
+source "$here/../../../scripts/test-lib.sh"
 event="$here/event.sh"
 mark="$here/mark.sh"
 run="$here/run.sh"
 runlog="$here/run-log.sh"
 gate="$here/../../delivery-pipeline/scripts/static-gate.sh"
-tmp=$(mktemp -d)
-trap 'rm -rf "$tmp"' EXIT
 
 export DELIVERY_RUN_DIR="$tmp/state/runs"
 export DELIVERY_LOG="$tmp/state/log.jsonl"
+unset DELIVERY_EVENTS_DIR
 events="$tmp/state/events"
 repo="$tmp/repo"
 mkdir -p "$repo" && git -C "$repo" init -q
 git -C "$repo" -c user.name=t -c user.email=t@t commit -q --allow-empty -m base
 cd "$repo" || exit 1
 
-pass=0; fail=0
-ok()  { pass=$((pass+1)); echo "ok   - $1"; }
-nok() { fail=$((fail+1)); echo "FAIL - $1: $2"; }
-eq()  { if [ "$2" = "$3" ]; then ok "$1"; else nok "$1" "got '$2', wanted '$3'"; fi; }
 file() { ls "$events"/*.jsonl 2>/dev/null | head -1; }
 last() { tail -n 1 "$(file)" | jq -r "$1"; }
 lines() { local f; f=$(file); if [ -n "$f" ]; then wc -l < "$f" | tr -d ' '; else echo 0; fi; }
@@ -122,6 +118,4 @@ sleep 1
 bash "$run" start >/dev/null
 eq "a second run gets its own file" "$(ls "$events" | wc -l | tr -d ' ')" 2
 
-echo
-echo "passed: $pass  failed: $fail"
-[ "$fail" = 0 ]
+finish

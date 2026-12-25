@@ -11,6 +11,16 @@
 #   rule_text RULE [SEP] [trim]     LINE<SEP>TEXT per hit, SEP ":" as grep -n prints; trim strips TEXT
 #   rule_hits RULE [SUFFIX]         NAME:LINE:TEXT per hit; with a suffix, LINE: TEXT SUFFIX
 #
+# The helpers every scan shares; a scan that needs another shape defines its own after sourcing this.
+#
+#   scan_one_file USAGE [FILE]      sets file and work, a directory removed on exit; exits 1 without a file
+#   flag LABEL [LINES]              prints a finding, with the lines that caused it when there are any
+#   report LABEL REGEX              flags every line of $file that matches
+#   has REGEX                       true when a line of $file matches
+#   check LABEL RULE REGEX          the ast-grep rule's lines as LINE:TEXT, or report with the line pattern
+#   annotated_declarations          LINE<TAB>ANNOTATIONS<TAB>DECLARATION per annotated Java class, field or
+#                                   method of $file; a declaration that wraps is joined up to its "{" or ";"
+#
 # A .ts, .mts or .cts file runs the Tsx rules as TypeScript, without those naming jsx_ kinds:
 # parsed as Tsx, `<T>expr` casts break and hits are lost.
 #
@@ -125,4 +135,78 @@ rule_hits() {
       printf '%s:%s:%s\n' "$shown" "$n" "$(sed -n "${n}p" "$_ast_file")"
     fi
   done
+}
+
+found_any=0
+
+scan_one_file() {
+  file=${2:-}
+  if [ -z "$file" ]; then
+    echo "usage: scan.sh $1" >&2
+    exit 1
+  fi
+  if [ ! -f "$file" ]; then
+    echo "not found: $file" >&2
+    exit 1
+  fi
+  work=$(mktemp -d)
+  trap 'rm -rf "$work"' EXIT
+}
+
+flag() {
+  printf '## %s\n' "$1"
+  [ -n "${2:-}" ] && printf '%s\n' "$2"
+  printf '\n'
+  found_any=1
+}
+
+report() {
+  local matches
+  matches=$(grep -nE -- "$2" "$file")
+  [ -n "$matches" ] && flag "$1" "$matches"
+}
+
+has() {
+  grep -qE -- "$1" "$file"
+}
+
+check() {
+  local hits
+  if [ "$mode" = ast ]; then
+    hits=$(rule_text "$2")
+    [ -n "$hits" ] && flag "$1" "$hits"
+  else
+    report "$1" "$3"
+  fi
+}
+
+annotated_declarations() {
+  awk '
+    function parens(text) { return gsub(/\(/, "(", text) - gsub(/\)/, ")", text) }
+    function trimmed(text) { gsub(/^[[:space:]]+|[[:space:]]+$/, "", text); return text }
+    {
+      line = trimmed($0)
+      if (declaration != "") {
+        declaration = declaration " " line
+      } else if (annotations != "" && depth > 0) {
+        annotations = annotations " " line
+        depth += parens(line)
+        next
+      } else if (line ~ /^@[A-Za-z]/ && line !~ /^@interface/) {
+        annotations = annotations " " line
+        depth = parens(line)
+        next
+      } else if (annotations == "" || line == "" || line ~ /^(\/\/|\/\*|\*)/) {
+        next
+      } else {
+        declaration = line
+        declared_at = NR
+      }
+      if (declaration ~ /[{;]/) {
+        printf "%d\t%s\t%s\n", declared_at, trimmed(annotations), declaration
+        annotations = ""
+        declaration = ""
+      }
+    }
+  ' "$file"
 }

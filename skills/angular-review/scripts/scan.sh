@@ -12,20 +12,11 @@
 #   SCAN_TEXT_ONLY=1  use the line patterns even with ast-grep
 set -uo pipefail
 
-file="${1:-}"
-if [ -z "$file" ]; then
-  echo "usage: scan.sh <component.ts>" >&2
-  exit 1
-fi
-if [ ! -f "$file" ]; then
-  echo "not found: $file" >&2
-  exit 1
-fi
 here=$(cd "$(dirname "$0")" && pwd)
+. "$here/../../delivery-pipeline/scripts/ast-scan.sh"
+scan_one_file '<component.ts>' "${1:-}"
 dir=$(dirname "$file")
 name=$(basename "$file")
-work=$(mktemp -d)
-trap 'rm -rf "$work"' EXIT
 
 # Resolve companion files declared in the decorator.
 quoted="['\"][^'\"]+['\"]"
@@ -44,7 +35,6 @@ while IFS= read -r style_url; do
   [ -n "$style_url" ] && [ -f "$dir/$style_url" ] && styles+=("$dir/$style_url")
 done <<< "$style_urls"
 
-. "$here/../../delivery-pipeline/scripts/ast-scan.sh"
 ast_scan "$file" "$here/sgconfig.yml" "$work"
 
 # --- template and styles without comments ----------------------------------------
@@ -117,30 +107,22 @@ for style in ${styles[@]+"${styles[@]}"}; do
 done
 
 # --- output helpers ----------------------------------------------------------------
-found_any=0
-
-# flag LABEL LINES — prints a finding with the lines that caused it
-flag() {
-  printf '## %s\n%s\n\n' "$1" "$2"
-  found_any=1
-}
 
 # lines_in REGEX SHOWN_NAME FILE — NAME:LINE:TEXT for each line of FILE that matches
 lines_in() {
-  grep -nE "$1" "$3" 2>/dev/null | sed "s|^|$2:|"
+  grep -nE -- "$1" "$3" 2>/dev/null | sed "s|^|$2:|"
 }
 
 # report LABEL REGEX file... — flags every line of the files that matches
 report() {
   local label=$1 regex=$2 matches
   shift 2
-  matches=$(grep -nE "$regex" "$@" /dev/null 2>/dev/null | PREFIX="$dir/" awk '
+  matches=$(grep -nE -- "$regex" "$@" /dev/null 2>/dev/null | PREFIX="$dir/" awk '
     index($0, ENVIRON["PREFIX"]) == 1 { $0 = substr($0, length(ENVIRON["PREFIX"]) + 1) }
     { print }
   ')
   [ -n "$matches" ] && flag "$label" "$matches"
 }
-
 
 # check LABEL RULE REGEX — one class check: the ast-grep rule, or the line pattern
 check() {
@@ -158,7 +140,7 @@ in_class() {
   if [ "$mode" = ast ]; then
     [ -n "$(rule_lines "$1")" ]
   else
-    grep -qE "$2" "$file"
+    grep -qE -- "$2" "$file"
   fi
 }
 

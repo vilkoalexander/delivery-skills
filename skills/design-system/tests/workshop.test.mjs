@@ -2,8 +2,8 @@ import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { loadLayer } from '../scripts/layer.mjs';
-import { findWorkshops, onDeviceWorkshops, packageFileOf, sourceHash } from '../scripts/workshop.mjs';
+import { loadLayer } from '../scripts/lib/layer.mjs';
+import { findWorkshops, onDeviceWorkshops, packageFileOf, sourceHash } from '../scripts/lib/workshop.mjs';
 import { project, readJson, run, write } from './helpers.mjs';
 
 const MAIN = "export default { stories: ['../src/**/*.stories.ts'], framework: { name: '@storybook/react-vite', options: {} } };\n";

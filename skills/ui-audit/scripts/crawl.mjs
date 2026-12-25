@@ -7,16 +7,18 @@
 // A second run skips the states that are done. Only an instance with "shared": false is crawled.
 // DELETE requests are answered 204 and never reach the server.
 import { spawnSync } from 'node:child_process';
-import { appendFileSync, chmodSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { createRequire } from 'node:module';
+import { appendFileSync, existsSync, mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
+import { INSTALL, loadBrowser } from '../../delivery-pipeline/scripts/lib/ui/browser.mjs';
 import { classifyRequest, isSignedOut } from './checks.mjs';
+import { flagOf, readJsonl, stop } from '../../delivery-pipeline/scripts/lib/cli.mjs';
+import { accountOf, saveSession, settle } from './lib/session.mjs';
 
 const here = import.meta.dirname;
 const args = process.argv.slice(2);
-const flag = (name) => (args.includes(name) ? args[args.indexOf(name) + 1] : undefined);
+const flag = flagOf(args);
 const [mapPath, out] = [flag('--map'), flag('--out')];
-const fail = (message, code = 2) => { console.error(message); process.exit(code); };
+const fail = stop;
 if (!mapPath || !out) fail('usage: crawl.mjs [status] --map <map> --out <dir> [--area A] [--role R] [--width W] [--instance I] [--minutes N]');
 
 const need = (r) => {
@@ -35,9 +37,7 @@ const states = filters.length ? statesOf(...filters) : allStates;
 
 const dir = join(out, 'crawl');
 const fileOf = (role, width) => join(dir, `${role}@${width}.jsonl`);
-const read = (file) => (existsSync(file) ? readFileSync(file, 'utf8') : '').split('\n').flatMap((l) => {
-  try { return l ? [JSON.parse(l)] : []; } catch { return []; }
-});
+const read = (file) => readJsonl(file, { tolerant: true });
 const RESULTS = ['changed', 'nothing', 'failed', 'disabled', 'skipped'];
 function summary() {
   const files = existsSync(dir) ? readdirSync(dir).filter((f) => f.endsWith('.jsonl')).sort() : [];
@@ -66,18 +66,17 @@ const minutes = Number(flag('--minutes') ?? 60);
 if (!(minutes > 0)) fail('CRAWL: --minutes needs a number above 0');
 const deadline = Date.now() + minutes * 60000;
 
-const browserDir = need(spawnSync('bash', [join(here, 'browser.sh'), 'path'], { encoding: 'utf8' })).trim();
-if (!existsSync(join(browserDir, 'node_modules/playwright'))) {
-  console.log(`CRAWL: browser not installed — run bash ${join(here, 'browser.sh')} ensure`);
+const engine = loadBrowser();
+if (!engine) {
+  console.log(`CRAWL: browser not installed — ${INSTALL}`);
   process.exit(1);
 }
-const { chromium } = createRequire(join(browserDir, 'node_modules/x.js'))('playwright');
+const { chromium } = engine;
 
 const { signIn } = layer;
 const options = { signInUrl: signIn.url, ignoreHosts: layer.ignoreHosts };
 const exceptions = layer.exceptions.map((e) => e.toLowerCase());
 const SIGN_OUT = /log ?out|sign ?out/i;
-const settle = (page) => page.waitForLoadState('networkidle', { timeout: 5000 }).catch(() => {});
 const statePath = (role) => join(out, 'crawl-state', `${role}@${width}.json`);
 
 const listScript = `(() => {
@@ -117,22 +116,12 @@ const snapScript = `(() => ({
 const browser = await chromium.launch();
 const signedIn = new Set();
 async function signInRole(role) {
-  const account = layer.accounts.find((a) => a.role === role && (!a.instance || a.instance === instance.name));
+  const account = accountOf(layer, instance, role);
   if (!account) throw new Error(`no account for ${role}`);
-  const creds = { $USER: process.env[account.userEnv], $PASSWORD: process.env[account.passwordEnv] };
   const context = await browser.newContext();
   context.setDefaultTimeout(15000);
   try {
-    const page = await context.newPage();
-    await page.goto(instance.url + signIn.url);
-    for (const [selector, value] of Object.entries(signIn.fill)) await page.fill(selector, creds[value] ?? value);
-    await page.locator(signIn.submit).click();
-    await page.locator(signIn.ready).waitFor();
-    await settle(page);
-    mkdirSync(dirname(statePath(role)), { recursive: true });
-    await context.storageState({ path: statePath(role) });
-    chmodSync(statePath(role), 0o600);
-    signedIn.add(role);
+    if (await saveSession(context, { instance, signIn, account, path: statePath(role) })) signedIn.add(role);
   } finally {
     await context.close();
   }

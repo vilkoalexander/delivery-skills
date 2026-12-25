@@ -10,11 +10,13 @@
 // <dir>/areas.json whose files have no meter row. `approve migrate` is Stop 2: it needs the
 // first chunk done and no changed, unreached or gone row in <dir>/screens.json, and it holds
 // until the layer file changes.
-import { spawnSync } from 'node:child_process';
-import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
-import { gitRoot, layerOrExit } from './layer.mjs';
+import { find } from '../../delivery-pipeline/scripts/artifacts.mjs';
+import { readJson, stop } from '../../delivery-pipeline/scripts/lib/cli.mjs';
+import { gitRoot, layerOrExit, layerPath } from './lib/layer.mjs';
+import { sha } from './lib/io.mjs';
+import { keyOf } from './lib/order.mjs';
 
 // The file that the owner approves at the end of each stage that has a stop.
 const APPROVED = { design: 'proposal.json', migrate: 'areas.json' };
@@ -23,7 +25,6 @@ const SCORED = ['base', 'patterns'];
 const STALE = 'the scorecard is older than the code';
 const NONE = 'STATE: the proposal has no base or pattern component';
 
-const stop = (message, code) => { console.error(message); process.exit(code); };
 const args = process.argv.slice(2);
 const at = args.indexOf('--out');
 const out = at === -1 ? join(gitRoot(), '.delivery-skills/design-system') : args[at + 1];
@@ -41,16 +42,14 @@ if (existsSync(path)) {
     if (!APPROVED[approval?.stage] || !/^[0-9a-f]{64}$/.test(approval.hash ?? '')) stop(`state.json: approvals[${i}] must have a known stage and a sha256 hash`, 2);
   });
 }
-const sha = (file) => (existsSync(file) ? createHash('sha256').update(readFileSync(file)).digest('hex') : null);
 const hashOf = (file) => sha(join(out, file));
-const layerHash = () => sha(process.env.DESIGN_SYSTEM_LAYER || join(gitRoot(), '.delivery-skills/design-system.json')) ?? 'none';
+const layerHash = () => sha(layerPath(gitRoot())) ?? 'none';
 const last = (name) => state.approvals.filter((approval) => approval.stage === name).at(-1);
 // The file of a stage is fixed here: the name in state.json is for the reader, not for the check.
 // Stop 2 approves the layer and the proposal: areas.json loses each file that is done, so its hash is not the check.
 const current = (approval) => Boolean(approval) && (approval.stage === 'migrate' ? approval.layer === layerHash() : approval.hash === hashOf(APPROVED[approval.stage]));
-const read = (file) => { try { return JSON.parse(readFileSync(join(out, file), 'utf8')); } catch (error) { return stop(`${file}: does not parse: ${error.message}`, 2); } };
+const read = (file) => readJson(join(out, file));
 
-const keyOf = (component) => `${component.file}#${component.name}`;
 
 // The base and pattern components that the proposal keeps, then those of the component chunks, each with `stable`; null with no chunks.json, a text when the list is of no use.
 function components() {
@@ -73,9 +72,8 @@ function isStale(list) {
   const known = existsSync(join(out, 'inventory.json')) ? read('inventory.json').components ?? [] : [];
   const beside = new Map(known.map((component) => [keyOf(component), component.files ?? []]));
   const files = [...new Set(list.flatMap((component) => [component.file, ...(beside.get(keyOf(component)) ?? [])]))];
-  const got = spawnSync(process.execPath, [join(import.meta.dirname, '../../delivery-pipeline/scripts/artifacts.mjs'), 'get', 'ds-scorecard', '--', ...files], { cwd: root, encoding: 'utf8' });
-  const found = got.status === 0 ? /^ARTIFACT: ds-scorecard (.+) at \S+ behind (\S+)( dirty)?$/m.exec(got.stdout) : null;
-  return !found || resolve(root, found[1]) !== resolve(out, 'scorecard.json') || found[2] !== '0' || Boolean(found[3]);
+  const found = find('ds-scorecard', { cwd: root, pathspec: files });
+  return !found || resolve(found.file) !== resolve(out, 'scorecard.json') || found.behind !== 0 || found.dirty;
 }
 
 // Why the build is not done, one line for each reason; empty when it is.
@@ -97,7 +95,7 @@ function areaChunks() {
 
 async function rowsLeft(files) {
   const root = gitRoot();
-  return (await import('./areas.mjs')).meterRows(root, layerOrExit(root), files).length;
+  return (await import('./lib/areas.mjs')).meterRows(root, layerOrExit(root), files).length;
 }
 
 async function migrateCount() {

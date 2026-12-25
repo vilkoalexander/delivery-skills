@@ -2,9 +2,9 @@ import assert from 'node:assert/strict';
 import { readFileSync, utimesSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { loadLayer } from '../scripts/layer.mjs';
-import { rubric } from '../scripts/scorecard.mjs';
-import { sourceHash } from '../scripts/workshop.mjs';
+import { loadLayer } from '../scripts/lib/layer.mjs';
+import { rubric } from '../scripts/lib/scorecard.mjs';
+import { sourceHash } from '../scripts/lib/workshop.mjs';
 import { commit, fixture, project, readJson, run, SKILL, write } from './helpers.mjs';
 
 const OLD = { 'libs/ui/old/old.component.ts': "@Component({ selector: 'ui-old', template: `<i></i>` })\nexport class OldComponent {}\n" };

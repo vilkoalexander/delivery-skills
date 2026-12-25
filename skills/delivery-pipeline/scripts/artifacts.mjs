@@ -4,6 +4,7 @@
 //
 //   node artifacts.mjs put <kind> <path>              record that <path> is the newest <kind>
 //   node artifacts.mjs get <kind> [-- <pathspec>...]  ARTIFACT: <kind> <path> at <date> behind <n> [dirty]
+//   import { find, record }                           the same two for a Node script
 //
 // <n> is the count of commits since the record that touch the pathspec (default: all);
 // "dirty" means that the pathspec has changes that are not committed.
@@ -46,15 +47,32 @@ export function record(kind, path) {
   attempt(() => put(kind, path));
 }
 
+// The newest <kind> and its age for the pathspec, read from cwd: { path, file, at, behind, dirty }.
+// behind is null when the commit of the record is not known. With no usable record: { missing }.
+function lookup(kind, cwd, pathspec) {
+  const root = attempt(() => git(cwd, 'rev-parse', '--show-toplevel'));
+  if (!root) return { missing: 'COULD NOT RUN: not a git repository' };
+  const entry = readIndex(root)[kind];
+  if (!entry) return { missing: `ARTIFACT: no record of ${kind}` };
+  if (!existsSync(join(root, entry.path))) return { missing: `ARTIFACT: gone: ${entry.path}` };
+  const count = entry.commit ? attempt(() => git(cwd, 'rev-list', '--count', `${entry.commit}..HEAD`, '--', ...pathspec)) : null;
+  const dirty = Boolean(attempt(() => git(cwd, 'status', '--porcelain', '--', ...pathspec)));
+  return { path: entry.path, file: join(root, entry.path), at: entry.at, behind: count === null ? null : Number(count), dirty };
+}
+
+// For the scripts that use the artifact of another skill: null when there is none to use.
+export function find(kind, { cwd = process.cwd(), pathspec = ['.'] } = {}) {
+  const found = lookup(kind, cwd, pathspec);
+  return found.missing ? null : found;
+}
+
 function main([command, kind, ...rest]) {
   const stop = (message, code) => { console.error(message); process.exit(code); };
   const usage = () => stop('usage: artifacts.mjs put <kind> <path> | get <kind> [-- <pathspec>...]', 2);
   if (!['put', 'get'].includes(command) || !kind) usage();
   if (!KIND.test(kind)) stop(`ARTIFACT: kind must match ${KIND.source}`, 2);
-  const root = attempt(() => git(process.cwd(), 'rev-parse', '--show-toplevel'));
-  if (!root) stop('COULD NOT RUN: not a git repository', 1);
-
   if (command === 'put') {
+    if (!attempt(() => git(process.cwd(), 'rev-parse', '--show-toplevel'))) stop('COULD NOT RUN: not a git repository', 1);
     if (rest.length !== 1) usage();
     if (!existsSync(rest[0])) stop(`ARTIFACT: gone: ${rest[0]}`, 1);
     put(kind, rest[0]);
@@ -62,13 +80,9 @@ function main([command, kind, ...rest]) {
   }
 
   if (rest.length && rest[0] !== '--') usage();
-  const pathspec = rest.length > 1 ? rest.slice(1) : ['.'];
-  const entry = readIndex(root)[kind];
-  if (!entry) stop(`ARTIFACT: no record of ${kind}`, 1);
-  if (!existsSync(join(root, entry.path))) stop(`ARTIFACT: gone: ${entry.path}`, 1);
-  const behind = entry.commit ? attempt(() => git(process.cwd(), 'rev-list', '--count', `${entry.commit}..HEAD`, '--', ...pathspec)) : null;
-  const dirty = attempt(() => git(process.cwd(), 'status', '--porcelain', '--', ...pathspec));
-  console.log(`ARTIFACT: ${kind} ${entry.path} at ${entry.at} behind ${behind ?? 'unknown'}${dirty ? ' dirty' : ''}`);
+  const found = lookup(kind, process.cwd(), rest.length > 1 ? rest.slice(1) : ['.']);
+  if (found.missing) stop(found.missing, 1);
+  console.log(`ARTIFACT: ${kind} ${found.path} at ${found.at} behind ${found.behind ?? 'unknown'}${found.dirty ? ' dirty' : ''}`);
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) main(process.argv.slice(2));

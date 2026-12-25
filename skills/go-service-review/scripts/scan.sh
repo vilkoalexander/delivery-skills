@@ -18,37 +18,19 @@
 #        SCAN_TEXT_ONLY=1  use the line patterns even with ast-grep
 set -uo pipefail
 
-file="${1:-}"
-if [ -z "$file" ]; then
-  echo "usage: scan.sh <file.go>" >&2
-  exit 1
-fi
-if [ ! -f "$file" ]; then
-  echo "not found: $file" >&2
-  exit 1
-fi
+here=$(cd "$(dirname "$0")" && pwd)
+. "$here/../../delivery-pipeline/scripts/ast-scan.sh"
+scan_one_file '<file.go>' "${1:-}"
 
 if head -5 "$file" | grep -qE '^// Code generated .* DO NOT EDIT\.$'; then
   echo "generated file — review its source (the .templ, the .sql, the schema), not this"
   exit 0
 fi
-here=$(cd "$(dirname "$0")" && pwd)
-work=$(mktemp -d)
-trap 'rm -rf "$work"' EXIT
 
-. "$here/../../delivery-pipeline/scripts/ast-scan.sh"
 ast_scan "$file" "$here/sgconfig.yml" "$work"
 
 handler="${HANDLER:-http\.ResponseWriter|\*gin\.Context|echo\.Context|\*fiber\.Ctx}"
 remote_call="${REMOTE_CALL:-http\.(Get|Post|Head|PostForm)\(|\.Do\(|\.PutObject\(|\.GetObject\(|smtp\.|[mM]ailer\.|\.Publish\(|\.(Send|Charge|Refund|Notify)[A-Za-z]*\(}"
-
-found_any=0
-
-# flag LABEL LINES — prints a finding with the lines that caused it
-flag() {
-  printf '## %s\n%s\n\n' "$1" "$2"
-  found_any=1
-}
 
 # report LABEL REGEX — flags every line of the file that matches
 report() {
@@ -70,21 +52,6 @@ report_code() {
     }
   ' "$file")
   [ -n "$matches" ] && flag "$1" "$matches"
-}
-
-has() {
-  grep -qE -- "$1" "$file"
-}
-
-# check LABEL RULE REGEX — the ast-grep rule, or report with the line pattern
-check() {
-  local hits
-  if [ "$mode" = ast ]; then
-    hits=$(rule_text "$2")
-    [ -n "$hits" ] && flag "$1" "$hits"
-  else
-    report "$1" "$3"
-  fi
 }
 
 # check_code LABEL RULE REGEX — the ast-grep rule, or report_code with the line pattern

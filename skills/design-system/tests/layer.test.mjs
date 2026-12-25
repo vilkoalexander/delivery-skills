@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { layerOf } from '../scripts/layer.mjs';
+import { layerOf } from '../scripts/lib/layer.mjs';
 import { project, run, SKILL } from './helpers.mjs';
 
 const withLayer = (layer) => project({ '.delivery-skills/design-system.json': layer });
@@ -73,4 +73,9 @@ test('the example file passes check; the template is refused until each placehol
   assert.match(raw.err, /layers\.tokens\[0\]: placeholder not filled in/);
   const filled = template.replace(/<[^>"]*>/g, 'x');
   assert.equal(run(project({ '.delivery-skills/design-system.json': filled }), 'layer.mjs', ['check']).all, '');
+});
+
+test('a pattern with a named group or a lookbehind is not a placeholder', () => {
+  const dir = project({ '.delivery-skills/design-system.json': { layers: { base: ['(?<n>src/ui)/', '(?<=libs/)ui/'] } } });
+  assert.deepEqual([run(dir, 'layer.mjs', ['check']).code, run(dir, 'layer.mjs', ['check']).err], [0, '']);
 });

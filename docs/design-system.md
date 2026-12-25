@@ -110,13 +110,27 @@ line.
 `ui-audit` looks at the running app and lists defects. `design-system` looks
 at the code and scores its structure. They share code and results:
 
-- One library reads templates and checks exceptions for both skills:
-  `skills/delivery-pipeline/scripts/lib/ui/`.
+- One library is for both skills, `skills/delivery-pipeline/scripts/lib/ui/`:
+  it reads templates, checks a layer file and its exceptions, loads the
+  browser, and holds the page scripts that both use. `browser.sh` in
+  `skills/delivery-pipeline/scripts/` installs the browser.
 - `artifacts.mjs` keeps an index of what each skill made
   (`.delivery-skills/.artifacts.json`, which git ignores): the map, the capture and
   the findings of the audit, the inventory and the scorecard of the design
   system. `artifacts.mjs get <kind>` gives the path and how many commits
-  are newer than it.
+  are newer than it; a Node script uses `find(kind)` of the same file. No
+  skill reads a result of the other one by its file name.
+- `design-system` runs the capture of `ui-audit` for the comparison of
+  screens. `ui-audit` imports nothing from `design-system`.
+
+`skills/design-system/examples/made/` holds one example of each file that a
+stage writes and another stage or skill reads: the inventory, the values,
+the scorecard, the two question lists and the draft. They are the real
+output on the test fixture, and a test fails when one differs.
+
+In `skills/design-system/scripts/`, a file is a command line and nothing
+more. The code is in `scripts/lib/`, and no command line imports another
+one.
 
 The order on a repository that has no system:
 
@@ -155,7 +169,7 @@ Ask Claude to "design the design system". It runs `evaluate` first, then:
 | --- | --- |
 | `proposal.mjs draft` | The whole draft: each value that becomes a token, with a name from a rule; the groups of near values; components that may do one job; elements with no component; the contract of each base component and pattern. With it, a list of questions, each with a closed set of answers |
 | `proposal.mjs build` | `proposal.json`, from the draft and the answers. It refuses an answer that is not one of the choices or has no reason |
-| `page.mjs` | `proposal.html`: the scales as swatches, the merges side by side, the components by layer, what is created, merged and split |
+| `page.mjs` | `proposal.html` for a person who did not see the run: what to decide, each merge as today and after with its reason from `decisions.json`, the component changes, one row per kind of value, then the full list folded |
 | `state.mjs` | The approval: the hash of the proposal and the date |
 
 Claude only answers the questions, in `decisions.json`: are two near values

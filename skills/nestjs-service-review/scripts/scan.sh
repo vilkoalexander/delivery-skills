@@ -20,56 +20,19 @@
 #        SCAN_TEXT_ONLY=1  use the line patterns even with ast-grep
 set -uo pipefail
 
-file="${1:-}"
-if [ -z "$file" ]; then
-  echo "usage: scan.sh <file.ts>" >&2
-  exit 1
-fi
-if [ ! -f "$file" ]; then
-  echo "not found: $file" >&2
-  exit 1
-fi
-
 here=$(cd "$(dirname "$0")" && pwd)
-work=$(mktemp -d)
-trap 'rm -rf "$work"' EXIT
+. "$here/../../delivery-pipeline/scripts/ast-scan.sh"
+scan_one_file '<file.ts>' "${1:-}"
 
 tenant="${TENANT_FIELD-tenantId}"
 exempt_models="${EXEMPT_MODELS:-__none__}"
 
 # The tenant key and exempt models are settings, so the rules run from a filled-in copy.
-. "$here/../../delivery-pipeline/scripts/ast-scan.sh"
 ast_scan "$file" "$(ast_rules "$here" "$work/rules-filled" __TENANT__="$tenant" __EXEMPT__="$exempt_models")" "$work"
 
 echo "scanning: $(basename "$file")"
 echo "$mode_line"
 echo
-
-found_any=0
-
-# flag LABEL LINES — prints a finding with the lines that caused it
-flag() {
-  printf '## %s\n%s\n\n' "$1" "$2"
-  found_any=1
-}
-
-# report LABEL REGEX — flags every line of the file that matches
-report() {
-  local matches
-  matches=$(grep -nE "$2" "$file")
-  [ -n "$matches" ] && flag "$1" "$matches"
-}
-
-# check LABEL RULE REGEX — the ast-grep rule, or the line pattern
-check() {
-  local hits
-  if [ "$mode" = ast ]; then
-    hits=$(rule_text "$2")
-    [ -n "$hits" ] && flag "$1" "$hits"
-  else
-    report "$1" "$3"
-  fi
-}
 
 # --- inside a $transaction callback -----------------------------------------
 # Follows the braces from each $transaction( and prints what must not be inside.

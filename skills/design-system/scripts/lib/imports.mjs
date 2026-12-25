@@ -1,6 +1,7 @@
 // The imports of a source file and the file each one names. Text patterns, no compiler.
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { dirname, join, normalize } from 'node:path';
+import { above } from './io.mjs';
 
 const IMPORT = /(?:import|export)\s[^'"`;]*?from\s*['"]([^'"]+)['"]|import\s*['"]([^'"]+)['"]|(?:import|require)\(\s*['"]([^'"]+)['"]\s*\)/g;
 const EXTENSIONS = ['.ts', '.tsx', '.js', '.jsx', '.mjs'];
@@ -40,7 +41,6 @@ function configsIn(root, dir) {
   };
 }
 
-const above = (dir) => (dirname(dir) === dir ? [dir] : [dir, ...above(dirname(dir))]);
 
 // resolver(from, specifier): the file, relative to the root, or null for a package. The tsconfig files of the nearest directory above `from` come first.
 export function resolverFor(root) {

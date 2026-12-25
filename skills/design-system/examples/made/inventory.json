@@ -1,0 +1,215 @@
+{
+  "stack": "angular",
+  "madeFrom": {
+    "roots": [
+      "apps",
+      "libs"
+    ],
+    "layer": ".delivery-skills/design-system.json"
+  },
+  "readable": true,
+  "components": [
+    {
+      "name": "PeoplePage",
+      "selector": "app-people",
+      "file": "apps/web/src/app/people/people.page.ts",
+      "files": [
+        "apps/web/src/app/people/people.page.ts",
+        "apps/web/src/app/people/people.page.html",
+        "apps/web/src/app/people/people.page.scss"
+      ],
+      "inputs": [],
+      "passthrough": [],
+      "literalText": 4,
+      "layer": "pages",
+      "layerBy": "path",
+      "imports": {
+        "components": [
+          "BadgeComponent",
+          "ButtonComponent",
+          "TableComponent"
+        ],
+        "product": [],
+        "against": []
+      },
+      "usedBy": 0,
+      "stories": null,
+      "rawElements": 2,
+      "rawInTemplate": 2
+    },
+    {
+      "name": "BadgeComponent",
+      "selector": "ui-badge",
+      "file": "libs/ui/badge/badge.component.ts",
+      "files": [
+        "libs/ui/badge/badge.component.ts"
+      ],
+      "inputs": [
+        {
+          "name": "class",
+          "type": "string",
+          "values": null
+        },
+        {
+          "name": "label",
+          "type": "string",
+          "values": null
+        },
+        {
+          "name": "status",
+          "type": "Status",
+          "values": null
+        }
+      ],
+      "passthrough": [
+        "class"
+      ],
+      "literalText": 0,
+      "layer": "base",
+      "layerBy": "path",
+      "imports": {
+        "components": [],
+        "product": [
+          "@app/api"
+        ],
+        "against": []
+      },
+      "usedBy": 1,
+      "stories": null,
+      "rawElements": 0,
+      "rawInTemplate": 0
+    },
+    {
+      "name": "ButtonComponent",
+      "selector": "ui-button",
+      "file": "libs/ui/button/button.component.ts",
+      "files": [
+        "libs/ui/button/button.component.ts",
+        "libs/ui/button/button.component.html",
+        "libs/ui/button/button.component.scss"
+      ],
+      "inputs": [
+        {
+          "name": "size",
+          "type": "'sm' | 'md'",
+          "values": [
+            "sm",
+            "md"
+          ]
+        },
+        {
+          "name": "variant",
+          "type": "'primary' | 'secondary'",
+          "values": [
+            "primary",
+            "secondary"
+          ]
+        },
+        {
+          "name": "disabled",
+          "type": "boolean",
+          "values": null
+        }
+      ],
+      "passthrough": [],
+      "literalText": 0,
+      "layer": "base",
+      "layerBy": "path",
+      "imports": {
+        "components": [],
+        "product": [],
+        "against": []
+      },
+      "usedBy": 2,
+      "stories": {
+        "file": "libs/ui/button/button.stories.ts",
+        "names": [
+          "Default",
+          "Disabled"
+        ]
+      },
+      "rawElements": 0,
+      "rawInTemplate": 0
+    },
+    {
+      "name": "TableComponent",
+      "selector": "ui-table",
+      "file": "libs/ui/table/table.component.ts",
+      "files": [
+        "libs/ui/table/table.component.ts"
+      ],
+      "inputs": [
+        {
+          "name": "rows",
+          "type": "unknown[]",
+          "values": null
+        },
+        {
+          "name": "filterLabel",
+          "type": "string",
+          "values": null
+        }
+      ],
+      "passthrough": [],
+      "literalText": 1,
+      "layer": "base",
+      "layerBy": "path",
+      "imports": {
+        "components": [
+          "ButtonComponent"
+        ],
+        "product": [],
+        "against": []
+      },
+      "usedBy": 1,
+      "stories": null,
+      "rawElements": 0,
+      "rawInTemplate": 1
+    }
+  ],
+  "elements": [
+    {
+      "matcher": "button",
+      "use": "ui-button",
+      "uses": 2,
+      "raw": [
+        {
+          "file": "apps/web/src/app/people/people.page.html",
+          "line": 5,
+          "tag": "button",
+          "layer": "pages"
+        },
+        {
+          "file": "apps/web/src/app/people/people.page.html",
+          "line": 6,
+          "tag": "button",
+          "layer": "pages"
+        }
+      ]
+    },
+    {
+      "matcher": "input",
+      "use": null,
+      "uses": 0,
+      "raw": [
+        {
+          "file": "libs/ui/table/table.component.ts",
+          "line": 8,
+          "tag": "input",
+          "layer": "base"
+        }
+      ]
+    }
+  ],
+  "against": [],
+  "product": [
+    {
+      "file": "libs/ui/badge/badge.component.ts",
+      "line": 2,
+      "layer": "base",
+      "specifier": "@app/api"
+    }
+  ],
+  "twoLayers": [],
+  "notRead": []
+}

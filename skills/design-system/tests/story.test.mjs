@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { nearBy } from '../scripts/story.mjs';
+import { nearBy } from '../scripts/lib/story.mjs';
 import { project, run, write } from './helpers.mjs';
 
 const PAGE = '<!DOCTYPE html><html><head><style>.a{color:#333333;padding:12px}.b{color:#343434;padding:13px}</style></head><body><p class="a">One</p><p class="b">Two </script> end</p><button>Raw</button></body></html>';

@@ -9,20 +9,9 @@
 # Reporting script: a grep with no match is a normal outcome, not an error.
 set -uo pipefail
 
-limit="${INVENTORY_LIMIT:-40}"
+source "$(dirname "${BASH_SOURCE[0]}")/../../delivery-pipeline/scripts/lib/inventory.sh"
 
-cap() {
-  awk -v limit="$limit" '
-    NR <= limit { print; next }
-    END { if (NR > limit) printf "  … +%d more lines (raise INVENTORY_LIMIT=%d to see them)\n", NR - limit, limit }
-  '
-}
-
-indent() {
-  sed 's/^/  /'
-}
-
-root=$(git rev-parse --show-toplevel 2>/dev/null || pwd)
+root=$(git_root)
 source "$(dirname "${BASH_SOURCE[0]}")/../../delivery-pipeline/scripts/lib/scope.sh"
 
 has_tf() { compgen -G "$1/*.tf" > /dev/null; }

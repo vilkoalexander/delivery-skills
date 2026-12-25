@@ -7,24 +7,20 @@
 # under ~/.claude.
 set -uo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
+source "$here/../scripts/test-lib.sh"
 root=$(cd "$here/.." && pwd)
 guard="$root/hooks/guard.sh"
 run="$root/skills/chunked-delivery/scripts/run.sh"
-tmp=$(mktemp -d)
 node "$root/skills/delivery-pipeline/scripts/dep-vet.fixture.mjs" > "$tmp/port" & server=$!
 trap 'kill $server 2>/dev/null; wait $server 2>/dev/null; rm -rf "$tmp"' EXIT
 for _ in $(seq 50); do [ -s "$tmp/port" ] && break; sleep 0.1; done
 export DEP_REGISTRY="http://127.0.0.1:$(cat "$tmp/port")" DEP_OSV="http://127.0.0.1:$(cat "$tmp/port")"
 
 export DELIVERY_RUN_DIR="$tmp/runs" DELIVERY_EVENTS_DIR="$tmp/events" DELIVERY_LOG="$tmp/log.jsonl"
-unset DELIVERY_EVIDENCE_DIR
+unset DELIVERY_EVIDENCE_DIR DEP_VET
 repo="$tmp/repo"
 mkdir -p "$repo/src" && git -C "$repo" init -q
 export CLAUDE_PROJECT_DIR="$repo"
-
-pass=0; fail=0
-ok()  { pass=$((pass+1)); echo "ok   - $1"; }
-nok() { fail=$((fail+1)); echo "FAIL - $1"; printf '%s\n' "$2" | sed 's/^/       /'; }
 
 # hook NAME EXPECTED_EXIT JSON — runs guard.sh with JSON on stdin
 hook() {
@@ -428,6 +424,4 @@ grep -q "After the human accepts a chunk" <<< "$last_err" && ok "reason says whe
 (cd "$repo" && bash "$run" stop > /dev/null)
 hook "no run: chunk task completes"        0 "$(task_json 'Chunk 3/3 — screens [medium]')"
 
-echo
-echo "$pass passed, $fail failed"
-[ "$fail" = 0 ]
+finish

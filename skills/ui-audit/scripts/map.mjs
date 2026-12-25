@@ -11,12 +11,13 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { record } from '../../delivery-pipeline/scripts/artifacts.mjs';
+import { stop } from '../../delivery-pipeline/scripts/lib/cli.mjs';
 
 const KINDS = ['page', 'tab', 'dialog', 'form', 'filter', 'table', 'empty', 'menu'];
 const STEPS = ['click', 'fill', 'value', 'press', 'wait', 'goto'];
 const SAFE = /^[A-Za-z0-9_-]+$/;
 const RISKY = /delete|remove|send|save|submit|archive|approve|confirm|invite|pay/i;
-const fail = (message, code) => { console.error(message); process.exit(code); };
+const fail = stop;
 const lines = (text) => text.split('\n').filter(Boolean);
 
 try {

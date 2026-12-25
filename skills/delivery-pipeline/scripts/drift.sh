@@ -26,6 +26,7 @@ if [ -z "$mode" ]; then
   sed -n '2,17p' "$0" | sed 's/^# \{0,1\}//' >&2
   exit 2
 fi
+source "$(dirname "$0")/lib/sha1.sh"
 root=$(git rev-parse --show-toplevel 2>/dev/null || pwd)
 cd "$root" || exit 2
 checks_file="${DRIFT_FILE:-.delivery-skills/drift.checks}"
@@ -50,10 +51,6 @@ indent() {
 }
 
 # ------------------------------------------------------------------ check
-sha1() {
-  if command -v shasum > /dev/null 2>&1; then shasum; else sha1sum; fi
-}
-
 # One "hash  path" line per file under the given paths.
 content_hashes() {
   find "$@" -type f 2>/dev/null | LC_ALL=C sort | while IFS= read -r file; do

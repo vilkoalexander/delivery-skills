@@ -5,8 +5,8 @@ import { join } from 'node:path';
 import { before, describe, test } from 'node:test';
 import { fixture, readJson, run, SKILL, write } from './helpers.mjs';
 
-const browserDir = spawnSync('bash', [join(SKILL, '../ui-audit/scripts/browser.sh'), 'path'], { encoding: 'utf8' }).stdout.trim();
-const skip = existsSync(join(browserDir, 'node_modules/playwright')) ? false : 'browser not installed — run bash skills/ui-audit/scripts/browser.sh ensure';
+const browserDir = spawnSync('bash', [join(SKILL, '../delivery-pipeline/scripts/browser.sh'), 'path'], { encoding: 'utf8' }).stdout.trim();
+const skip = existsSync(join(browserDir, 'node_modules/playwright')) ? false : 'browser not installed — run bash skills/delivery-pipeline/scripts/browser.sh ensure';
 
 const BADGE = "import { Badge } from './Badge';\n\nexport default { title: 'Base/Badge', component: Badge };\n\nexport const Default = {};\nexport const LongLabel = {};\n";
 const stories = (dir, ...args) => run(dir, 'stories.mjs', [...args, '--out', 'out']);

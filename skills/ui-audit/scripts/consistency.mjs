@@ -5,16 +5,15 @@
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { CENSUS_TYPES } from './checks.mjs';
+import { flagOf, readJsonl, stop } from '../../delivery-pipeline/scripts/lib/cli.mjs';
 
 const args = process.argv.slice(2);
-const flag = (name) => (args.includes(name) ? args[args.indexOf(name) + 1] : undefined);
+const flag = flagOf(args);
 const out = flag('--out');
-const fail = (message, code = 2) => { console.error(message); process.exit(code); };
+const fail = stop;
 if (!out) fail('usage: consistency.mjs --out <dir> [--width W]');
 
-const lines = (file) => (existsSync(file) ? readFileSync(file, 'utf8') : '').split('\n').flatMap((l) => {
-  try { return l ? [JSON.parse(l)] : []; } catch { return []; }
-});
+const lines = (file) => readJsonl(file, { tolerant: true });
 const extra = existsSync(join(out, 'census')) ? readdirSync(join(out, 'census')).filter((f) => f.endsWith('.jsonl')).sort() : [];
 const latest = new Map();
 for (const row of [...lines(join(out, 'capture/capture.jsonl')), ...extra.flatMap((f) => lines(join(out, 'census', f)))]) {

@@ -116,7 +116,7 @@ test('shoot with no browser exits 1 and names browser.sh ensure', () => {
   mkdirSync(join(dir, 'delivery-skills-none'));
   const done = run(dir, 'stories.mjs', ['shoot', '--out', 'out'], { CLAUDE_PLUGIN_DATA: join(dir, 'delivery-skills-none') });
   assert.equal(done.code, 1);
-  assert.match(done.err, /^COULD NOT RUN: browser not installed — run bash \S+\/ui-audit\/scripts\/browser\.sh ensure\n$/);
+  assert.match(done.err, /^COULD NOT RUN: browser not installed — run bash \S+\/delivery-pipeline\/scripts\/browser\.sh ensure\n$/);
   assert.equal(existsSync(join(dir, 'out/stories.json')), false);
 });
 

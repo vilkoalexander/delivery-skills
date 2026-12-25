@@ -3,8 +3,8 @@
 set -uo pipefail
 input=$(cat)
 
-run_dir="${DELIVERY_RUN_DIR:-$HOME/.claude/delivery-skills/runs}"
-[ -n "$(ls -A "$run_dir" 2>/dev/null)" ] || exit 0
+# The same default as lib/run.sh, here so that a call outside a run sources nothing.
+[ -n "$(ls -A "${DELIVERY_RUN_DIR:-$HOME/.claude/delivery-skills/runs}" 2>/dev/null)" ] || exit 0
 
 project=""
 if [[ $input =~ \"cwd\":\"([^\"]*)\" ]]; then

@@ -17,15 +17,9 @@
 #        SCAN_TEXT_ONLY=1  use the line patterns even with ast-grep
 set -uo pipefail
 
-file="${1:-}"
-if [ -z "$file" ]; then
-  echo "usage: scan.sh <backend file>" >&2
-  exit 1
-fi
-if [ ! -f "$file" ]; then
-  echo "not found: $file" >&2
-  exit 1
-fi
+here=$(cd "$(dirname "$0")" && pwd)
+. "$here/../../delivery-pipeline/scripts/ast-scan.sh"
+scan_one_file '<backend file>' "${1:-}"
 
 log_call="${LOG_CALL:-(this\.)?(logger|log)\.(fatal|error|warn|info|debug|trace|log|verbose)\(}"
 error_call='(this\.)?(logger|log)\.error\('
@@ -38,49 +32,12 @@ else
   log_function='^(this\s*\.\s*)?(logger|log)\s*\.\s*(fatal|error|warn|info|debug|trace|log|verbose)$'
 fi
 
-here=$(cd "$(dirname "$0")" && pwd)
-work=$(mktemp -d)
-trap 'rm -rf "$work"' EXIT
-
 # The log call and secret names are settings, so the rules run from a filled-in copy.
-. "$here/../../delivery-pipeline/scripts/ast-scan.sh"
 ast_scan "$file" "$(ast_rules "$here" "$work/rules-filled" __LOG_FN__="$log_function" __SECRETS__="$secret_names")" "$work"
 
 echo "scanning: $(basename "$file")"
 echo "$mode_line"
 echo
-
-found_any=0
-
-# flag LABEL [LINES] — prints a finding, with the lines that caused it when there are any
-flag() {
-  printf '## %s\n' "$1"
-  [ -n "${2:-}" ] && printf '%s\n' "$2"
-  printf '\n'
-  found_any=1
-}
-
-# report LABEL REGEX — flags every line of the file that matches
-report() {
-  local matches
-  matches=$(grep -nE "$2" "$file")
-  [ -n "$matches" ] && flag "$1" "$matches"
-}
-
-has() {
-  grep -qE "$1" "$file"
-}
-
-# check LABEL RULE REGEX — the ast-grep rule, or the line pattern
-check() {
-  local hits
-  if [ "$mode" = ast ]; then
-    hits=$(rule_text "$2")
-    [ -n "$hits" ] && flag "$1" "$hits"
-  else
-    report "$1" "$3"
-  fi
-}
 
 # has_code RULE REGEX — true when the rule hit, or a line matches the pattern
 has_code() {

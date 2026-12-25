@@ -1,11 +1,12 @@
 // The stories of a built workshop, from its index.json, and the component of each story.
 import { existsSync, readFileSync } from 'node:fs';
 import { join, posix } from 'node:path';
-import { missingStates } from '../measure.mjs';
+import { missingStates } from './measure.mjs';
 import { Unreadable } from './angular.mjs';
+import { above } from './io.mjs';
+import { keyOf } from './order.mjs';
 
 export { Unreadable };
-export const keyOf = (component) => `${component.file}#${component.name}`;
 const isText = (value) => typeof value === 'string' && value !== '';
 
 // A story id is letters of any script, digits, "-" and "_".
@@ -14,7 +15,6 @@ export const isId = (value) => typeof value === 'string' && /^[\p{L}\p{M}\p{N}_-
 // Each story of <dir>/index.json (version 4 and 5), in the order of the ids. A docs entry is not a story.
 // from: the directory of the workshop from the repository root. An importPath is relative to the directory
 // where the build ran: the workshop, or a workspace above it. With root, the first of these that holds the file is used.
-const above = (dir) => (dir === '.' || dir === '' ? ['.'] : [dir, ...above(posix.dirname(dir))]);
 export function readIndex(dir, from = '.', root = null) {
   const place = (importPath) => {
     const all = above(from).map((base) => posix.normalize(posix.join(base, importPath)));

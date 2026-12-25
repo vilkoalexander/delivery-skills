@@ -38,7 +38,6 @@ target_dir=$target
 [ -d "$target_dir" ] || target_dir=$(dirname "$target")
 root=$(git -C "$target_dir" rev-parse --show-toplevel 2>/dev/null || pwd)
 client_packages="${CLIENT_LIBS:-schemas|types|utils}"
-found_any=0
 here=$(cd "$(dirname "$0")" && pwd)
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
@@ -70,12 +69,6 @@ relative_to_root() {
   '
 }
 
-# flag LABEL LINES — prints a finding with the lines that caused it
-flag() {
-  printf '## %s\n%s\n\n' "$1" "$2"
-  found_any=1
-}
-
 # hits RULE [SEP] — FILE:LINE<SEP>TEXT for each hit of the rule, in file order
 hits() {
   local i n
@@ -99,7 +92,7 @@ check() {
 # report LABEL REGEX — flags every line of the files that matches
 report() {
   local matches
-  matches=$(grep -nE "$2" "${scanned[@]}" /dev/null | relative_to_root)
+  matches=$(grep -nE -- "$2" "${scanned[@]}" /dev/null | relative_to_root)
   [ -n "$matches" ] && flag "$1" "$matches"
 }
 

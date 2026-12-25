@@ -11,18 +11,7 @@ set -uo pipefail
 
 # Output is bounded: INVENTORY_LIMIT lines per section (default 40), overflow
 # reported as a count.
-limit="${INVENTORY_LIMIT:-40}"
-
-cap() {
-  awk -v limit="$limit" '
-    NR <= limit { print; next }
-    END { if (NR > limit) printf "  … +%d more lines (raise INVENTORY_LIMIT=%d to see them)\n", NR - limit, limit }
-  '
-}
-
-indent() {
-  sed 's/^/  /'
-}
+source "$(dirname "${BASH_SOURCE[0]}")/../../delivery-pipeline/scripts/lib/inventory.sh"
 
 yes_or_no() {
   if [ "$1" != 0 ]; then echo yes; else echo NO; fi
@@ -32,7 +21,7 @@ count_lines() {
   wc -l | tr -d ' '
 }
 
-root=$(git rev-parse --show-toplevel 2>/dev/null || pwd)
+root=$(git_root)
 contracts="${1:-}"
 if [ -z "$contracts" ]; then
   for candidate in "$root/libs/shared" "$root/packages/shared" "$root/packages/contracts" "$root/packages" "$root/libs"; do

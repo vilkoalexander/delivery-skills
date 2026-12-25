@@ -12,24 +12,9 @@ set -uo pipefail
 
 # Output is bounded: INVENTORY_LIMIT lines per section (default 40), overflow
 # reported as a count.
-limit="${INVENTORY_LIMIT:-40}"
+source "$(dirname "${BASH_SOURCE[0]}")/../../delivery-pipeline/scripts/lib/inventory.sh"
 
-cap() {
-  awk -v limit="$limit" '
-    NR <= limit { print; next }
-    END { if (NR > limit) printf "  … +%d more lines (raise INVENTORY_LIMIT=%d to see them)\n", NR - limit, limit }
-  '
-}
-
-indent() {
-  sed 's/^/  /'
-}
-
-or_none() {
-  awk '{ print; seen = 1 } END { if (!seen) print "  none" }'
-}
-
-root="${1:-$(git rev-parse --show-toplevel 2>/dev/null || pwd)}"
+root="${1:-$(git_root)}"
 if [ ! -d "$root" ]; then
   echo "not a directory: $root" >&2
   exit 1

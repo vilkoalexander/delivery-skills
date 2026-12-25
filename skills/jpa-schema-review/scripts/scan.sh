@@ -16,91 +16,18 @@
 #        SCAN_TEXT_ONLY=1  use the line patterns even with ast-grep
 set -uo pipefail
 
-file="${1:-}"
-if [ -z "$file" ]; then
-  echo "usage: scan.sh <Entity.java | Repository.java | migration.sql>" >&2
-  exit 1
-fi
-if [ ! -f "$file" ]; then
-  echo "not found: $file" >&2
-  exit 1
-fi
+here=$(cd "$(dirname "$0")" && pwd)
+. "$here/../../delivery-pipeline/scripts/ast-scan.sh"
+scan_one_file '<Entity.java | Repository.java | migration.sql>' "${1:-}"
 
 migration_base="${MIGRATION_BASE:-HEAD}"
 migration_name="${MIGRATION_NAME:-^(V[0-9]+([._][0-9]+)*|U[0-9]+([._][0-9]+)*|R)__[A-Za-z0-9_]+\.sql$}"
-here=$(cd "$(dirname "$0")" && pwd)
-work=$(mktemp -d)
-trap 'rm -rf "$work"' EXIT
-. "$here/../../delivery-pipeline/scripts/ast-scan.sh"
-
-found_any=0
-
-# flag LABEL LINES — prints a finding with the lines that caused it
-flag() {
-  printf '## %s\n%s\n\n' "$1" "$2"
-  found_any=1
-}
-
-# report LABEL REGEX — flags every line of the file that matches
-report() {
-  local matches
-  matches=$(grep -nE -- "$2" "$file")
-  [ -n "$matches" ] && flag "$1" "$matches"
-}
 
 # report_i — report, ignoring case (SQL keywords)
 report_i() {
   local matches
   matches=$(grep -niE -- "$2" "$file")
   [ -n "$matches" ] && flag "$1" "$matches"
-}
-
-has() {
-  grep -qE -- "$1" "$file"
-}
-
-# check LABEL RULE REGEX — one line check: the ast-grep rule, or the line pattern
-check() {
-  local matches
-  if [ "$mode" = ast ]; then
-    matches=$(rule_text "$2")
-    [ -n "$matches" ] && flag "$1" "$matches"
-  else
-    report "$1" "$3"
-  fi
-}
-
-# Prints one row per annotated class, field or method:
-#   LINE <tab> ANNOTATIONS <tab> DECLARATION
-annotated_declarations() {
-  awk '
-    function parens(text) { return gsub(/\(/, "(", text) - gsub(/\)/, ")", text) }
-    function trimmed(text) { gsub(/^[[:space:]]+|[[:space:]]+$/, "", text); return text }
-    {
-      line = trimmed($0)
-      if (declaration != "") {
-        declaration = declaration " " line
-      } else if (annotations != "" && depth > 0) {
-        annotations = annotations " " line
-        depth += parens(line)
-        next
-      } else if (line ~ /^@[A-Za-z]/ && line !~ /^@interface/) {
-        annotations = annotations " " line
-        depth = parens(line)
-        next
-      } else if (annotations == "" || line == "" || line ~ /^(\/\/|\/\*|\*)/) {
-        next
-      } else {
-        declaration = line
-        declared_at = NR
-      }
-      if (declaration ~ /[{;]/) {
-        printf "%d\t%s\t%s\n", declared_at, trimmed(annotations), declaration
-        annotations = ""
-        declaration = ""
-      }
-    }
-  ' "$file"
 }
 
 # rows_where ANNOTATIONS_MATCH [ANNOTATIONS_LACK] — rows as "LINE: annotations  declaration"

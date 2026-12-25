@@ -6,12 +6,12 @@ import { join } from 'node:path';
 import { after, before, describe, test } from 'node:test';
 import { promisify } from 'node:util';
 import { censusScript } from '../../ui-audit/scripts/checks.mjs';
-import { loadBrowser } from '../scripts/stories.mjs';
+import { loadBrowser } from '../scripts/lib/stories.mjs';
 import { project, readJson, run, script, SKILL, write } from './helpers.mjs';
 
 const exec = promisify(execFile);
-const browserDir = spawnSync('bash', [join(SKILL, '../ui-audit/scripts/browser.sh'), 'path'], { encoding: 'utf8' }).stdout.trim();
-const skip = existsSync(join(browserDir, 'node_modules/playwright')) ? false : 'browser not installed — run bash skills/ui-audit/scripts/browser.sh ensure';
+const browserDir = spawnSync('bash', [join(SKILL, '../delivery-pipeline/scripts/browser.sh'), 'path'], { encoding: 'utf8' }).stdout.trim();
+const skip = existsSync(join(browserDir, 'node_modules/playwright')) ? false : 'browser not installed — run bash skills/delivery-pipeline/scripts/browser.sh ensure';
 const MAP = '.delivery-skills/ui-map.json';
 const screenOf = (id) => ({ id, area: 'site', route: `/${id}.html`, params: {}, component: `site/${id}.html`, roles: ['admin'], states: [{ id: 'default', kind: 'page', reach: [], write: false }] });
 const PEOPLE = 'local/people/default/admin/1280';

@@ -20,26 +20,16 @@
 # file's language; every other check reads lines. The second line says which.
 set -uo pipefail
 
-file="${1:-}"
-if [ -z "$file" ]; then
-  echo "usage: scan.sh <source file>" >&2
-  exit 1
-fi
-if [ ! -f "$file" ]; then
-  echo "not found: $file" >&2
-  exit 1
-fi
-
 here=$(cd "$(dirname "$0")" && pwd)
-work=$(mktemp -d)
-trap 'rm -rf "$work"' EXIT
+. "$here/../../delivery-pipeline/scripts/ast-scan.sh"
+scan_one_file '<source file>' "${1:-}"
+
 case "$file" in
   *.ts|*.tsx|*.mts|*.cts|*.js|*.jsx|*.mjs|*.cjs) lang=js ;;
   *.java) lang=java ;;
   *) lang=other ;;
 esac
 
-. "$here/../../delivery-pipeline/scripts/ast-scan.sh"
 ast_scan "$file" "$here/sgconfig.yml" "$work"
 
 input="(req|request|ctx|body|query|params|dto|input|payload${INPUT:+|$INPUT})"
@@ -47,16 +37,6 @@ from_input="\\b$input\\b"
 written="(req\\.body|request\\.body|body|dto|input|payload${INPUT:+|$INPUT})"
 default_guard='@UseGuards|@Public|@Roles|@Auth|@Permissions|@PreAuthorize|@Secured|@RolesAllowed|@PermitAll'
 guard="${GUARD-$default_guard}"
-
-found_any=0
-
-# flag LABEL [LINES] — prints a finding, with the lines that caused it when there are any
-flag() {
-  printf '## %s\n' "$1"
-  [ -n "${2:-}" ] && printf '%s\n' "$2"
-  printf '\n'
-  found_any=1
-}
 
 # report LABEL REGEX [i] — flags every line of the file that matches
 report() {
@@ -83,10 +63,6 @@ check() {
   else
     report "$1" "$3" "${4:-}"
   fi
-}
-
-has() {
-  grep -qE -- "$1" "$file"
 }
 
 has_i() {

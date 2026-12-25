@@ -10,18 +10,7 @@ set -uo pipefail
 
 # Output is bounded: INVENTORY_LIMIT lines per section (default 40), overflow
 # reported as a count.
-limit="${INVENTORY_LIMIT:-40}"
-
-cap() {
-  awk -v limit="$limit" '
-    NR <= limit { print; next }
-    END { if (NR > limit) printf "  … +%d more lines (raise INVENTORY_LIMIT=%d to see them)\n", NR - limit, limit }
-  '
-}
-
-indent() {
-  sed 's/^/  /'
-}
+source "$(dirname "${BASH_SOURCE[0]}")/../../delivery-pipeline/scripts/lib/inventory.sh"
 
 count_files() {
   find "$1" -name "$2" | wc -l | tr -d ' '
@@ -33,7 +22,7 @@ exported_names() {
   grep -rhoE "${declaration}[A-Za-z0-9_]+" "$1" 2>/dev/null | sed -E "s/^$declaration//" | LC_ALL=C sort -u
 }
 
-root=$(git rev-parse --show-toplevel 2>/dev/null || pwd)
+root=$(git_root)
 source "$(dirname "${BASH_SOURCE[0]}")/../../delivery-pipeline/scripts/lib/scope.sh"
 has_app_module() { [ -f "$1/app.module.ts" ]; }
 app="${1:-$(scope_of "$root" has_app_module)}"

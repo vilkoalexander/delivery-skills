@@ -66,7 +66,7 @@ test('the stage build shows how many components of the chunks are stable', () =>
   write(dir, { 'out/chunks.json': { ...list, proposal: 'f'.repeat(64) } });
   assert.match(state(dir, 'status').out, /^STAGE: build — chunks\.json is for another proposal\nAPPROVED: /);
   write(dir, { 'out/chunks.json': '[' });
-  assert.deepEqual([state(dir, 'status').code, state(dir, 'status').err.split(':')[0]], [2, 'chunks.json']);
+  assert.deepEqual([state(dir, 'status').code, state(dir, 'status').err.split(':')[0]], [2, 'out/chunks.json']);
   write(dir, { 'out/chunks.json': list, 'out/proposal.json': '{"a":2}' });
   assert.equal(state(dir, 'status').out.split('\n')[0], 'STAGE: design');
 });

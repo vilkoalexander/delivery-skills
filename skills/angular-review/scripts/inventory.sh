@@ -11,17 +11,10 @@ set -uo pipefail
 
 # Output is bounded: INVENTORY_LIMIT lines per section (default 40), overflow
 # reported as a count. INVENTORY_DOCS=1 adds doc-comment lines where supported.
-limit="${INVENTORY_LIMIT:-40}"
+source "$(dirname "${BASH_SOURCE[0]}")/../../delivery-pipeline/scripts/lib/inventory.sh"
 show_docs="${INVENTORY_DOCS:-0}"
 
-cap() {
-  awk -v limit="$limit" '
-    NR <= limit { print; next }
-    END { if (NR > limit) printf "  … +%d more lines (raise INVENTORY_LIMIT=%d to see them)\n", NR - limit, limit }
-  '
-}
-
-root=$(git rev-parse --show-toplevel 2>/dev/null || pwd)
+root=$(git_root)
 source "$(dirname "${BASH_SOURCE[0]}")/../../delivery-pipeline/scripts/lib/scope.sh"
 has_app_folder() { [ -d "$1/src/app" ]; }
 

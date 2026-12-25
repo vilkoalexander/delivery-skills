@@ -1,23 +1,19 @@
 #!/usr/bin/env bash
 set -uo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
+source "$here/../scripts/test-lib.sh"
 root=$(cd "$here/.." && pwd)
 emit="$root/hooks/emit.sh"
 guard="$root/hooks/guard.sh"
 run="$root/skills/chunked-delivery/scripts/run.sh"
-tmp=$(mktemp -d)
-trap 'rm -rf "$tmp"' EXIT
 
 export DELIVERY_RUN_DIR="$tmp/state/runs"
+unset DELIVERY_EVENTS_DIR
 events="$tmp/state/events"
 repo="$tmp/repo"
 mkdir -p "$repo" && git -C "$repo" init -q
 export CLAUDE_PROJECT_DIR="$repo"
 
-pass=0; fail=0
-ok()  { pass=$((pass+1)); echo "ok   - $1"; }
-nok() { fail=$((fail+1)); echo "FAIL - $1: $2"; }
-eq()  { if [ "$2" = "$3" ]; then ok "$1"; else nok "$1" "got '$2', wanted '$3'"; fi; }
 file() { ls "$events"/*.jsonl 2>/dev/null | head -1; }
 last() { tail -n 1 "$(file)" | jq -r "$1"; }
 lines() { local f; f=$(file); if [ -n "$f" ]; then wc -l < "$f" | tr -d ' '; else echo 0; fi; }
@@ -134,6 +130,4 @@ printf '{"project":"%s","started":"2026-01-01T00:00:00Z"}\n' "$repo" > "$DELIVER
 send "$(ev Stop)"
 eq "a marker with no run id logs nothing" "$(ls "$events" | wc -l | tr -d ' ')" 1
 
-echo
-echo "passed: $pass  failed: $fail"
-[ "$fail" = 0 ]
+finish

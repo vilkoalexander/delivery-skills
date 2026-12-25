@@ -10,15 +10,9 @@
 # Env:   HTMX_VERSION  2 or 4, when detection from the repository is wrong
 set -uo pipefail
 
-file="${1:-}"
-if [ -z "$file" ]; then
-  echo "usage: scan.sh <template>" >&2
-  exit 1
-fi
-if [ ! -f "$file" ]; then
-  echo "not found: $file" >&2
-  exit 1
-fi
+here=$(cd "$(dirname "$0")" && pwd)
+. "$here/../../delivery-pipeline/scripts/ast-scan.sh"
+scan_one_file '<template>' "${1:-}"
 
 root=$(git -C "$(dirname "$file")" rev-parse --show-toplevel 2>/dev/null || dirname "$file")
 
@@ -57,10 +51,7 @@ case "$major" in
 esac
 echo
 
-found_any=0
-
-clean=$(mktemp)
-trap 'rm -f "$clean"' EXIT
+clean=$work/clean
 
 # Blanks <!-- -->, {{/* */}} and {# #} comments, keeping the line count.
 awk '
@@ -87,12 +78,6 @@ awk '
     print out
   }
 ' "$file" > "$clean"
-
-# flag LABEL LINES — prints a finding with the lines that caused it
-flag() {
-  printf '## %s\n%s\n\n' "$1" "$2"
-  found_any=1
-}
 
 # report LABEL REGEX — flags every line that matches outside a comment, as written in the file
 report() {

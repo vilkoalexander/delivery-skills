@@ -129,8 +129,8 @@ Later audits use the map again:
 
 ### 4. Capture
 
-1. Run `bash $UI/scripts/browser.sh ensure`. It vets Playwright 1.66.0 and
-   axe with dep-vet on each run. It installs them in the plugin data
+1. Run `bash ${CLAUDE_PLUGIN_ROOT}/skills/delivery-pipeline/scripts/browser.sh ensure`.
+   It vets Playwright 1.66.0 and axe with dep-vet on each run. It installs them in the plugin data
    directory, never in the project. Continue only after `BROWSER: ready`.
 2. Start the app as `verify.md` says. Run its doctor.
 3. If the layer has `seed` and the instance has `shared: false`, run the

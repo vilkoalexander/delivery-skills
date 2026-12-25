@@ -18,22 +18,13 @@
 #        SCAN_TEXT_ONLY=1  use the line patterns even with ast-grep
 set -uo pipefail
 
-file="${1:-}"
-if [ -z "$file" ]; then
-  echo "usage: scan.sh <File.java>" >&2
-  exit 1
-fi
-if [ ! -f "$file" ]; then
-  echo "not found: $file" >&2
-  exit 1
-fi
+here=$(cd "$(dirname "$0")" && pwd)
+. "$here/../../delivery-pipeline/scripts/ast-scan.sh"
+scan_one_file '<File.java>' "${1:-}"
 
 authz="${AUTHZ-@PreAuthorize|@PostAuthorize|@Secured|@RolesAllowed|@PermitAll}"
 remote_call="${REMOTE_CALL:-[hH]ttpClient|newCall\(|[rR]estTemplate|[rR]estClient|[wW]ebClient|[fF]eignClient|[mM]inioClient|[sS]3Client|\.putObject\(|\.getObject\(|[tT]elegram|[mM]ailSender|\.exchange\(|\.retrieve\(}"
 proxied='@Transactional|@Async|@Cacheable|@CacheEvict|@CachePut|@Retryable|@PreAuthorize|@PostAuthorize'
-here=$(cd "$(dirname "$0")" && pwd)
-work=$(mktemp -d)
-trap 'rm -rf "$work"' EXIT
 
 # AUTHZ comes from the project, so its rule is written for each run.
 yaml_quote() { local q="'"; printf "'%s'" "${1//$q/$q$q}"; }
@@ -69,23 +60,7 @@ rule:
 YAML
 fi
 
-. "$here/../../delivery-pipeline/scripts/ast-scan.sh"
 ast_scan "$file" "$work/sgconfig.yml" "$work"
-
-found_any=0
-
-# flag LABEL LINES — prints a finding with the lines that caused it
-flag() {
-  printf '## %s\n%s\n\n' "$1" "$2"
-  found_any=1
-}
-
-# report LABEL REGEX — flags every line of the file that matches
-report() {
-  local matches
-  matches=$(grep -nE -- "$2" "$file")
-  [ -n "$matches" ] && flag "$1" "$matches"
-}
 
 # report_code LABEL REGEX — like report, but text inside string literals does not count
 report_code() {
@@ -100,10 +75,6 @@ report_code() {
   [ -n "$matches" ] && flag "$1" "$matches"
 }
 
-has() {
-  grep -qE -- "$1" "$file"
-}
-
 # code_hits RULE REGEX — "LINE: text" for each hit line whose code, without strings and // comments, matches
 code_hits() {
   HIT="$(rule_lines "$1")" REGEX=$2 awk '
@@ -113,40 +84,6 @@ code_hits() {
       gsub(/"([^"\\]|\\.)*"/, "\"\"", code)
       sub(/\/\/.*/, "", code)
       if (code ~ ENVIRON["REGEX"]) printf "%d: %s\n", NR, $0
-    }
-  ' "$file"
-}
-
-# Prints one row per annotated class, field or method:
-#   LINE <tab> ANNOTATIONS <tab> DECLARATION
-# A declaration that wraps is joined up to its "{" or ";".
-annotated_declarations() {
-  awk '
-    function parens(text) { return gsub(/\(/, "(", text) - gsub(/\)/, ")", text) }
-    function trimmed(text) { gsub(/^[[:space:]]+|[[:space:]]+$/, "", text); return text }
-    {
-      line = trimmed($0)
-      if (declaration != "") {
-        declaration = declaration " " line
-      } else if (annotations != "" && depth > 0) {
-        annotations = annotations " " line
-        depth += parens(line)
-        next
-      } else if (line ~ /^@[A-Za-z]/ && line !~ /^@interface/) {
-        annotations = annotations " " line
-        depth = parens(line)
-        next
-      } else if (annotations == "" || line == "" || line ~ /^(\/\/|\/\*|\*)/) {
-        next
-      } else {
-        declaration = line
-        declared_at = NR
-      }
-      if (declaration ~ /[{;]/) {
-        printf "%d\t%s\t%s\n", declared_at, trimmed(annotations), declaration
-        annotations = ""
-        declaration = ""
-      }
     }
   ' "$file"
 }

@@ -1,0 +1,352 @@
+{
+  "at": "<time>",
+  "commit": "<commit>",
+  "numbers": {
+    "usage": 50,
+    "conformance": 0,
+    "rawValues": 6,
+    "direction": 0,
+    "stable": 0,
+    "total": 3
+  },
+  "system": [
+    {
+      "id": "usage",
+      "how": "measured",
+      "status": "fail",
+      "detail": "ui-button 50%"
+    },
+    {
+      "id": "conformance",
+      "how": "measured",
+      "status": "pass",
+      "detail": ""
+    },
+    {
+      "id": "raw-values",
+      "how": "measured",
+      "status": "fail",
+      "detail": "6 in 2 files"
+    },
+    {
+      "id": "scale-ratio",
+      "how": "measured",
+      "status": "fail",
+      "detail": "spacing 5 values, 2 tokens"
+    },
+    {
+      "id": "token-misuse",
+      "how": "measured",
+      "status": "pass",
+      "detail": ""
+    },
+    {
+      "id": "direction",
+      "how": "measured",
+      "status": "pass",
+      "detail": ""
+    },
+    {
+      "id": "duplicates",
+      "how": "judged",
+      "status": "to-judge",
+      "detail": ""
+    },
+    {
+      "id": "stable-share",
+      "how": "measured",
+      "status": "fail",
+      "detail": "0 of 3"
+    },
+    {
+      "id": "workshop-builds",
+      "how": "measured",
+      "status": "not-measured",
+      "detail": "needs the workshop"
+    },
+    {
+      "id": "naming",
+      "how": "judged",
+      "status": "to-judge",
+      "detail": ""
+    }
+  ],
+  "components": [
+    {
+      "name": "BadgeComponent",
+      "file": "libs/ui/badge/badge.component.ts",
+      "layer": "base",
+      "status": "candidate",
+      "lines": [
+        {
+          "id": "tokens-only",
+          "how": "measured",
+          "status": "fail",
+          "detail": "3 raw values: libs/ui/badge/badge.component.ts:8, libs/ui/badge/badge.component.ts:8, libs/ui/badge/badge.component.ts:8"
+        },
+        {
+          "id": "no-product",
+          "how": "measured",
+          "status": "fail",
+          "detail": "@app/api"
+        },
+        {
+          "id": "composes-lower",
+          "how": "measured",
+          "status": "not-applicable",
+          "detail": ""
+        },
+        {
+          "id": "states",
+          "how": "measured",
+          "status": "fail",
+          "detail": "no story for: default, disabled"
+        },
+        {
+          "id": "content",
+          "how": "measured",
+          "status": "fail",
+          "detail": "no story named: long, short, empty"
+        },
+        {
+          "id": "narrow",
+          "how": "measured",
+          "status": "not-measured",
+          "detail": "needs the workshop"
+        },
+        {
+          "id": "axe",
+          "how": "measured",
+          "status": "not-measured",
+          "detail": "needs the workshop"
+        },
+        {
+          "id": "keyboard",
+          "how": "measured",
+          "status": "not-measured",
+          "detail": "needs the workshop"
+        },
+        {
+          "id": "typed-inputs",
+          "how": "measured",
+          "status": "pass",
+          "detail": ""
+        },
+        {
+          "id": "no-passthrough",
+          "how": "measured",
+          "status": "fail",
+          "detail": "class"
+        },
+        {
+          "id": "text-inputs",
+          "how": "measured",
+          "status": "pass",
+          "detail": ""
+        },
+        {
+          "id": "baseline",
+          "how": "measured",
+          "status": "not-measured",
+          "detail": "needs the workshop"
+        },
+        {
+          "id": "family",
+          "how": "judged",
+          "status": "not-measured",
+          "detail": "no stories"
+        },
+        {
+          "id": "composes",
+          "how": "judged",
+          "status": "not-measured",
+          "detail": "no stories"
+        }
+      ]
+    },
+    {
+      "name": "ButtonComponent",
+      "file": "libs/ui/button/button.component.ts",
+      "layer": "base",
+      "status": "candidate",
+      "lines": [
+        {
+          "id": "tokens-only",
+          "how": "measured",
+          "status": "pass",
+          "detail": ""
+        },
+        {
+          "id": "no-product",
+          "how": "measured",
+          "status": "pass",
+          "detail": ""
+        },
+        {
+          "id": "composes-lower",
+          "how": "measured",
+          "status": "not-applicable",
+          "detail": ""
+        },
+        {
+          "id": "states",
+          "how": "measured",
+          "status": "fail",
+          "detail": "no story for: size=sm, size=md, variant=secondary"
+        },
+        {
+          "id": "content",
+          "how": "measured",
+          "status": "not-applicable",
+          "detail": ""
+        },
+        {
+          "id": "narrow",
+          "how": "measured",
+          "status": "not-measured",
+          "detail": "needs the workshop"
+        },
+        {
+          "id": "axe",
+          "how": "measured",
+          "status": "not-measured",
+          "detail": "needs the workshop"
+        },
+        {
+          "id": "keyboard",
+          "how": "measured",
+          "status": "not-measured",
+          "detail": "needs the workshop"
+        },
+        {
+          "id": "typed-inputs",
+          "how": "measured",
+          "status": "pass",
+          "detail": ""
+        },
+        {
+          "id": "no-passthrough",
+          "how": "measured",
+          "status": "pass",
+          "detail": ""
+        },
+        {
+          "id": "text-inputs",
+          "how": "measured",
+          "status": "pass",
+          "detail": ""
+        },
+        {
+          "id": "baseline",
+          "how": "measured",
+          "status": "not-measured",
+          "detail": "needs the workshop"
+        },
+        {
+          "id": "family",
+          "how": "judged",
+          "status": "to-judge",
+          "detail": ""
+        },
+        {
+          "id": "composes",
+          "how": "judged",
+          "status": "to-judge",
+          "detail": ""
+        }
+      ]
+    },
+    {
+      "name": "TableComponent",
+      "file": "libs/ui/table/table.component.ts",
+      "layer": "base",
+      "status": "candidate",
+      "lines": [
+        {
+          "id": "tokens-only",
+          "how": "measured",
+          "status": "pass",
+          "detail": ""
+        },
+        {
+          "id": "no-product",
+          "how": "measured",
+          "status": "pass",
+          "detail": ""
+        },
+        {
+          "id": "composes-lower",
+          "how": "measured",
+          "status": "not-applicable",
+          "detail": ""
+        },
+        {
+          "id": "states",
+          "how": "measured",
+          "status": "fail",
+          "detail": "no story for: default, disabled"
+        },
+        {
+          "id": "content",
+          "how": "measured",
+          "status": "fail",
+          "detail": "no story named: long, short, empty"
+        },
+        {
+          "id": "narrow",
+          "how": "measured",
+          "status": "not-measured",
+          "detail": "needs the workshop"
+        },
+        {
+          "id": "axe",
+          "how": "measured",
+          "status": "not-measured",
+          "detail": "needs the workshop"
+        },
+        {
+          "id": "keyboard",
+          "how": "measured",
+          "status": "not-measured",
+          "detail": "needs the workshop"
+        },
+        {
+          "id": "typed-inputs",
+          "how": "measured",
+          "status": "pass",
+          "detail": ""
+        },
+        {
+          "id": "no-passthrough",
+          "how": "measured",
+          "status": "pass",
+          "detail": ""
+        },
+        {
+          "id": "text-inputs",
+          "how": "measured",
+          "status": "fail",
+          "detail": "1 literal texts"
+        },
+        {
+          "id": "baseline",
+          "how": "measured",
+          "status": "not-measured",
+          "detail": "needs the workshop"
+        },
+        {
+          "id": "family",
+          "how": "judged",
+          "status": "not-measured",
+          "detail": "no stories"
+        },
+        {
+          "id": "composes",
+          "how": "judged",
+          "status": "not-measured",
+          "detail": "no stories"
+        }
+      ]
+    }
+  ]
+}

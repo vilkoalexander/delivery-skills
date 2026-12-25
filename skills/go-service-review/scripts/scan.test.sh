@@ -3,9 +3,6 @@ here=$(cd "$(dirname "$0")" && pwd)
 source "$here/../../../scripts/test-lib.sh"
 scan="$here/scan.sh"
 
-flags()   { sees "$1" "^## $1" "$out"; }
-unflags() { misses "no: $1" "^## $1" "$out"; }
-
 new_repo shop
 printf 'module shop\n\ngo 1.27\n' > go.mod
 mkdir -p internal/cart internal/order cmd/server

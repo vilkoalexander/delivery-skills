@@ -1,0 +1,43 @@
+{
+  "unsorted": [],
+  "lines": [
+    {
+      "scope": "ButtonComponent",
+      "id": "family",
+      "question": "Do the states and variants of this component use the same tokens for the same job, and does each variant differ from the others for a reason that its name gives?",
+      "evidence": [
+        "libs/ui/button/button.component.ts",
+        "libs/ui/button/button.component.html",
+        "libs/ui/button/button.component.scss",
+        "libs/ui/button/button.stories.ts"
+      ]
+    },
+    {
+      "scope": "ButtonComponent",
+      "id": "composes",
+      "question": "Does a story show this component beside or inside another component, and does the component set no margin and no fixed width that the parent must undo?",
+      "evidence": [
+        "libs/ui/button/button.component.ts",
+        "libs/ui/button/button.component.html",
+        "libs/ui/button/button.component.scss",
+        "libs/ui/button/button.stories.ts"
+      ]
+    },
+    {
+      "scope": "system",
+      "id": "duplicates",
+      "question": "Does the inventory hold two components that do the same job for the user, under different names or in different directories? Name them.",
+      "evidence": [
+        "out/inventory.json"
+      ]
+    },
+    {
+      "scope": "system",
+      "id": "naming",
+      "question": "Do the token names say what a value is for and not what it is, and do the steps of each scale follow one rule?",
+      "evidence": [
+        "libs/ui/tokens/tokens.css"
+      ]
+    }
+  ]
+}

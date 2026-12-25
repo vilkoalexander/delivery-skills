@@ -1,19 +1,14 @@
 #!/usr/bin/env bash
 set -uo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
+source "$here/../../../scripts/test-lib.sh"
 script="$here/drift.sh"
-tmp=$(mktemp -d)
-trap 'rm -rf "$tmp"' EXIT
 
 repo="$tmp/repo"
 mkdir -p "$repo/.delivery-skills" "$repo/gen" "$repo/apps/mobile" && git -C "$repo" init -q
 cd "$repo" || exit 1
 checks=.delivery-skills/drift.checks
 
-pass=0; fail=0
-ok()  { pass=$((pass+1)); echo "ok   - $1"; }
-nok() { fail=$((fail+1)); echo "FAIL - $1: $2"; }
-eq()  { if [ "$2" = "$3" ]; then ok "$1"; else nok "$1" "got '$2', wanted '$3'"; fi; }
 has() { if grep -q -- "$2" "$tmp/out"; then ok "$1"; else nok "$1" "no '$2' in: $(cat "$tmp/out")"; fi; }
 hasnt() { if grep -q -- "$2" "$tmp/out"; then nok "$1" "found '$2'"; else ok "$1"; fi; }
 run() { bash "$script" "$@" > "$tmp/out" 2>&1; echo $?; }
@@ -95,6 +90,4 @@ has "shows the declared command" "npx prisma migrate diff --exit-code"
 
 eq "unknown mode is a usage error" "$(run nonsense)" 2
 
-echo
-echo "passed: $pass  failed: $fail"
-[ "$fail" = 0 ]
+finish

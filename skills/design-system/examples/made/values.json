@@ -1,0 +1,291 @@
+{
+  "tailwind": false,
+  "textStyles": [],
+  "families": {
+    "colour": [
+      {
+        "value": "#1a73e8",
+        "count": 2,
+        "defined": 1,
+        "props": {
+          "color": 1
+        },
+        "files": 2,
+        "where": [
+          "apps/web/src/app/people/people.page.scss:2",
+          "libs/ui/tokens/tokens.css:2"
+        ]
+      },
+      {
+        "value": "#cc0000",
+        "count": 1,
+        "defined": 0,
+        "props": {
+          "color": 1
+        },
+        "files": 1,
+        "where": [
+          "libs/ui/badge/badge.component.ts:8"
+        ]
+      },
+      {
+        "value": "#ffffff",
+        "count": 1,
+        "defined": 1,
+        "props": {},
+        "files": 1,
+        "where": [
+          "libs/ui/tokens/tokens.css:4"
+        ]
+      }
+    ],
+    "font-family": [],
+    "font-size": [
+      {
+        "value": "20px",
+        "count": 1,
+        "defined": 1,
+        "props": {},
+        "files": 1,
+        "where": [
+          "libs/ui/tokens/tokens.css:8"
+        ]
+      }
+    ],
+    "font-weight": [],
+    "line-height": [],
+    "letter-spacing": [],
+    "spacing": [
+      {
+        "value": "13px",
+        "count": 1,
+        "defined": 0,
+        "props": {
+          "margin": 1
+        },
+        "files": 1,
+        "where": [
+          "apps/web/src/app/people/people.page.scss:3"
+        ]
+      },
+      {
+        "value": "2px",
+        "count": 1,
+        "defined": 0,
+        "props": {
+          "padding": 1
+        },
+        "files": 1,
+        "where": [
+          "libs/ui/badge/badge.component.ts:8"
+        ]
+      },
+      {
+        "value": "6px",
+        "count": 1,
+        "defined": 0,
+        "props": {
+          "padding": 1
+        },
+        "files": 1,
+        "where": [
+          "libs/ui/badge/badge.component.ts:8"
+        ]
+      },
+      {
+        "value": "4px",
+        "count": 1,
+        "defined": 1,
+        "props": {},
+        "files": 1,
+        "where": [
+          "libs/ui/tokens/tokens.css:5"
+        ]
+      },
+      {
+        "value": "8px",
+        "count": 1,
+        "defined": 1,
+        "props": {},
+        "files": 1,
+        "where": [
+          "libs/ui/tokens/tokens.css:6"
+        ]
+      }
+    ],
+    "radius": [
+      {
+        "value": "4px",
+        "count": 1,
+        "defined": 1,
+        "props": {},
+        "files": 1,
+        "where": [
+          "libs/ui/tokens/tokens.css:7"
+        ]
+      }
+    ],
+    "border-width": [],
+    "shadow": [],
+    "opacity": [],
+    "z-index": [],
+    "breakpoint": [],
+    "duration": [],
+    "easing": []
+  },
+  "variables": [
+    {
+      "name": "--blue-600",
+      "kind": "css",
+      "value": "#1a73e8",
+      "literal": "#1a73e8",
+      "family": "colour",
+      "token": true,
+      "file": "libs/ui/tokens/tokens.css",
+      "line": 2,
+      "uses": 1,
+      "props": {}
+    },
+    {
+      "name": "--primary",
+      "kind": "css",
+      "value": "var(--blue-600)",
+      "literal": null,
+      "family": "colour",
+      "token": true,
+      "file": "libs/ui/tokens/tokens.css",
+      "line": 3,
+      "uses": 1,
+      "props": {
+        "background": 1
+      }
+    },
+    {
+      "name": "--text-on-primary",
+      "kind": "css",
+      "value": "#ffffff",
+      "literal": "#ffffff",
+      "family": "colour",
+      "token": true,
+      "file": "libs/ui/tokens/tokens.css",
+      "line": 4,
+      "uses": 1,
+      "props": {
+        "color": 1
+      }
+    },
+    {
+      "name": "--gap-sm",
+      "kind": "css",
+      "value": "4px",
+      "literal": "4px",
+      "family": "spacing",
+      "token": true,
+      "file": "libs/ui/tokens/tokens.css",
+      "line": 5,
+      "uses": 1,
+      "props": {
+        "padding": 1
+      }
+    },
+    {
+      "name": "--gap-md",
+      "kind": "css",
+      "value": "8px",
+      "literal": "8px",
+      "family": "spacing",
+      "token": true,
+      "file": "libs/ui/tokens/tokens.css",
+      "line": 6,
+      "uses": 1,
+      "props": {
+        "padding": 1
+      }
+    },
+    {
+      "name": "--radius-md",
+      "kind": "css",
+      "value": "4px",
+      "literal": "4px",
+      "family": "radius",
+      "token": true,
+      "file": "libs/ui/tokens/tokens.css",
+      "line": 7,
+      "uses": 1,
+      "props": {
+        "border-radius": 1
+      }
+    },
+    {
+      "name": "--font-size-lg",
+      "kind": "css",
+      "value": "20px",
+      "literal": "20px",
+      "family": "font-size",
+      "token": true,
+      "file": "libs/ui/tokens/tokens.css",
+      "line": 8,
+      "uses": 1,
+      "props": {
+        "font-size": 1
+      }
+    }
+  ],
+  "raw": [
+    {
+      "file": "apps/web/src/app/people/people.page.scss",
+      "line": 2,
+      "prop": "color",
+      "value": "#1a73e8",
+      "family": "colour",
+      "layer": "pages",
+      "why": "literal"
+    },
+    {
+      "file": "apps/web/src/app/people/people.page.scss",
+      "line": 3,
+      "prop": "margin",
+      "value": "13px",
+      "family": "spacing",
+      "layer": "pages",
+      "why": "literal"
+    },
+    {
+      "file": "apps/web/src/app/people/people.page.scss",
+      "line": 6,
+      "prop": "font-size",
+      "value": "var(--font-size-lg)",
+      "family": "font-size",
+      "layer": "pages",
+      "why": "look"
+    },
+    {
+      "file": "libs/ui/badge/badge.component.ts",
+      "line": 8,
+      "prop": "color",
+      "value": "#c00",
+      "family": "colour",
+      "layer": "base",
+      "why": "literal"
+    },
+    {
+      "file": "libs/ui/badge/badge.component.ts",
+      "line": 8,
+      "prop": "padding",
+      "value": "2px 6px",
+      "family": "spacing",
+      "layer": "base",
+      "why": "literal"
+    },
+    {
+      "file": "libs/ui/badge/badge.component.ts",
+      "line": 8,
+      "prop": "padding",
+      "value": "2px 6px",
+      "family": "spacing",
+      "layer": "base",
+      "why": "literal"
+    }
+  ],
+  "notRead": []
+}

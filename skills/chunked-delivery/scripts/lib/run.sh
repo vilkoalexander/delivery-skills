@@ -18,8 +18,10 @@ run_log="${DELIVERY_LOG:-$(dirname "$run_dir")/log.jsonl}"
 run_root=""
 run_marker=""
 
+source "$(dirname "${BASH_SOURCE[0]}")/../../../delivery-pipeline/scripts/lib/sha1.sh"
+
 run_short_hash() {
-  if command -v shasum > /dev/null 2>&1; then shasum; else sha1sum; fi | cut -c1-12
+  sha1 | cut -c1-12
 }
 
 run_marker_of() {

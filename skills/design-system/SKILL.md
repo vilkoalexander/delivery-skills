@@ -188,7 +188,7 @@ plan and the checks.
    the stage needs the approval of Stop 1.
 2. `node $DS/scripts/proposal.mjs check --out $OUT`. On exit 2, the
    repository changed under the proposal: do the stage `design` again.
-3. `bash ${CLAUDE_PLUGIN_ROOT}/skills/ui-audit/scripts/browser.sh ensure`,
+3. `bash ${CLAUDE_PLUGIN_ROOT}/skills/delivery-pipeline/scripts/browser.sh ensure`,
    then `node $DS/scripts/screens.mjs baseline --out $OUT`: the screens
    before a file changes. `COULD NOT RUN: no map` means that the UI audit
    did not run: do its steps 2 to 4, then this step again. On exit 1 with

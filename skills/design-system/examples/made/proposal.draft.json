@@ -1,0 +1,425 @@
+{
+  "stack": "angular",
+  "library": null,
+  "scales": [
+    {
+      "family": "colour",
+      "tokens": [
+        {
+          "id": "colour:#1a73e8",
+          "value": "#1a73e8",
+          "name": "--blue-600",
+          "aliases": [],
+          "source": "existing",
+          "from": [
+            "--blue-600"
+          ],
+          "where": [
+            "libs/ui/tokens/tokens.css:2",
+            "apps/web/src/app/people/people.page.scss:2",
+            "libs/ui/tokens/tokens.css:2"
+          ],
+          "uses": 2,
+          "props": {
+            "color": 1
+          },
+          "role": "text"
+        },
+        {
+          "id": "colour:#ffffff",
+          "value": "#ffffff",
+          "name": "--text-on-primary",
+          "aliases": [],
+          "source": "existing",
+          "from": [
+            "--text-on-primary"
+          ],
+          "where": [
+            "libs/ui/tokens/tokens.css:4",
+            "libs/ui/tokens/tokens.css:4"
+          ],
+          "uses": 1,
+          "props": {
+            "color": 1
+          },
+          "role": "text"
+        },
+        {
+          "id": "colour:var(--blue-600)",
+          "value": "var(--blue-600)",
+          "name": "--primary",
+          "aliases": [],
+          "source": "existing",
+          "from": [
+            "--primary"
+          ],
+          "where": [
+            "libs/ui/tokens/tokens.css:3"
+          ],
+          "uses": 1,
+          "props": {
+            "background": 1
+          },
+          "role": "surface"
+        }
+      ],
+      "single": [
+        {
+          "id": "colour:#cc0000",
+          "value": "#cc0000",
+          "name": "red-600",
+          "aliases": [],
+          "source": "new",
+          "from": [
+            "libs/ui/badge/badge.component.ts:8"
+          ],
+          "where": [
+            "libs/ui/badge/badge.component.ts:8"
+          ],
+          "uses": 1,
+          "props": {
+            "color": 1
+          }
+        }
+      ],
+      "near": [],
+      "nearNotShown": 0,
+      "rolesNotAsked": 0
+    },
+    {
+      "family": "font-family",
+      "tokens": [],
+      "single": [],
+      "near": [],
+      "nearNotShown": 0,
+      "rolesNotAsked": 0
+    },
+    {
+      "family": "font-size",
+      "tokens": [
+        {
+          "id": "font-size:20px",
+          "value": "20px",
+          "name": "--font-size-lg",
+          "aliases": [],
+          "source": "existing",
+          "from": [
+            "--font-size-lg"
+          ],
+          "where": [
+            "libs/ui/tokens/tokens.css:8",
+            "libs/ui/tokens/tokens.css:8"
+          ],
+          "uses": 1,
+          "props": {
+            "font-size": 1
+          },
+          "role": "none"
+        }
+      ],
+      "single": [],
+      "near": [],
+      "nearNotShown": 0,
+      "rolesNotAsked": 0
+    },
+    {
+      "family": "font-weight",
+      "tokens": [],
+      "single": [],
+      "near": [],
+      "nearNotShown": 0,
+      "rolesNotAsked": 0
+    },
+    {
+      "family": "line-height",
+      "tokens": [],
+      "single": [],
+      "near": [],
+      "nearNotShown": 0,
+      "rolesNotAsked": 0
+    },
+    {
+      "family": "letter-spacing",
+      "tokens": [],
+      "single": [],
+      "near": [],
+      "nearNotShown": 0,
+      "rolesNotAsked": 0
+    },
+    {
+      "family": "spacing",
+      "tokens": [
+        {
+          "id": "spacing:4px",
+          "value": "4px",
+          "name": "--gap-sm",
+          "aliases": [],
+          "source": "existing",
+          "from": [
+            "--gap-sm"
+          ],
+          "where": [
+            "libs/ui/tokens/tokens.css:5",
+            "libs/ui/tokens/tokens.css:5"
+          ],
+          "uses": 1,
+          "props": {
+            "padding": 1
+          },
+          "role": "none"
+        },
+        {
+          "id": "spacing:8px",
+          "value": "8px",
+          "name": "--gap-md",
+          "aliases": [],
+          "source": "existing",
+          "from": [
+            "--gap-md"
+          ],
+          "where": [
+            "libs/ui/tokens/tokens.css:6",
+            "libs/ui/tokens/tokens.css:6"
+          ],
+          "uses": 1,
+          "props": {
+            "padding": 1
+          },
+          "role": "none"
+        }
+      ],
+      "single": [
+        {
+          "id": "spacing:2px",
+          "value": "2px",
+          "name": "spacing-2",
+          "aliases": [],
+          "source": "new",
+          "from": [
+            "libs/ui/badge/badge.component.ts:8"
+          ],
+          "where": [
+            "libs/ui/badge/badge.component.ts:8"
+          ],
+          "uses": 1,
+          "props": {
+            "padding": 1
+          }
+        },
+        {
+          "id": "spacing:6px",
+          "value": "6px",
+          "name": "spacing-6",
+          "aliases": [],
+          "source": "new",
+          "from": [
+            "libs/ui/badge/badge.component.ts:8"
+          ],
+          "where": [
+            "libs/ui/badge/badge.component.ts:8"
+          ],
+          "uses": 1,
+          "props": {
+            "padding": 1
+          }
+        },
+        {
+          "id": "spacing:13px",
+          "value": "13px",
+          "name": "spacing-13",
+          "aliases": [],
+          "source": "new",
+          "from": [
+            "apps/web/src/app/people/people.page.scss:3"
+          ],
+          "where": [
+            "apps/web/src/app/people/people.page.scss:3"
+          ],
+          "uses": 1,
+          "props": {
+            "margin": 1
+          }
+        }
+      ],
+      "near": [],
+      "nearNotShown": 0,
+      "rolesNotAsked": 0
+    },
+    {
+      "family": "radius",
+      "tokens": [
+        {
+          "id": "radius:4px",
+          "value": "4px",
+          "name": "--radius-md",
+          "aliases": [],
+          "source": "existing",
+          "from": [
+            "--radius-md"
+          ],
+          "where": [
+            "libs/ui/tokens/tokens.css:7",
+            "libs/ui/tokens/tokens.css:7"
+          ],
+          "uses": 1,
+          "props": {
+            "border-radius": 1
+          },
+          "role": "none"
+        }
+      ],
+      "single": [],
+      "near": [],
+      "nearNotShown": 0,
+      "rolesNotAsked": 0
+    },
+    {
+      "family": "border-width",
+      "tokens": [],
+      "single": [],
+      "near": [],
+      "nearNotShown": 0,
+      "rolesNotAsked": 0
+    },
+    {
+      "family": "shadow",
+      "tokens": [],
+      "single": [],
+      "near": [],
+      "nearNotShown": 0,
+      "rolesNotAsked": 0
+    },
+    {
+      "family": "opacity",
+      "tokens": [],
+      "single": [],
+      "near": [],
+      "nearNotShown": 0,
+      "rolesNotAsked": 0
+    },
+    {
+      "family": "z-index",
+      "tokens": [],
+      "single": [],
+      "near": [],
+      "nearNotShown": 0,
+      "rolesNotAsked": 0
+    },
+    {
+      "family": "breakpoint",
+      "tokens": [],
+      "single": [],
+      "near": [],
+      "nearNotShown": 0,
+      "rolesNotAsked": 0
+    },
+    {
+      "family": "duration",
+      "tokens": [],
+      "single": [],
+      "near": [],
+      "nearNotShown": 0,
+      "rolesNotAsked": 0
+    },
+    {
+      "family": "easing",
+      "tokens": [],
+      "single": [],
+      "near": [],
+      "nearNotShown": 0,
+      "rolesNotAsked": 0
+    }
+  ],
+  "textStyles": [],
+  "components": [
+    {
+      "name": "PeoplePage",
+      "file": "apps/web/src/app/people/people.page.ts",
+      "layer": "pages",
+      "layerBy": "path"
+    },
+    {
+      "name": "BadgeComponent",
+      "file": "libs/ui/badge/badge.component.ts",
+      "layer": "base",
+      "layerBy": "path"
+    },
+    {
+      "name": "ButtonComponent",
+      "file": "libs/ui/button/button.component.ts",
+      "layer": "base",
+      "layerBy": "path"
+    },
+    {
+      "name": "TableComponent",
+      "file": "libs/ui/table/table.component.ts",
+      "layer": "base",
+      "layerBy": "path"
+    }
+  ],
+  "missing": [],
+  "splits": [
+    {
+      "id": "split:libs/ui/badge/badge.component.ts#BadgeComponent",
+      "component": "BadgeComponent",
+      "file": "libs/ui/badge/badge.component.ts",
+      "layer": "base",
+      "imports": [
+        "@app/api"
+      ]
+    }
+  ],
+  "duplicates": [],
+  "contracts": [
+    {
+      "id": "contract:libs/ui/badge/badge.component.ts#BadgeComponent",
+      "component": "BadgeComponent",
+      "file": "libs/ui/badge/badge.component.ts",
+      "layer": "base",
+      "variants": {},
+      "states": [
+        "default",
+        "disabled"
+      ],
+      "drop": [
+        "class"
+      ],
+      "untyped": []
+    },
+    {
+      "id": "contract:libs/ui/button/button.component.ts#ButtonComponent",
+      "component": "ButtonComponent",
+      "file": "libs/ui/button/button.component.ts",
+      "layer": "base",
+      "variants": {
+        "size": [
+          "sm",
+          "md"
+        ],
+        "variant": [
+          "primary",
+          "secondary"
+        ]
+      },
+      "states": [
+        "default",
+        "disabled"
+      ],
+      "drop": [],
+      "untyped": []
+    },
+    {
+      "id": "contract:libs/ui/table/table.component.ts#TableComponent",
+      "component": "TableComponent",
+      "file": "libs/ui/table/table.component.ts",
+      "layer": "base",
+      "variants": {},
+      "states": [
+        "default",
+        "disabled"
+      ],
+      "drop": [],
+      "untyped": []
+    }
+  ]
+}

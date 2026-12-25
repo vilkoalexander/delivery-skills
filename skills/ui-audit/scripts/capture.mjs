@@ -1,14 +1,16 @@
 // usage: capture.mjs --map <map> --out <dir> [--area A] [--role R] [--instance I] [--fresh]
 import { spawnSync } from 'node:child_process';
-import { appendFileSync, chmodSync, existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
-import { createRequire } from 'node:module';
+import { appendFileSync, mkdirSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { record } from '../../delivery-pipeline/scripts/artifacts.mjs';
+import { INSTALL, loadBrowser } from '../../delivery-pipeline/scripts/lib/ui/browser.mjs';
 import { censusScript, classifyRequest, geometryScript, isSignedOut, overflowScript, rawKeys, snapshotScript, stylesScript, resultPath } from './checks.mjs';
+import { flagOf, readJsonl } from '../../delivery-pipeline/scripts/lib/cli.mjs';
+import { accountOf, saveSession, settle } from './lib/session.mjs';
 
 const here = import.meta.dirname;
 const args = process.argv.slice(2);
-const flag = (name) => (args.includes(name) ? args[args.indexOf(name) + 1] : undefined);
+const flag = flagOf(args);
 const [mapPath, out] = [flag('--map'), flag('--out')];
 if (!mapPath || !out) {
   console.error('usage: capture.mjs --map <map> --out <dir> [--area A] [--role R] [--instance I] [--fresh]');
@@ -26,14 +28,12 @@ const layer = JSON.parse(need(sh(process.execPath, [join(here, 'layer.mjs'), 'js
 const filters = ['--area', '--role'].flatMap((f) => (flag(f) ? [f, flag(f)] : []));
 const states = need(sh(process.execPath, [join(here, 'map.mjs'), 'states', mapPath, ...filters])).split('\n').filter(Boolean).map((l) => JSON.parse(l));
 
-const browserDir = need(sh('bash', [join(here, 'browser.sh'), 'path'])).trim();
-if (!existsSync(join(browserDir, 'node_modules/playwright'))) {
-  console.log(`CAPTURE: browser not installed — run bash ${join(here, 'browser.sh')} ensure`);
+const engine = loadBrowser();
+if (!engine) {
+  console.log(`CAPTURE: browser not installed — ${INSTALL}`);
   process.exit(1);
 }
-const load = createRequire(join(browserDir, 'node_modules/x.js'));
-const { chromium } = load('playwright');
-const { AxeBuilder } = load('@axe-core/playwright');
+const { chromium, AxeBuilder } = engine;
 
 const instance = flag('--instance') ? layer.instances.find((i) => i.name === flag('--instance')) : layer.instances[0];
 if (!instance) {
@@ -44,9 +44,7 @@ const { signIn } = layer;
 const options = { signInUrl: signIn.url, ignoreHosts: layer.ignoreHosts };
 const file = join(out, 'capture/capture.jsonl');
 const key = (r) => resultPath(r.screen, r.state, r.role, r.width);
-const parse = () => (existsSync(file) ? readFileSync(file, 'utf8') : '').split('\n').flatMap((l) => {
-  try { return l ? [JSON.parse(l)] : []; } catch { return []; }
-});
+const parse = () => readJsonl(file, { tolerant: true });
 const mine = new Set(states.flatMap((s) => layer.viewports.map((width) => key({ ...s, width }))));
 const retry = (r) => r.status === 'UNREACHED' && /^(signed out|timed out)/.test(r.reason ?? '');
 let kept = parse().filter((r) => !(retry(r) && mine.has(key(r))));
@@ -71,7 +69,6 @@ const suspect = new Map();
 const dead = new Map();
 const live = new Set();
 const statePath = (role) => join(out, 'state', `${role}.json`);
-const settle = (page) => page.waitForLoadState('networkidle', { timeout: 5000 }).catch(() => {});
 const browser = await chromium.launch();
 const open = async (options, stop) => {
   if (stop.on) throw new Error('cancelled');
@@ -82,20 +79,9 @@ const open = async (options, stop) => {
 };
 
 async function signInRole(role, account, stop) {
-  const creds = { $USER: process.env[account.userEnv], $PASSWORD: process.env[account.passwordEnv] };
   const context = await open(undefined, stop);
   try {
-    const page = await context.newPage();
-    await page.goto(instance.url + signIn.url);
-    for (const [selector, value] of Object.entries(signIn.fill)) await page.fill(selector, creds[value] ?? value);
-    await page.locator(signIn.submit).click();
-    await page.locator(signIn.ready).waitFor();
-    await settle(page);
-    mkdirSync(dirname(statePath(role)), { recursive: true });
-    if (stop.on) return;
-    await context.storageState({ path: statePath(role) });
-    chmodSync(statePath(role), 0o600);
-    signedIn.add(role);
+    if (await saveSession(context, { instance, signIn, account, path: statePath(role), cancelled: () => stop.on })) signedIn.add(role);
   } finally {
     live.delete(context);
     await context.close();
@@ -109,7 +95,7 @@ async function capture(item, width, stop) {
   if (/:\w/.test(item.url)) return unreached('no param');
   if (item.write && instance.shared) return { ...base, status: 'SKIPPED', reason: 'shared' };
   if (item.write || item.reach.some((step) => !step.click)) return { ...base, status: 'WALK' };
-  const account = layer.accounts.find((a) => a.role === item.role && (!a.instance || a.instance === instance.name));
+  const account = accountOf(layer, instance, item.role);
   if (!account && !dead.has(item.role)) {
     console.error(`CAPTURE: no account for ${item.role}`);
     dead.set(item.role, `no account for ${item.role}`);

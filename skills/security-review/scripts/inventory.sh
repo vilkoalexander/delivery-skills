@@ -8,22 +8,9 @@
 # Reporting script: a grep with no match is a normal outcome, not an error.
 set -uo pipefail
 
-limit="${INVENTORY_LIMIT:-40}"
+source "$(dirname "${BASH_SOURCE[0]}")/../../delivery-pipeline/scripts/lib/inventory.sh"
 
-cap() {
-  awk -v limit="$limit" '
-    NR <= limit { print; next }
-    END { if (NR > limit) printf "  … +%d more lines (raise INVENTORY_LIMIT=%d to see them)\n", NR - limit, limit }
-  '
-}
-
-root="${1:-$(git rev-parse --show-toplevel 2>/dev/null || pwd)}"
-if [ ! -d "$root" ]; then
-  echo "root not found: $root" >&2
-  exit 1
-fi
-cd "$root" || exit 1
-echo "root: $root"
+enter_root "${1:-}"
 
 # Lines of source that match, without vendored, built or test files.
 source_lines() {

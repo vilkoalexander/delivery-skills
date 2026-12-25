@@ -58,13 +58,7 @@ has_script() {
   ' "$root" "$1" 2>/dev/null
 }
 
-has_dep() {
-  node -e '
-    const pkg = require(process.argv[1] + "/package.json");
-    const deps = { ...pkg.dependencies, ...pkg.devDependencies };
-    process.exit(deps[process.argv[2]] ? 0 : 1);
-  ' "$root" "$1" 2>/dev/null
-}
+source "$here/lib/package-json.sh"
 
 lint_script_fails_on_warnings() {
   node -e '

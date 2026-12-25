@@ -3,12 +3,13 @@ import { spawnSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join, resolve } from 'node:path';
 import { record } from '../../delivery-pipeline/scripts/artifacts.mjs';
+import { flagOf, stop } from '../../delivery-pipeline/scripts/lib/cli.mjs';
 
 const here = import.meta.dirname;
 const args = process.argv.slice(2);
-const flag = (name) => (args.includes(name) ? args[args.indexOf(name) + 1] : undefined);
+const flag = flagOf(args);
 const [mapPath, out, beforeDir] = [flag('--map'), flag('--out'), flag('--before')];
-const fail = (message, code = 2) => { console.error(message); process.exit(code); };
+const fail = stop;
 if (args[0] !== 'build' || !mapPath || !out) fail('usage: findings.mjs build --map <map> --out <dir> [--before <dir of an older audit>]');
 
 const WEIGHT = { red: 9, yellow: 3, white: 1 };

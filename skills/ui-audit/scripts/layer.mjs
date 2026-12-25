@@ -11,11 +11,12 @@
 // Accounts name env vars for their credentials; the file never holds a value.
 // --env also checks that every named env var is set.
 // Exit 1 when .delivery-skills/verify.md is missing: the audit needs the verify recipe first.
-import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { gitRoot } from '../../delivery-pipeline/scripts/lib/cli.mjs';
 import { checkExceptions } from '../../delivery-pipeline/scripts/lib/ui/exceptions.mjs';
+import { isObject, isText, isTextList, placeholders } from '../../delivery-pipeline/scripts/lib/ui/shape.mjs';
 import { MATCHER } from '../../delivery-pipeline/scripts/lib/ui/templates.mjs';
 
 const KEYS = ['viewports', 'i18nKeyPatterns', 'instances', 'seed', 'accounts', 'signIn', 'exceptions', 'brand', 'ignoreHosts', 'palette', 'components', 'design'];
@@ -23,14 +24,6 @@ const FILL_VALUES = ['$USER', '$PASSWORD'];
 export { MATCHER };
 
 class Invalid extends Error {}
-
-function root() {
-  try {
-    return execFileSync('git', ['rev-parse', '--show-toplevel'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
-  } catch {
-    return process.cwd();
-  }
-}
 
 function verifyInstanceUrl(text) {
   for (const [candidate] of text.matchAll(/https?:\/\/[^\s`'")>\]]+/g)) {
@@ -42,23 +35,6 @@ function verifyInstanceUrl(text) {
     }
   }
   return null;
-}
-
-function placeholders(value, path, found = []) {
-  const isPlaceholder = text => /<[^>]*>/.test(text);
-  if (typeof value === 'string') {
-    if (isPlaceholder(value)) found.push(path);
-  } else if (Array.isArray(value)) {
-    value.forEach((item, i) => placeholders(item, `${path}[${i}]`, found));
-  } else if (value && typeof value === 'object') {
-    for (const [key, item] of Object.entries(value)) {
-      const child = path ? `${path}.${key}` : key;
-      if (isPlaceholder(key)) found.push(child);
-      if (child === 'i18nKeyPatterns') continue;
-      placeholders(item, child, found);
-    }
-  }
-  return found;
 }
 
 const jsonBlocks = (path) => (existsSync(path) ? [...readFileSync(path, 'utf8').matchAll(/^```json[ \t]*\n([\s\S]*?)^```[ \t]*$/gm)] : []);
@@ -79,16 +55,13 @@ function readLayer(path) {
   return raw;
 }
 
-const isText = value => typeof value === 'string' && value.trim() !== '';
 const isTextOrNull = value => value === null || isText(value);
-const isTextList = value => Array.isArray(value) && value.every(isText);
-const isObject = value => value !== null && typeof value === 'object' && !Array.isArray(value);
 
 function resolve(raw, verifyUrl, path) {
   const problems = [];
   const bad = reason => problems.push(`${path}: ${reason}`);
 
-  for (const where of placeholders(raw, '')) bad(`${where}: placeholder not filled in`);
+  for (const where of placeholders(raw, { skip: (key) => key === 'i18nKeyPatterns' })) bad(`${where}: placeholder not filled in`);
 
   for (const key of Object.keys(raw)) {
     if (!KEYS.includes(key)) bad(`unknown key "${key}" (known: ${KEYS.join(', ')})`);
@@ -214,7 +187,7 @@ function envProblems(layer, path) {
 }
 
 function load() {
-  const base = root();
+  const base = gitRoot();
   const verifyPath = join(base, '.delivery-skills/verify.md');
   if (!existsSync(verifyPath)) {
     console.error('UI AUDIT: no verify recipe — run verify-recipe first');

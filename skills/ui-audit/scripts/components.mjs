@@ -2,42 +2,41 @@
 // Lists each raw element in the templates that a base component of the layer replaces.
 // The layer names them: "components": [{"use": "ui-button", "replaces": ["button", "[mat-button]"]}].
 // Reads .html .vue .svelte .tsx .jsx and inline `template:` strings in .ts and .js. No browser.
-// A layer with no "components" takes them from the inventory of the design system, when
-// the artifact ds-inventory is fresh: no commit and no change since its record in the roots
-// of the design system (the whole repository when its layer file names none) or in that file.
+// A layer with no "components" takes them from the artifact ds-inventory, when it is fresh:
+// no commit and no change since its record in the paths that the inventory says it was made from.
 // The file that defines a base component, and the template beside it, are not scanned.
 import { spawnSync } from 'node:child_process';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
-import { isAbsolute, join, relative } from 'node:path';
+import { join, relative } from 'node:path';
+import { find } from '../../delivery-pipeline/scripts/artifacts.mjs';
+import { flagOf, gitTop, stop } from '../../delivery-pipeline/scripts/lib/cli.mjs';
 import { elements, matches, parseMatcher, sourceFiles } from '../../delivery-pipeline/scripts/lib/ui/templates.mjs';
 
 const args = process.argv.slice(2);
-const flag = (name) => (args.includes(name) ? args[args.indexOf(name) + 1] : undefined);
+const flag = flagOf(args);
 const out = flag('--out');
 const root = args.find((a, i) => !a.startsWith('--') && args[i - 1] !== '--out');
-const fail = (message, code = 2) => { console.error(message); process.exit(code); };
+const fail = stop;
 if (!root || !existsSync(root)) fail('usage: components.mjs <app-root> [--out <dir>]');
 
 const layerRun = spawnSync(process.execPath, [join(import.meta.dirname, 'layer.mjs'), 'json'], { encoding: 'utf8' });
 if (layerRun.status !== 0) fail(layerRun.stderr.trim(), layerRun.status ?? 2);
 const STALE = 'COMPONENTS: the inventory of the design system is stale — run its scorecard';
-const ARTIFACTS = join(import.meta.dirname, '../../delivery-pipeline/scripts/artifacts.mjs');
 // The record of the inventory with its age for these paths of the repository; null with no record.
-const recordFor = (top, paths) => spawnSync(process.execPath, [ARTIFACTS, 'get', 'ds-inventory', '--', ...paths], { encoding: 'utf8', cwd: top }).stdout.match(/^ARTIFACT: ds-inventory (.+) at \S+ behind (\S+)( dirty)?$/m);
+const recordFor = (top, paths) => find('ds-inventory', { cwd: top, pathspec: paths });
 
 function fromDesignSystem() {
-  const top = spawnSync('git', ['rev-parse', '--show-toplevel'], { encoding: 'utf8' }).stdout.trim();
-  if (!top) return [];
-  const layerFile = relative(top, process.env.DESIGN_SYSTEM_LAYER || join(top, '.delivery-skills/design-system.json'));
-  let roots = null;
-  try { roots = JSON.parse(readFileSync(join(top, layerFile), 'utf8')).roots; } catch { /* no layer file: the whole repository */ }
+  const top = gitTop();
+  const made = top && find('ds-inventory', { cwd: top });
+  if (!made) return [];
+  let inventory;
+  try { inventory = JSON.parse(readFileSync(made.file, 'utf8')); } catch { console.log(STALE); return []; }
+  // The inventory says what it was made from: its age is asked for those paths, not for the whole repository.
+  const from = Array.isArray(inventory.madeFrom?.roots) ? inventory.madeFrom : null;
   // The skills write below .delivery-skills at each run: with it in the question the inventory is stale at once.
-  const code = [...(Array.isArray(roots) && roots.length ? roots : ['.']), ':(exclude).delivery-skills'];
-  const records = [code, ...(layerFile.startsWith('..') || isAbsolute(layerFile) ? [] : [[layerFile]])].map((paths) => recordFor(top, paths));
-  if (!records[0]) return [];
-  if (records.some((record) => !record || record[2] !== '0' || record[3])) { console.log(STALE); return []; }
-  const record = records[0];
-  const inventory = JSON.parse(readFileSync(join(top, record[1]), 'utf8'));
+  const asked = from ? [[...from.roots, ':(exclude).delivery-skills'], ...(from.layer ? [[from.layer]] : [])] : [];
+  const records = asked.map((paths) => recordFor(top, paths));
+  if (!from || records.some((record) => !record || record.behind !== 0 || record.dirty)) { console.log(STALE); return []; }
   const named = inventory.elements.filter((element) => element.use).map((element) => ({ use: element.use, replaces: element.matcher.split(', ') }));
   const count = (layer) => inventory.components.filter((component) => component.layer === layer).length;
   if (named.length) console.log(`COMPONENTS: from the design system — ${count('base')} base, ${count('patterns')} patterns`);

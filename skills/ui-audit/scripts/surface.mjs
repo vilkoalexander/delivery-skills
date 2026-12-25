@@ -12,11 +12,12 @@
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
+import { stop } from '../../delivery-pipeline/scripts/lib/cli.mjs';
 
 const kinds = ['DIALOG', 'TAB', 'FORM', 'TABLE', 'FILTER', 'PAGINATOR', 'MENU'];
 const skipped = ['**/*.spec.*', '**/*.test.*', '**/*.stories.*', '**/*.cy.*', '**/*.d.ts', '**/node_modules/**', '**/dist/**', '**/coverage/**', '**/.angular/**', '**/.nx/**'];
 const limit = Number(process.env.SURFACE_LIMIT || 400);
-const fail = (message, code = 1) => { console.error(message); process.exit(code); };
+const fail = (message, code = 1) => stop(message, code);
 
 const args = process.argv.slice(2);
 const mapFile = args[0] === '--diff' ? path.resolve(args[1] ?? '') : null;

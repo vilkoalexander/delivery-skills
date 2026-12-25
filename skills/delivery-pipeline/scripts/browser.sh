@@ -19,7 +19,7 @@ lastline() { printf '%s\n' "$1" | grep . | tail -n 1; }
 case "${1:-}" in
   path) echo "$dir" ;;
   ensure)
-    vet=${DEP_VET_BIN:-$here/../../delivery-pipeline/scripts/dep-vet.sh}
+    vet=${DEP_VET_BIN:-$here/dep-vet.sh}
     vetted=$(bash "$vet" "playwright@$playwright" "@axe-core/playwright@$axe" 2>&1); code=$?
     [ -n "$vetted" ] && printf '%s\n' "$vetted"
     [ "$code" -eq 0 ] || fail "dep-vet refused the install"

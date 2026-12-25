@@ -3,9 +3,6 @@ here=$(cd "$(dirname "$0")" && pwd)
 source "$here/../../../scripts/test-lib.sh"
 scan="$here/scan.sh"
 
-flags()   { sees "$1" "^## $1" "$out"; }
-unflags() { misses "no: $1" "^## $1" "$out"; }
-
 mkdir -p "$tmp/app" && cd "$tmp/app"
 cat > cart.component.ts <<'TS'
 import { Thing } from '../../shared/thing';

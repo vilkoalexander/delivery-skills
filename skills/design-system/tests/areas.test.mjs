@@ -2,8 +2,8 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { areaList, meterRows, screensOf } from '../scripts/areas.mjs';
-import { layerOrExit } from '../scripts/layer.mjs';
+import { areaList, meterRows, screensOf } from '../scripts/lib/areas.mjs';
+import { layerOrExit } from '../scripts/lib/layer.mjs';
 import { project, readJson, run, SKILL, write } from './helpers.mjs';
 
 const SCRIPTS = join(SKILL, 'scripts');

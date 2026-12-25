@@ -14,53 +14,15 @@
 #   SCAN_TEXT_ONLY=1  use the line patterns even with ast-grep
 set -uo pipefail
 
-file="${1:-}"
-if [ -z "$file" ]; then
-  echo "usage: scan.sh <test file>" >&2
-  exit 1
-fi
-if [ ! -f "$file" ]; then
-  echo "not found: $file" >&2
-  exit 1
-fi
 here=$(cd "$(dirname "$0")" && pwd)
-work=$(mktemp -d)
-trap 'rm -rf "$work"' EXIT
-
 . "$here/../../delivery-pipeline/scripts/ast-scan.sh"
+scan_one_file '<test file>' "${1:-}"
+
 ast_scan "$file" "$here/sgconfig.yml" "$work"
 
 echo "scanning: $(basename "$file")"
 echo "$mode_line"
 echo
-
-found_any=0
-
-# flag LABEL [LINES] — prints a finding, with the lines that caused it when there are any
-flag() {
-  printf '## %s\n' "$1"
-  [ -n "${2:-}" ] && printf '%s\n' "$2"
-  printf '\n'
-  found_any=1
-}
-
-# report LABEL REGEX — flags every line of the file that matches
-report() {
-  local matches
-  matches=$(grep -nE "$2" "$file")
-  [ -n "$matches" ] && flag "$1" "$matches"
-}
-
-# check LABEL RULE REGEX — the ast-grep rule, or the line pattern
-check() {
-  local hits
-  if [ "$mode" = ast ]; then
-    hits=$(rule_text "$2")
-    [ -n "$hits" ] && flag "$1" "$hits"
-  else
-    report "$1" "$3"
-  fi
-}
 
 # --- can it fail --------------------------------------------------------------
 check "Focused or skipped test left in" focused \

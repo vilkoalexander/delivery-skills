@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { storiesOf } from '../scripts/inventory.mjs';
+import { storiesOf } from '../scripts/lib/inventory.mjs';
 import { fixture, project, readJson, run, write } from './helpers.mjs';
 
 const inventory = (dir) => {

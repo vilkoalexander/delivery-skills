@@ -10,11 +10,11 @@ set -uo pipefail
 
 # The same order on every machine.
 export LC_ALL=C
-limit="${INVENTORY_LIMIT:-40}"
+source "$(dirname "${BASH_SOURCE[0]}")/../../delivery-pipeline/scripts/lib/inventory.sh"
 tools="$(cd "$(dirname "$0")" && pwd)/tools.json"
 command -v jq >/dev/null 2>&1 || { echo "inventory: jq is required" >&2; exit 2; }
 
-root="${1:-$(git rev-parse --show-toplevel 2>/dev/null || pwd)}"
+root="${1:-$(git_root)}"
 if [ ! -d "$root" ]; then
   echo "root not found: $root" >&2
   exit 1
@@ -23,18 +23,6 @@ cd "$root" || exit 1
 echo "root: $(pwd -P)"
 
 pruned=(node_modules .git .github .claude .worktrees .idea .vscode dist build bin .gradle target vendor .next .angular .nx coverage out)
-
-cap() {
-  awk -v limit="$limit" '
-    NR <= limit { print; next }
-    END { if (NR > limit) printf "  … +%d more lines (raise INVENTORY_LIMIT=%d to see them)\n", NR - limit, limit }
-  '
-}
-
-# Prints the lines, or "  none" when there are none.
-or_none() {
-  awk '{ print; seen = 1 } END { if (!seen) print "  none" }'
-}
 
 pattern() {
   jq -r "$1 // empty" "$tools"

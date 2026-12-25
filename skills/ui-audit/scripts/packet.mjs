@@ -6,12 +6,13 @@
 import { spawnSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
+import { flagOf, readJsonl, stop } from '../../delivery-pipeline/scripts/lib/cli.mjs';
 
 const args = process.argv.slice(2);
-const flag = (name) => (args.includes(name) ? args[args.indexOf(name) + 1] : undefined);
+const flag = flagOf(args);
 const [mapPath, out, only, area] = [flag('--map'), flag('--out'), flag('--screen'), flag('--area')];
 const shots = flag('--shots') ?? 'capture';
-const fail = (message, code = 2) => { console.error(message); process.exit(code); };
+const fail = stop;
 if (!mapPath || !out) fail('usage: packet.mjs --map <map> --out <dir> [--area A] [--screen S] [--shots <dir under out>]');
 if (shots.includes('..') || shots.split('/')[0] === 'crawl') fail('PACKET: --shots must be a directory of clean screenshots under the audit directory, never crawl');
 
@@ -22,9 +23,7 @@ const run = (script, ...rest) => {
   return r.stdout;
 };
 const json = (file, fallback) => { try { return JSON.parse(readFileSync(file, 'utf8')); } catch { return fallback; } };
-const lines = (file) => (existsSync(file) ? readFileSync(file, 'utf8') : '').split('\n').flatMap((l) => {
-  try { return l ? [JSON.parse(l)] : []; } catch { return []; }
-});
+const lines = (file) => readJsonl(file, { tolerant: true });
 
 const layer = JSON.parse(run('layer.mjs', 'json'));
 const map = json(mapPath, null);

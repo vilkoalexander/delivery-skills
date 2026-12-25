@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { chunkList, tokenFile, writtenIn } from '../scripts/chunks.mjs';
+import { chunkList, tokenFile, writtenIn } from '../scripts/lib/chunks.mjs';
 import { fixture, project, readJson, run, SKILL, write } from './helpers.mjs';
 
 const OUT = '.delivery-skills/design-system';

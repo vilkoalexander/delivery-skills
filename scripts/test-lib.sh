@@ -6,6 +6,8 @@
 #   sees NAME PATTERN TEXT             text already captured matches
 #   misses NAME PATTERN TEXT           text already captured does not match
 #   eq NAME GOT WANT
+#   flags LABEL                        $out has a "## LABEL" heading
+#   unflags LABEL                      $out has no such heading
 #   under TITLE                        the lines of $out below the heading that starts with TITLE
 #   new_repo NAME                      empty git repo under $tmp, and cd into it
 #   commit_all                         commit everything in the current repo
@@ -71,6 +73,14 @@ lacks() {
   shift 2
   out=$("$@" 2>&1 < /dev/null)
   misses "$name" "$pattern" "$out"
+}
+
+flags() {
+  sees "$1" "^## $1" "$out"
+}
+
+unflags() {
+  misses "no: $1" "^## $1" "$out"
 }
 
 # Headings are "## Title" or "=== Title". ENVIRON, not -v: -v rewrites backslashes.

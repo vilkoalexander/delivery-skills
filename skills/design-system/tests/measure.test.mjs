@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { missingStates } from '../scripts/measure.mjs';
+import { missingStates } from '../scripts/lib/measure.mjs';
 import { commit, fixture, git, project, readJson, run, write } from './helpers.mjs';
 
 const STATES = { states: { base: ['default', 'disabled'], patterns: ['default', 'empty', 'loading', 'error'], components: {} }, variantInputs: ['variant', 'size'] };

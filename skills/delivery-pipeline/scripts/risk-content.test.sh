@@ -6,12 +6,9 @@
 # Runs against a fake TypeSafe endpoint on localhost; never calls the real API.
 set -uo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
-tmp=$(mktemp -d)
+source "$here/../../../scripts/test-lib.sh"
 trap 'kill "${server_pid:-}" 2>/dev/null; wait "${server_pid:-}" 2>/dev/null; rm -rf "$tmp"' EXIT
 
-pass=0; fail=0
-ok()   { pass=$((pass+1)); echo "ok   - $1"; }
-nok()  { fail=$((fail+1)); echo "FAIL - $1"; printf '%s\n' "$2" | sed 's/^/       /'; }
 assert_contains() { # name haystack needle
   if grep -qF -- "$3" <<< "$2"; then ok "$1"; else nok "$1" "expected to contain: $3"$'\n'"got:"$'\n'"$2"; fi
 }
@@ -216,6 +213,4 @@ assert_contains "with key: escalators jev" "$out" "escalators: jev"
 assert_contains "with key: path floor line kept" "$out" "low     src/features/profile/Avatar.tsx  (feature-local UI)"
 assert_contains "with key: content raised the set" "$out" "class: high"
 
-echo
-echo "passed: $pass  failed: $fail"
-[ "$fail" -eq 0 ]
+finish

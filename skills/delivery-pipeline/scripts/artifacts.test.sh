@@ -51,6 +51,10 @@ mkdir -p .delivery-skills/ui-audit/one
 has "a directory, relative to the root" 0 "^ARTIFACT: ui-capture \.delivery-skills/ui-audit/one at " node "$art" get ui-capture
 has "the other kind is kept"            0 "^ARTIFACT: ui-map " node "$art" get ui-map
 
+echo "# find, for a Node script"
+eq  "find gives the path, the file, the count and dirty" "$(cd src && node --input-type=module -e "import { find } from '$art'; const f = find('ui-map', { pathspec: ['.'] }); console.log(f.path, f.behind, f.dirty, f.file === process.cwd().replace(/src\$/, '') + f.path)")" ".delivery-skills/ui-map.json 1 true true"
+eq  "find gives null with no record" "$(node --input-type=module -e "import { find } from '$art'; console.log(find('ds-scorecard'))")" "null"
+
 rm .delivery-skills/ui-map.json
 has "a path that is gone"              1 "gone: \.delivery-skills/ui-map\.json" node "$art" get ui-map
 

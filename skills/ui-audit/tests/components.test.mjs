@@ -101,7 +101,10 @@ function withInventory(dir) {
   git(dir, 'add', '-A');
   git(dir, 'commit', '-qm', 'one');
   mkdirSync(join(dir, '.delivery-skills/design-system'), { recursive: true });
-  writeFileSync(join(dir, '.delivery-skills/design-system/inventory.json'), JSON.stringify(INVENTORY));
+  let roots = null;
+  try { roots = JSON.parse(readFileSync(join(dir, '.delivery-skills/design-system.json'), 'utf8')).roots; } catch { /* no layer file */ }
+  const madeFrom = { roots: roots ?? ['.'], layer: '.delivery-skills/design-system.json' };
+  writeFileSync(join(dir, '.delivery-skills/design-system/inventory.json'), JSON.stringify({ ...INVENTORY, madeFrom }));
   execFileSync(process.execPath, [artifacts, 'put', 'ds-inventory', '.delivery-skills/design-system/inventory.json'], { cwd: dir });
   return dir;
 }
@@ -176,4 +179,10 @@ test('app-root . : the files of .delivery-skills do not make the inventory stale
   const dir = withInventory(project(PAGE, []));
   const r = spawnSync(process.execPath, [script, '.'], { encoding: 'utf8', cwd: dir });
   assert.match(r.stdout, FRESH);
+});
+
+test('an inventory that does not say what it was made from is stale', () => {
+  const dir = withInventory(project(PAGE, []));
+  writeFileSync(join(dir, '.delivery-skills/design-system/inventory.json'), JSON.stringify(INVENTORY));
+  assert.match(run(dir).stdout, STALE);
 });

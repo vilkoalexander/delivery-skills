@@ -13,27 +13,18 @@
 #        LEDGER_TABLES  append-only tables by @@map name, |-separated
 set -uo pipefail
 
-file="${1:-}"
-if [ -z "$file" ]; then
-  echo "usage: scan.sh <file.prisma|migration.sql>" >&2
-  exit 1
-fi
-if [ ! -f "$file" ]; then
-  echo "not found: $file" >&2
-  exit 1
-fi
+here=$(cd "$(dirname "$0")" && pwd)
+. "$here/../../delivery-pipeline/scripts/ast-scan.sh"
+scan_one_file '<file.prisma|migration.sql>' "${1:-}"
 
 tenant="${TENANT_FIELD-tenantId}"
 exempt_models="${EXEMPT_MODELS:-__none__}"
 ledger_tables="${LEDGER_TABLES:-__none__}"
 
-found_any=0
-
 source_file=$file
 kind=sql
 [[ $file == *.prisma ]] && kind=prisma
-file=$(mktemp)
-trap 'rm -f "$file"' EXIT
+file=$work/clean
 
 # Blanks // and /// comments in a schema, -- and /* */ in SQL, outside quotes; keeps the line count.
 awk -v kind="$kind" '
@@ -73,13 +64,6 @@ flag() {
   ' "$source_file" "$file" -)
   printf '## %s\n%s\n\n' "$1" "$lines"
   found_any=1
-}
-
-# report LABEL REGEX — flags every line of the file that matches
-report() {
-  local matches
-  matches=$(grep -nE "$2" "$file")
-  [ -n "$matches" ] && flag "$1" "$matches"
 }
 
 # ------------------------------------------------------------------ schema

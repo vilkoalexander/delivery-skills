@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { page } from '../scripts/page.mjs';
+import { page } from '../scripts/lib/page.mjs';
 import { project, run, write } from './helpers.mjs';
 
 const PROPOSAL = {
@@ -29,9 +29,27 @@ test('a text from the project cannot add an element, an attribute or a style', (
   assert.ok(html.includes('style="background:transparent"'));
 });
 
-test('each section is there, a colour is a swatch, a length is a bar, and no request leaves the file', () => {
+test('the page says first that it is a proposal and what to decide, and the full list comes last', () => {
   const html = page(PROPOSAL);
-  for (const heading of ['Scales', 'Merges', 'Components by layer', 'Created, merged and split', 'Contracts']) assert.ok(html.includes(`<h2>${heading}</h2>`), heading);
+  const at = (text) => { const i = html.indexOf(text); assert.notEqual(i, -1, text); return i; };
+  const order = ['This is a proposal, not a report', 'What you decide', '1. Changes you will see on screen', '2. Changes to components', '3. The system after approval', '4. Full list', 'class="tokens"'].map(at);
+  assert.deepEqual(order, [...order].sort((a, b) => a - b));
+  assert.ok(html.includes('<b>1 value merge</b>') && html.includes('<b>1 component to split</b>') && html.includes('<b>0 components to merge</b>'));
+  assert.equal(/text-1|surface-1/.test(html), false);
+});
+
+test('a merge shows today and after with the reason of its decision, and a kept-apart group is listed', () => {
+  const html = page(PROPOSAL, [{ id: 'near:colour:#333333', choice: 'merge', reason: 'same <ink>' }, { id: 'near:spacing:8px:ab', choice: 'keep-both', reason: 'grid step' }]);
+  assert.ok(/Today<\/span>.*#343434.*2 places.*becomes.*After<\/span>.*#333333/s.test(html));
+  assert.ok(html.includes('<b>Why:</b> same &lt;ink&gt;'));
+  assert.ok(html.includes('Near values kept apart: 1') && html.includes('grid step'));
+  assert.ok(page({ ...PROPOSAL, merges: [] }).includes('None. No pixel changes.'));
+  const unit = page({ ...PROPOSAL, merges: [{ id: 'm', family: 'spacing', into: '16px', values: [{ value: '1rem', uses: 1, from: [] }], uses: 1 }] });
+  assert.ok(unit.includes('Nothing changes on screen; 1 place gets the name.'));
+});
+
+test('a colour is a swatch, a length is a bar, and no request leaves the file', () => {
+  const html = page(PROPOSAL);
   assert.ok(html.includes('style="background:#333333"'));
   assert.ok(html.includes('class="bar" style="width:8px"'));
   assert.ok(html.includes('3 more groups of near values'));

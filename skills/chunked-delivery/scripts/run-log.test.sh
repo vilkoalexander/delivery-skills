@@ -1,9 +1,8 @@
 #!/usr/bin/env bash
 set -uo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
+source "$here/../../../scripts/test-lib.sh"
 script="$here/run-log.sh"
-tmp=$(mktemp -d)
-trap 'rm -rf "$tmp"' EXIT
 
 export DELIVERY_LOG="$tmp/state/log.jsonl"
 export DELIVERY_RUN_DIR="$tmp/state/runs" DELIVERY_EVENTS_DIR="$tmp/events"
@@ -21,10 +20,6 @@ bash "$script" add plan=a chunk=2 risk=medium mode=long implementer=h reviewer=s
 noreport="$?:$(cat "$tmp/err")"
 m phase=gate && m phase=review && m phase=verify && m phase=report
 
-pass=0; fail=0
-ok()  { pass=$((pass+1)); echo "ok   - $1"; }
-nok() { fail=$((fail+1)); echo "FAIL - $1: $2"; }
-eq()  { if [ "$2" = "$3" ]; then ok "$1"; else nok "$1" "got '$2', wanted '$3'"; fi; }
 last() { tail -n 1 "$DELIVERY_LOG" | jq -r "$1"; }
 lines() { wc -l < "$DELIVERY_LOG" | tr -d ' '; }
 
@@ -156,6 +151,4 @@ eq "the log table is still first"                "$(awk '$1 == "medium" { print 
 
 if bash "$script" nonsense >/dev/null 2>&1; then nok "unknown command" "exited 0"; else ok "unknown command"; fi
 
-echo
-echo "passed: $pass  failed: $fail"
-[ "$fail" = 0 ]
+finish

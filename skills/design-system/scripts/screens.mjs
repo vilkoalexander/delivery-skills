@@ -24,19 +24,18 @@ import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { copyFileSync, existsSync, mkdirSync, readFileSync, realpathSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { delimiter, dirname, join, resolve } from 'node:path';
-import { record } from '../../delivery-pipeline/scripts/artifacts.mjs';
-import { gitRoot } from './layer.mjs';
+import { find, record } from '../../delivery-pipeline/scripts/artifacts.mjs';
+import { options, readJsonl, stop } from '../../delivery-pipeline/scripts/lib/cli.mjs';
+import { gitRoot } from './lib/layer.mjs';
 import { difference, keyOf, lineOf, noProps } from './lib/census.mjs';
-import { approved, loadBrowser, pixels } from './stories.mjs';
+import { approved, loadBrowser, pixels } from './lib/stories.mjs';
 
 const here = import.meta.dirname;
 const AUDIT = join(here, '../../ui-audit/scripts');
-const ARTIFACTS = join(here, '../../delivery-pipeline/scripts/artifacts.mjs');
 const LABEL = { changed: 'CHANGED', explained: 'EXPLAINED', unreached: 'UNREACHED', 'not-compared': 'NOT COMPARED' };
 const STATUSES = ['same', 'explained', 'changed', 'unreached', 'not-compared'];
 const USAGE = 'usage: screens.mjs baseline [--fresh] [--allow-unreached] | settle | compare --named <a,b> | accept --named <a,b>   [--instance <name>] [--out <dir>]';
 
-const stop = (message, code) => { console.error(message); process.exit(code); };
 const node = (file, args, env = process.env) => spawnSync(process.execPath, [file, ...args], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024, env });
 const lastLine = (done) => (done.stderr || done.stdout || '').trim().split('\n').pop() || `exit ${done.status}`;
 const byKey = (rows) => new Map(rows.map((row) => [keyOf(row), row]));
@@ -45,9 +44,8 @@ const instanceOf = (rows) => [...new Set(rows.map((row) => row.instance ?? 'none
 const filesOf = (row) => [row.screenshot, row.snapshot].filter(Boolean);
 
 function mapOf(root) {
-  const path = node(ARTIFACTS, ['get', 'ui-map']).stdout.match(/^ARTIFACT: ui-map (.+) at \S+ behind/)?.[1];
-  if (!path) stop('COULD NOT RUN: no map of ui-audit — run the UI audit to step 4 first', 1);
-  const file = join(root, path);
+  const file = find('ui-map', { cwd: root })?.file;
+  if (!file) stop('COULD NOT RUN: no map of ui-audit — run the UI audit to step 4 first', 1);
   let map;
   try { map = JSON.parse(readFileSync(file, 'utf8')); } catch (error) { stop(`${file} does not parse: ${error.message}`, 2); }
   if (!Array.isArray(map?.screens)) stop(`${file}: screens must be a list`, 2);
@@ -77,7 +75,7 @@ function sameInstance(base, instance) {
 function rowsOf(dir) {
   const file = join(dir, 'capture/capture.jsonl');
   if (!existsSync(file)) return null;
-  try { return readFileSync(file, 'utf8').split('\n').filter(Boolean).map((line) => JSON.parse(line)); } catch (error) { return stop(`${file} does not parse: ${error.message}`, 2); }
+  return readJsonl(file);
 }
 
 // A mark of one row and its screenshot: accept takes a row only with the marks of the last compare.
@@ -268,13 +266,7 @@ function accept(root, out, named, instance) {
 const [command, ...rest] = process.argv.slice(2);
 const usage = () => stop(USAGE, 2);
 const SWITCHES = ['--fresh', '--allow-unreached'];
-const flags = {};
-for (let i = 0; i < rest.length; i++) {
-  if (rest[i] in flags || !['--out', '--named', '--instance', ...SWITCHES].includes(rest[i])) usage();
-  if (SWITCHES.includes(rest[i])) flags[rest[i]] = true;
-  else if (rest[i + 1] === undefined) usage();
-  else flags[rest[i]] = rest[++i];
-}
+const flags = options(rest, ['--out', '--named', '--instance'], SWITCHES) ?? usage();
 const named = flags['--named']?.split(',').map((name) => name.trim()).filter(Boolean);
 const switched = SWITCHES.some((name) => flags[name]);
 const wrong = { baseline: named, settle: named || switched, compare: !named || switched, accept: !named?.length || switched };
