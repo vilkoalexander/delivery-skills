@@ -44,6 +44,25 @@ has "the runner does not exist"        2 'could not check'                      
 eq  "the tree was not touched"         "$(cat price.sh)" "echo 2"
 has "no runner rule: said, not failed" 0 '^revert check: n/a — no runner rule' env -u TEST_CMD bash "$check"
 
+echo "# the runner of each test file"
+mkdir -p .delivery-skills web
+echo 'bash "$1"' > web/run-one.sh
+cat > .delivery-skills/delivery.json <<'JSON'
+{"stack": [], "workspaces": {
+  ".": {"typecheck": false, "lint": false, "format": false, "test": {"run": "bash web/run-one.sh {files}", "files": "\\.sh$"}}
+}}
+JSON
+has "the test step of the workspace runs it"  0 'every changed test fails without the change \(1 file' env -u TEST_CMD bash "$check" price.sh "new file.sh" gone.txt test/price.sh
+sed -i.bak 's/ {files}//' .delivery-skills/delivery.json && rm .delivery-skills/delivery.json.bak
+has "a step with no {files} is no runner"     0 'n/a — no runner rule' env -u TEST_CMD bash "$check" price.sh "new file.sh" gone.txt test/price.sh
+rm -rf .delivery-skills web
+echo '{"name": "x"}' > package.json
+echo 'class PriceTest {}' > test/PriceTest.java
+out=$(env -u TEST_CMD bash "$check" price.sh test/PriceTest.java 2>&1); code=$?
+eq   "node --test is not the runner of a Java test" "$code" 0
+sees "the file is named as left out"          '^  test/PriceTest.java$' "$out"
+rm package.json test/PriceTest.java
+
 echo "# a test command that breaks the tree"
 cat > "$tmp/vandal.sh" <<'EOF'
 bash "$1" || { echo junk > stray.txt; exit 1; }

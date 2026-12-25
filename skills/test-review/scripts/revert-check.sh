@@ -13,8 +13,11 @@
 # a test that fails with the change). Exit 3: the tree could not be restored.
 #
 #   DELIVERY_BASE   tree-ish the change starts from (default HEAD)
-#   TEST_CMD        the command that takes test file paths as arguments
-#                   (default: detected from package.json: vitest, jest, mocha, node --test)
+#   TEST_CMD        the command that takes test file paths as arguments. Default, per
+#                   test file: the `test` step of its workspace in .delivery-skills/delivery.json
+#                   when that step takes {files}; else, for a JavaScript or TypeScript
+#                   file, the runner in package.json (vitest, jest, mocha, node --test).
+#                   A test file with no runner is named and left out.
 set -uo pipefail
 
 here=$(cd "$(dirname "$0")" && pwd)
@@ -50,6 +53,8 @@ if [ ${#source_files[@]} -eq 0 ]; then
   exit 0
 fi
 
+config="$here/../../delivery-pipeline/scripts/config.mjs"
+
 detect_test_command() {
   [ -f package.json ] || return 1
   local dependencies
@@ -64,23 +69,60 @@ detect_test_command() {
     *)            echo "node --test" ;;
   esac
 }
-if ! test_command="${TEST_CMD:-$(detect_test_command)}" || [ -z "$test_command" ]; then
+
+# Sets `runner_dir` and `runner_command` for one test file, or fails when the project names no runner for it.
+runner_of() {
+  local file=$1 row detected
+  runner_dir=.
+  if [ -n "${TEST_CMD:-}" ]; then
+    runner_command="$TEST_CMD $(printf '%q' "$file")"
+    return 0
+  fi
+  # A step with no {files} runs the whole suite: it cannot tell one test file from another.
+  row=$(node "$config" plan "$file" 2> /dev/null | awk -F '\t' '$1 == "RUN" && $3 == "test" { print $2 "\t" $4; exit }')
+  if [ -n "$row" ] && [[ ${row#*$'\t'} == *"$(basename "$file")"* ]]; then
+    runner_dir=${row%%$'\t'*}
+    runner_command=${row#*$'\t'}
+    return 0
+  fi
+  [[ $file =~ \.[cm]?[jt]sx?$ ]] || return 1
+  detected=$(detect_test_command) || return 1
+  runner_command="$detected $(printf '%q' "$file")"
+}
+
+runnable=()
+runner_dirs=()
+runner_commands=()
+no_runner=()
+for test_file in "${test_files[@]}"; do
+  if runner_of "$test_file"; then
+    runnable+=("$test_file")
+    runner_dirs+=("$runner_dir")
+    runner_commands+=("$runner_command")
+  else
+    no_runner+=("$test_file")
+  fi
+done
+if [ ${#no_runner[@]} -gt 0 ]; then
+  echo "revert check: no runner rule for these, left out; set TEST_CMD or a test step with {files}:"
+  printf '  %s\n' "${no_runner[@]}"
+fi
+if [ ${#runnable[@]} -eq 0 ]; then
   echo "revert check: n/a — no runner rule for this project; set TEST_CMD"
   exit 0
 fi
 
 log=$(mktemp)
-passes() {
-  # shellcheck disable=SC2086
-  $test_command "$1" > "$log" 2>&1 < /dev/null
+passes() { # INDEX into `runnable`
+  (cd "${runner_dirs[$1]}" && bash -c "${runner_commands[$1]}") > "$log" 2>&1 < /dev/null
 }
 
 broken=()
-for test_file in "${test_files[@]}"; do
-  passes "$test_file" || broken+=("$test_file")
+for index in "${!runnable[@]}"; do
+  passes "$index" || broken+=("${runnable[$index]}  (${runner_commands[$index]})")
 done
 if [ ${#broken[@]} -gt 0 ]; then
-  echo "revert check: could not check — these tests do not pass with the change (runner: $test_command):"
+  echo "revert check: could not check — these tests do not pass with the change:"
   printf '  %s\n' "${broken[@]}"
   tail -5 "$log" | sed 's/^/    /'
   rm -f "$log"
@@ -112,14 +154,14 @@ if ! restore_paths "$base" "${source_files[@]}"; then
 fi
 
 still_passing=()
-for test_file in "${test_files[@]}"; do
-  passes "$test_file" && still_passing+=("$test_file")
+for index in "${!runnable[@]}"; do
+  passes "$index" && still_passing+=("${runnable[$index]}")
 done
 restore
 [ "$restored" = failed ] && exit 3
 
 if [ ${#still_passing[@]} -eq 0 ]; then
-  echo "revert check: every changed test fails without the change (${#test_files[@]} file(s))"
+  echo "revert check: every changed test fails without the change (${#runnable[@]} file(s))"
   exit 0
 fi
 echo "revert check: these tests still PASS with the change reverted — they do not test it:"
