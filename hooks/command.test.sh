@@ -95,5 +95,10 @@ eq "a command and its redirect"     "$(lines 'a "b c" > out')"           $'C^a^b
 eq "a newline in an argument"       "$(lines $'echo "a\nb"')"            'C^echo^a b'
 eq "an empty argument is kept"      "$(lines 'a "" b')"                  'C^a^^b'
 eq "not parsed"                     "$(lines 'echo "abc')"               'X'
+eq "an assignment, in order"       "$(lines 'V=/tmp/v; mkdir "$V/a"')"   $'A^V^/tmp/v\nC^mkdir^$V/a'
+eq "one before a command"           "$(lines 'FOO=1 make')"              $'A^FOO^1\nC^make'
+eq "a subshell is marked"           "$(lines '(cd /y; V=1; a) && b')"    $'S^cd^/y\nS^a\nC^b'
+eq "so is a substitution"           "$(lines 'echo $(cd /z && pwd)')"    $'C^echo^$(cd /z && pwd)\nS^cd^/z\nS^pwd'
+eq "and bash -c"                    "$(lines "bash -c 'cd /q; a'")"      $'S^cd^/q\nS^a'
 
 finish

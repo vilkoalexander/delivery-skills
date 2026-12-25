@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Plugin hook for PreToolUse (Bash, Read), SubagentStop and TaskCompleted.
+# Plugin hook for PreToolUse (Bash, Read), PermissionRequest, SubagentStop and TaskCompleted.
 # This list is the one place that says what it refuses:
 #   - while a run is active (scripts/run.sh start), git is read-only: status,
 #     diff, log, show, grep, blame and the like run, everything else does not.
@@ -17,6 +17,9 @@
 #     holds the human's accepted decision on that chunk
 #   - a delivery-skills:reviewer or delivery-skills:verifier never writes
 #     outside the temp and evidence directories, run or no run
+#   - while a run is in long mode, nobody waits for a permission prompt: the
+#     call is refused with the reason, and the agent does it another way. In
+#     gated mode the same holds for a subagent; the controller may still ask
 # hooks/command.mjs reads the command; a command it cannot read is refused
 # when it names git or a snapshot. This slows a mistake down. It is not a
 # sandbox: hooks/tree-check.sh and the HEAD line of `run.sh status` are the
@@ -66,6 +69,13 @@ deny_during_run() {
 
 deny_read_only() {
   deny "$agent seat is read-only: $1. Report findings in your reply."
+}
+
+deny_outside() {
+  local places="/tmp/…"
+  [ -n "${TMPDIR:-}" ] && places="$places, ${TMPDIR%/}/…"
+  [ -n "${DELIVERY_EVIDENCE_DIR:-}" ] && places="$places, ${DELIVERY_EVIDENCE_DIR%/}/…"
+  deny "$agent seat is read-only: $1 outside the temp and evidence directories. A seat writes under $places: the path written out, a variable set to one in this command, or a relative path after a plain cd to one. Report findings in your reply."
 }
 
 deny_snapshot_read() {
@@ -361,14 +371,79 @@ refuse_untrusted_fetches() {
 }
 
 # ---------------------------------------------------------------- read-only seats
+# What the command set, in order: `V=/tmp/x` then "$V/a". A name set twice has no value.
+var_names=()
+var_values=()
+
+set_var() { # NAME VALUE
+  local index
+  for index in ${var_names[@]+"${!var_names[@]}"}; do
+    if [ "${var_names[$index]}" = "$1" ]; then
+      [ "${var_values[$index]}" = "$2" ] || var_values[$index]='?'
+      return
+    fi
+  done
+  var_names+=("$1")
+  var_values+=("$2")
+}
+
+# Sets `resolved` to PATH with the variable it starts with replaced. Fails on a name nobody set.
+resolve_path() {
+  local path=$1 turn name rest index found
+  for turn in 1 2 3 4 5; do
+    case $path in
+      '$TMPDIR'|'$TMPDIR'/*) path="${TMPDIR:-/tmp}${path#'$TMPDIR'}" ;;
+      '${TMPDIR}'*) path="${TMPDIR:-/tmp}${path#'${TMPDIR}'}" ;;
+      '${TMPDIR%/}'*) path="${TMPDIR:-/tmp}${path#'${TMPDIR%/}'}" ;;
+      '${TMPDIR:-/tmp}'*) path="${TMPDIR:-/tmp}${path#'${TMPDIR:-/tmp}'}" ;;
+    esac
+    [[ $path =~ ^\$\{?([A-Za-z_][A-Za-z0-9_]*)\}?(/.*)?$ ]] || break
+    name=${BASH_REMATCH[1]}
+    rest=${BASH_REMATCH[2]:-}
+    found=""
+    for index in ${var_names[@]+"${!var_names[@]}"}; do
+      [ "${var_names[$index]}" = "$name" ] && found=${var_values[$index]}
+    done
+    [ -n "$found" ] && [ "$found" != '?' ] || return 1
+    path="$found$rest"
+  done
+  # Anything still built at run time can point anywhere.
+  [[ $path == *[\$\`]* ]] && return 1
+  resolved=${path//\/\//\/}
+}
+
+# Where a relative path lands: the directory of the last plain cd. Empty when nobody can tell.
+seat_dir=$cwd
+
+follow_cd() {
+  local target=${argv[1]:-}
+  seat_dir=""
+  [ ${#argv[@]} -eq 2 ] || return 0
+  resolve_path "$target" || return 0
+  case $resolved in
+    /*) ;;
+    *) return 0 ;;
+  esac
+  case "$resolved/" in
+    */../*) return 0 ;;
+  esac
+  seat_dir=${resolved%/}
+}
+
 # A seat keeps a log or a screenshot: under the temp directory or the evidence directory, never in the checkout.
 is_scratch_place() {
   local path=$1 place parent
   case $path in
     /dev/null|/dev/stdout|/dev/stderr|/dev/tty|/dev/fd/*) return 0 ;;
-    '$TMPDIR'/*|'${TMPDIR}'/*|'${TMPDIR:-/tmp}'/*) return 0 ;;
+  esac
+  resolve_path "$path" || return 1
+  path=$resolved
+  case $path in
     /*) ;;
-    *) path="$cwd/$path" ;;
+    *)
+      [ -n "$seat_dir" ] || return 1
+      path="$seat_dir/$path"
+      ;;
   esac
   case "/$path/" in
     */../*) return 1 ;;
@@ -386,12 +461,12 @@ is_scratch_place() {
 
 refuse_seat_redirect() { # OP TARGET
   case $1 in
-    '>'|'>>'|'&>'|'>|'|'>&'|'<>') is_scratch_place "$2" || deny_read_only "no redirect to a file outside the temp and evidence directories" ;;
+    '>'|'>>'|'&>'|'>|'|'>&'|'<>') is_scratch_place "$2" || deny_outside "no redirect to a file" ;;
   esac
 }
 
 refuse_seat_write() {
-  local tool=${argv[0]} arg targets=() sub
+  local tool=${argv[0]} arg targets=() sub in_place=0 has_script=0 skip=0
 
   case $tool in
     git) git_is_read_only || deny_read_only "git ${argv[1]} changes the tree" ;;
@@ -404,8 +479,28 @@ refuse_seat_write() {
     patch|dd) deny_read_only "$tool writes" ;;
     sed|perl)
       for arg in "${argv[@]:1}"; do
-        [[ $arg =~ ^-[A-Za-z]*i|^--in-place ]] && deny_read_only "$tool -i writes"
+        if [ "$skip" = 1 ]; then skip=0; continue; fi
+        case $arg in
+          '') ;;
+          --expression=*|--file=*) has_script=1 ;;
+          --expression|--file|-f) has_script=1; skip=1 ;;
+          --in-place*) in_place=1 ;;
+          --*) ;;
+          -*)
+            [[ $arg =~ ^-[A-Za-z]*i ]] && in_place=1
+            [[ $arg =~ ^-[A-Za-z]*e$ ]] && has_script=1 && skip=1
+            ;;
+          *) targets+=("$arg") ;;
+        esac
       done
+      if [ "$in_place" = 0 ]; then
+        targets=()
+      else
+        # With no -e and no -f the first word is the script.
+        [ "$has_script" = 1 ] || [ ${#targets[@]} -eq 0 ] || targets=("${targets[@]:1}")
+        [ ${#targets[@]} -gt 0 ] || deny_read_only "$tool -i writes"
+        tool="$tool -i"
+      fi
       ;;
     npm|pnpm|yarn|bun|pip|pip3|pipx|uv)
       sub=$(first_word)
@@ -418,7 +513,7 @@ refuse_seat_write() {
       ;;
   esac
   for arg in ${targets[@]+"${targets[@]}"}; do
-    is_scratch_place "$arg" || deny_read_only "$tool writes outside the temp and evidence directories"
+    is_scratch_place "$arg" || deny_outside "$tool writes"
   done
 }
 
@@ -448,8 +543,13 @@ check_bash() {
       fi
       continue
     fi
+    if [ "$kind" = A ]; then
+      set_var "${fields[1]:-}" "${fields[2]:-}"
+      continue
+    fi
     argv=("${fields[@]:1}")
     [ ${#argv[@]} -gt 0 ] || continue
+    [ "$kind" = C ] && [ "${argv[0]}" = cd ] && follow_cd
 
     if run_active; then
       if [ "${argv[0]}" = '?' ] && [[ $command =~ (^|[^[:alnum:]_])git([^[:alnum:]_]|$) ]]; then
@@ -521,8 +621,22 @@ check_task_done() {
   deny "Chunk $chunk has no accepted decision in the run log of this run. Complete the task after the human decides on the chunk and you add the run-log line."
 }
 
+# Nobody answers a prompt while the human is away. A refusal lets the agent go on; a prompt stops it for hours.
+check_permission() {
+  run_active || exit 0
+  [ "$(run_field mode)" = long ] || ! is_controller || exit 0
+
+  local reason
+  reason="delivery run on $root: this $(field .tool_name) call needs a person to approve it, and nobody answers a prompt during this run, so it is refused and did not run. Do it in a way that needs no approval: put a script in a file under the temp directory and run the file, and keep words that read as a delete (DELETE, DROP, rm -rf) out of the command line. If there is no such way, leave the step out and name it under 'not verified' in your report"
+  printf '%s' "$input" | EMIT_REFUSAL="$reason" bash "$here/emit.sh" > /dev/null 2>&1 || true
+  jq -cn --arg reason "$reason" '
+    {hookSpecificOutput: {hookEventName: "PermissionRequest", decision: {behavior: "deny", message: $reason}}}'
+  exit 0
+}
+
 case "$event" in
   TaskCompleted) check_task_done ;;
+  PermissionRequest) check_permission ;;
   PreToolUse)
     case "$(field .tool_name)" in
       Bash) check_bash ;;

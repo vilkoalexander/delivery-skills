@@ -8,6 +8,8 @@
 //   node command.mjs < command          JSON: {"ok":true,"commands":[{"argv":[...],"redirects":[{"op":">","target":"x"}]}]}
 //   node command.mjs --lines < command  one line per command, fields split by the unit separator (0x1f):
 //                                       C name arg...     R op target     X when the text does not parse
+//                                       S name arg...     a command inside ( ), $( ) or backticks
+//                                       A name value      a plain assignment outside them, in order
 //
 // It is not a shell. A command whose name is built at run time comes out with
 // the name "?", and text it cannot read comes out as not ok; guard.sh decides
@@ -230,14 +232,19 @@ function tokenize(text, inner) {
 // The simple commands of the tokens: words and redirects up to each operator.
 function simpleCommands(tokens) {
   const commands = [];
-  let current = { words: [], redirects: [] };
+  let depth = 0;
+  let current = { words: [], redirects: [], sub: false };
   const finish = () => {
     if (current.words.length || current.redirects.length) commands.push(current);
-    current = { words: [], redirects: [] };
+    current = { words: [], redirects: [], sub: depth > 0 };
   };
   for (let index = 0; index < tokens.length; index++) {
     const token = tokens[index];
-    if (token.type === 'op') finish();
+    if (token.type === 'op') {
+      if (token.value === '(') depth++;
+      else if (token.value === ')') depth = Math.max(0, depth - 1);
+      finish();
+    }
     else if (token.type === 'word') current.words.push(token.value);
     else {
       const target = tokens[index + 1];
@@ -304,9 +311,15 @@ function gitArgv(words) {
   return ['git', ...(index < words.length ? words.slice(index) : globalFlags)];
 }
 
-function expand(words, redirects, out, depth) {
+function expand(words, redirects, out, depth, sub = false) {
   let rest = [...words];
-  while (rest.length && (KEYWORDS.has(rest[0]) || ASSIGNMENT.test(rest[0]))) rest.shift();
+  while (rest.length && (KEYWORDS.has(rest[0]) || ASSIGNMENT.test(rest[0]))) {
+    const word = rest.shift();
+    const split = word.indexOf('=');
+    if (!sub && depth === 0 && /^[A-Za-z_][A-Za-z0-9_]*$/.test(word.slice(0, split))) {
+      out.push({ assign: [word.slice(0, split), word.slice(split + 1)], argv: [], redirects: [] });
+    }
+  }
   if (rest[0] === '-p' && words.includes('time')) rest.shift();
   if (!rest.length) {
     if (redirects.length) out.push({ argv: [], redirects });
@@ -314,17 +327,17 @@ function expand(words, redirects, out, depth) {
   }
 
   const name = /^[$`]/.test(rest[0]) ? '?' : basename(rest[0]);
-  const emit = argv => out.push({ argv, redirects });
+  const emit = argv => out.push(sub ? { argv, redirects, sub } : { argv, redirects });
   const inside = text => {
     if (depth >= MAX_DEPTH) throw new Unparsed('nested too deep');
-    for (const command of parse(text, depth + 1)) out.push({ ...command, redirects: [...command.redirects, ...redirects] });
+    for (const command of parse(text, depth + 1, true)) out.push({ ...command, redirects: [...command.redirects, ...redirects] });
   };
 
   if (name === 'command' && /^-[vV]$/.test(rest[1] ?? '')) emit([name, ...rest.slice(1)]);
   else if (name in WRAPPERS) {
     let wrapped = withoutOwnOptions(rest, WRAPPERS[name]);
     if (name === 'timeout') wrapped = wrapped.slice(1);
-    if (wrapped.length) expand(wrapped, redirects, out, depth);
+    if (wrapped.length) expand(wrapped, redirects, out, depth, sub);
     else emit([name]);
   } else if (name === 'eval') inside(rest.slice(1).join(' '));
   else if (SHELLS.has(name)) {
@@ -333,25 +346,29 @@ function expand(words, redirects, out, depth) {
     else inside(script);
   } else if (name === 'find') {
     emit([name, ...rest.slice(1)]);
-    for (const exec of findExecs(rest)) if (exec.length) expand(exec, [], out, depth);
+    for (const exec of findExecs(rest)) if (exec.length) expand(exec, [], out, depth, true);
   } else if (name === 'git') emit(gitArgv(rest));
   else emit([name, ...rest.slice(1)]);
 }
 
-export function parse(text, depth = 0) {
+// `nested`: the text runs in a shell of its own, so its cd and its assignments stay there.
+export function parse(text, depth = 0, nested = false) {
   const inner = [];
   const out = [];
-  for (const { words, redirects } of simpleCommands(tokenize(text, inner))) expand(words, redirects, out, depth);
+  for (const { words, redirects, sub } of simpleCommands(tokenize(text, inner))) {
+    expand(words, redirects, out, depth, nested || sub);
+  }
   for (const piece of inner) {
     if (depth >= MAX_DEPTH) throw new Unparsed('nested too deep');
-    out.push(...parse(piece, depth + 1));
+    out.push(...parse(piece, depth + 1, true));
   }
   return out;
 }
 
 export function read(text) {
   try {
-    return { ok: true, commands: parse(text) };
+    const steps = parse(text);
+    return { ok: true, commands: steps.filter(step => !step.assign), steps };
   } catch (error) {
     if (!(error instanceof Unparsed)) throw error;
     return { ok: false, reason: error.message };
@@ -364,8 +381,9 @@ const oneLine = value => value.replace(/[\n\x1f]/g, ' ');
 function lines(result) {
   if (!result.ok) return 'X';
   const printed = [];
-  for (const { argv, redirects } of result.commands) {
-    if (argv.length) printed.push(['C', ...argv].map(oneLine).join(SEPARATOR));
+  for (const { argv, redirects, sub, assign } of result.steps) {
+    if (assign) printed.push(['A', ...assign].map(oneLine).join(SEPARATOR));
+    if (argv.length) printed.push([sub ? 'S' : 'C', ...argv].map(oneLine).join(SEPARATOR));
     for (const { op, target } of redirects) printed.push(['R', op, oneLine(target)].join(SEPARATOR));
   }
   return printed.join('\n');

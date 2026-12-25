@@ -274,6 +274,31 @@ for agent in delivery-skills:reviewer delivery-skills:verifier; do
   hook "$agent: cp into the temp directory allowed" 0 "$(bash_json 'cp shot.png /tmp/verify-app/shot.png' $agent)"
   hook "$agent: cp into the checkout blocked" 2 "$(bash_json 'cp /tmp/verify-app/shot.png docs/shot.png' $agent)"
   hook "$agent: .. out of the temp directory blocked" 2 "$(bash_json "echo x > /tmp/../$repo/a.txt" $agent)"
+  hook "$agent: a variable that holds a temp path" 0 "$(bash_json 'V="${TMPDIR%/}/verify-crm"; mkdir -p "$V/evidence/chunk1"; printf x > "$V/compose.override.yml"' $agent)"
+  hook "$agent: the same, unquoted, after a cd into the checkout" 0 "$(bash_json "cd $repo/src; E=\$TMPDIR/verify-crm/evidence/chunk1; mkdir -p \$E; ./gradlew -q compileJava > \$E/compile.log 2>&1" $agent)"
+  hook "$agent: a variable that holds a path under /tmp" 0 "$(bash_json "S=/tmp/verify-app/rev9; mkdir -p \$S; cat > \$S/run.cjs <<'E'"$'\nconst a = 1;\nE' $agent)"
+  hook "$agent: a variable of a variable" 0 "$(bash_json 'J=/tmp/verify-app; T=$J/web; mkdir -p ${T}/src' $agent)"
+  hook "$agent: a variable that holds a checkout path blocked" 2 "$(bash_json "W=$repo/src; echo x > \$W/a.ts" $agent)"
+  hook "$agent: a variable nobody set blocked" 2 "$(bash_json 'mkdir -p $OUT/shots' $agent)"
+  hook "$agent: a variable set twice blocked" 2 "$(bash_json "V=/tmp/verify-app; V=$repo; echo x > \$V/a.ts" $agent)"
+  hook "$agent: a variable set in a subshell blocked" 2 "$(bash_json '(V=/tmp/verify-app); echo x > $V/a.ts' $agent)"
+  hook "$agent: .. after a variable blocked" 2 "$(bash_json "V=/tmp/verify-app; echo x > \$V/../..$repo/a.txt" $agent)"
+  hook "$agent: .. after \$TMPDIR blocked" 2 "$(bash_json 'echo x > "$TMPDIR/../../etc/a.txt"' $agent)"
+  hook "$agent: a second variable inside the path blocked" 2 "$(bash_json 'echo x > /tmp/$WHERE/a.txt' $agent)"
+  mkdir -p "$tmp/drive"
+  hook "$agent: a relative path after cd to a temp directory" 0 "$(bash_json "cd $tmp/drive; cat > signin.mjs <<'EOF'"$'\nimport x from "./lib.mjs";\nEOF' $agent)"
+  hook "$agent: cd through a variable" 0 "$(bash_json "D=$tmp/drive; cd \$D && node h.mjs > out.log" $agent)"
+  hook "$agent: cd in a subshell does not count" 2 "$(bash_json "(cd $tmp/drive); echo x > a.txt" $agent)"
+  hook "$agent: cd back into the checkout blocked" 2 "$(bash_json "cd $tmp/drive; cd $repo; echo x > a.txt" $agent)"
+  hook "$agent: cd to a place nobody can read blocked" 2 "$(bash_json 'cd "$(mktemp -d)"; echo x > a.txt' $agent)"
+  hook "$agent: sed -i on a temp file allowed" 0 "$(bash_json "sed -i '' \"s/locator('a')/locator('b')/; s/c/d/\" $tmp/drive/h.mjs" $agent)"
+  hook "$agent: sed -i after cd to a temp directory" 0 "$(bash_json "cd $tmp/drive; sed -i '' 's/a/b/' h.mjs; node h.mjs" $agent)"
+  hook "$agent: sed -i -e on a temp file allowed" 0 "$(bash_json "sed -i.bak -e 's/a/b/' /tmp/verify-app/h.mjs" $agent)"
+  hook "$agent: perl -pi on a temp file allowed" 0 "$(bash_json "perl -pi -e 's/a/b/' /tmp/verify-app/h.mjs" $agent)"
+  hook "$agent: sed -i with one file in the checkout blocked" 2 "$(bash_json "sed -i '' 's/a/b/' /tmp/verify-app/h.mjs src/a.ts" $agent)"
+  hook "$agent: sed -i with no file blocked" 2 "$(bash_json "sed -i 's/a/b/'" $agent)"
+  hook "$agent: a refused write names the places" 2 "$(bash_json 'mkdir -p out/shots' $agent)"
+  case $last_err in *"/tmp/"*"cd"*) ok "$agent: the refusal says where to write" ;; *) nok "$agent: the refusal says where to write" "$last_err" ;; esac
   DELIVERY_EVIDENCE_DIR="$tmp/evidence" hook "$agent: the evidence directory allowed" 0 "$(bash_json "curl -s localhost:3000 | tee $tmp/evidence/body.json" $agent)"
 done
 hook "verifier may run the app"   0 "$(bash_json 'npm run start:dev & sleep 3; curl -s localhost:3000/health' delivery-skills:verifier)"
@@ -282,8 +307,39 @@ hook "implementer sed -i allowed" 0 "$(bash_json "sed -i 's/a/b/' src/a.ts" gene
 hook "a reviewer of another plugin is not the seat" 0 "$(bash_json 'echo hi > notes.txt' other-plugin:reviewer)"
 hook "nor is an agent only named reviewer" 0 "$(bash_json 'echo hi > notes.txt' reviewer)"
 
+# ---------------------------------------------------------------- nobody waits for a prompt
+prompt_json() { # [agent_type]
+  local agent=${1:-}
+  jq -cn --arg cwd "$repo" --arg agent "$agent" '
+    {session_id:"s1", cwd:$cwd, hook_event_name:"PermissionRequest", tool_name:"Bash",
+     tool_input:{command:"node probe.mjs"}}
+    + (if $agent != "" then {agent_id:"a1", agent_type:$agent} else {} end)'
+}
+prompt() { # NAME deny|ask JSON
+  local out behavior
+  out=$(printf '%s' "$3" | bash "$guard" 2>/dev/null)
+  behavior=ask
+  [ -z "$out" ] || behavior=$(jq -r '.hookSpecificOutput.decision.behavior' <<< "$out" 2>/dev/null)
+  if [ "$behavior" = "$2" ]; then ok "$1"; else nok "$1" "got '$behavior', wanted '$2'"$'\n'"$out"; fi
+  last_out=$out
+}
+prompt "gated run: the controller may ask the human"   ask  "$(prompt_json)"
+prompt "gated run: a subagent's prompt is refused"     deny "$(prompt_json delivery-skills:verifier)"
+(cd "$repo" && bash "$run" mode long > /dev/null)
+prompt "long run: the controller's prompt is refused"  deny "$(prompt_json)"
+prompt "long run: a subagent's prompt is refused"      deny "$(prompt_json general-purpose)"
+case $(jq -r '.hookSpecificOutput.decision.message' <<< "$last_out") in
+  *"did not run"*"temp directory"*) ok "the refusal says what to do next" ;;
+  *) nok "the refusal says what to do next" "$last_out" ;;
+esac
+eq_count=$(grep -c '"ev":"refusal".*needs a person' "$DELIVERY_EVENTS_DIR"/*.jsonl | awk -F: '{ n += $NF } END { print n + 0 }')
+if [ "$eq_count" = 3 ]; then ok "each refused prompt is in the event file"; else nok "each refused prompt is in the event file" "got $eq_count"; fi
+(cd "$repo" && bash "$run" mode gated > /dev/null)
+
 # ---------------------------------------------------------------- run off: git is free again
 out=$(cd "$repo" && bash "$run" stop 2>&1); code=$?
+prompt_off=$(jq -cn --arg cwd "$repo" '{session_id:"s1", cwd:$cwd, hook_event_name:"PermissionRequest", tool_name:"Bash", tool_input:{command:"x"}, agent_id:"a1", agent_type:"general-purpose"}' | bash "$guard" 2>&1)
+if [ -z "$prompt_off" ]; then ok "no run: a prompt is left alone"; else nok "no run: a prompt is left alone" "$prompt_off"; fi
 [ "$code" = 0 ] && [ -z "$(ls -A "$DELIVERY_RUN_DIR")" ] && ok "stop removes the marker" || nok "stop removes the marker" "$out"
 hook "commit allowed with no run"        0 "$(bash_json 'git commit -m x')"
 hook "snapshot read allowed with no run" 0 "$(read_json /tmp/w/chunk-3.diff)"
