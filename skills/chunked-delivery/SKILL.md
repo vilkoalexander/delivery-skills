@@ -69,7 +69,8 @@ If the project has its own copy of this skill, the copy of the project wins.
    run.
 4. **Write Simplified Technical English.** See "Writing" below.
 5. **Do not do these things unless the human tells you to:**
-   - start the next chunk (long-run mode is the only exception);
+   - start the next chunk. Long-run mode and the chunks of one approved
+     wave are the only exceptions;
    - make a review map;
    - change the plan. If a chunk shows that the plan is wrong, stop work
      immediately and tell the human. Do not remove the run marker. The human
@@ -95,6 +96,7 @@ Read each of these files when its condition is true, not before.
 | `references/chunk-tasks.md` | the session has the `TaskCreate` tool |
 | `references/test-first.md` | the tests and the code do not agree, or `test-first.sh` names a file |
 | `references/plan.md` | at the start of phase 2 |
+| `references/waves.md` | at the cut, when the plan names the files of each chunk |
 | `references/static-gate.md` | a gate step fails and its output is not sufficient, or a step needs an allowance |
 | `references/risk-content.md` | `risk.sh` ends with `escalators: jev` |
 | `references/cross-model.md` | before the first cross-model review |
@@ -253,6 +255,11 @@ report of the chunk. `skill-parts.mjs check` runs one time at the cut.
 
 Do these steps for each approved chunk, in the order of the chunk list.
 
+Chunks that share no file are a wave. Their test authors work at the same
+time, then their implementers. Steps 3 to 9 stay one chunk at a time, in the
+order of the list. `references/waves.md` has the steps. Without it, build one
+chunk at a time.
+
 ### Step 1. Snapshot before
 
 ```bash
@@ -309,9 +316,9 @@ parts of the `tests` step, and these rules:
 
 ### Step 2b. Implement
 
-Dispatch one implementer for each task, after the lock. Dispatch in parallel only when the
-tasks touch different files. Use the model from the table. The work stays
-uncommitted and unstaged.
+Dispatch one implementer for each task, after the lock. Tasks that touch
+different files go in one message, thus they run at the same time. Use the
+model from the table. The work stays uncommitted and unstaged.
 
 Add these two paragraphs to the body of the SDD implementer prompt, and the
 parts of the `implement` step:

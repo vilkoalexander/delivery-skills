@@ -77,4 +77,46 @@ bash "$script" 3 > /dev/null
 eq  "is left alone"                         "$(cat build.log)" noise
 absent "and the new file goes"              d.txt
 
+echo "# a wave: two chunks built at the same time"
+new_repo wave
+export WORKSPACE="$tmp/wave-ws"
+mkdir -p src/button "src/card [x]"
+printf 'b0\n' > src/button/button.ts; printf 'c0\n' > "src/card [x]/card.ts"; printf 'i0\n' > src/index.ts
+commit_all
+cat > "$tmp/plan.json" <<'JSON'
+{"chunks": [{"files": ["src/button/"]}, {"files": ["src/card [x]/card.ts", "src/card [x]/card.css"]}, {"files": []}]}
+JSON
+has "before takes the files from the plan"   0 "recorded the tree before chunk 1 and its 1 files" bash "$snapshot" before 1 "$tmp/plan.json"
+has "of each chunk of the wave"              0 "chunk 2 and its 2 files"         bash "$snapshot" before 2 "$tmp/plan.json"
+has "a chunk with no files is not in a wave" 2 "chunk 3 has no files in"         bash "$snapshot" before 3 "$tmp/plan.json"
+has "a plan that is not there"               2 "no plan file"                    bash "$snapshot" before 3 "$tmp/none.json"
+printf 'b1\n' > src/button/button.ts; printf 'story\n' > src/button/button.stories.ts
+printf 'c1\n' > "src/card [x]/card.ts"; printf 'css\n' > "src/card [x]/card.css"
+wave_tree=$(tree_now)
+has "after holds the files of the chunk"     0 "chunk-1.diff: 2 files changed"   bash "$snapshot" after 1
+misses "and nothing of the other chunk"      'card'                              "$(cat "$WORKSPACE/chunk-1.diff")"
+has "the same for the other chunk"           0 "chunk-2.diff: 2 files changed"   bash "$snapshot" after 2
+has "stat counts the chunk alone"            0 "^1	1	src/card \[x\]/card.ts$"    bash "$snapshot" stat 2
+eq  "the diff from the base is the chunk"    "$(git diff --name-only "$(bash "$snapshot" base 1)" "$wave_tree" | tr '\n' ' ')" "src/button/button.stories.ts src/button/button.ts "
+printf 'i1\n' > src/index.ts; printf 'x\n' > src/extra.ts
+has "a path of no chunk is named"            1 "^outside: src/index.ts$"         bash "$snapshot" after 1
+has "each one"                               1 "^outside: src/extra.ts$"         bash "$snapshot" after 2
+has "and the message says what to do"        1 "snapshot.sh own N <path>"        bash "$snapshot" after 1
+has "own gives a path to a chunk"            0 "chunk 2 has 4 paths"             bash "$snapshot" own 2 src/index.ts src/extra.ts
+has "own needs a chunk that started"         2 "no record of chunk-9-before"     bash "$snapshot" own 9 src/index.ts
+has "then the diff of that chunk has it"     0 "chunk-2.diff: 4 files changed"   bash "$snapshot" after 2
+has "and the other chunk does not"           0 "chunk-1.diff: 2 files changed"   bash "$snapshot" after 1
+has "redo puts back the files of the chunk"  0 "back to the tree before chunk 2 \(4 files\)" bash "$script" 2
+eq  "its file is as before"                  "$(cat "src/card [x]/card.ts")" c0
+absent "its new file goes"                   "src/card [x]/card.css"
+absent "and the path it was given"           src/extra.ts
+eq  "the other chunk of the wave stays"      "$(cat src/button/button.ts) $(cat src/button/button.stories.ts)" "b1 story"
+sees "the discarded patch holds that chunk alone" '^\+c1$' "$(cat "$WORKSPACE/chunk-2-discarded-1.diff")"
+misses "nothing of the other"                'button'                            "$(cat "$WORKSPACE/chunk-2-discarded-1.diff")"
+eq  "nothing is staged"                      "$(git diff --cached --name-only)" ""
+bash "$snapshot" before 4 > /dev/null
+printf 'later\n' > later.txt
+has "own needs a chunk with files"           2 "chunk 4 has no files record"     bash "$snapshot" own 4 later.txt
+has "after a later chunk started, the wave is over" 0 "chunk-1.diff: 2 files changed" bash "$snapshot" after 1
+
 finish

@@ -61,6 +61,7 @@ function newBuild(mark, number, previous) {
     name: mark.name ?? previous?.name ?? null,
     plan: mark.plan ?? previous?.plan ?? null,
     risk: keyOf(mark) === FINAL ? FINAL : (mark.risk ?? previous?.risk ?? null),
+    wave: mark.wave ?? previous?.wave ?? null,
     marks: [],
     phases: [],
     fix: { static: 0, review: 0, human: 0 },
@@ -125,10 +126,17 @@ export function nextPhases(build) {
 
 const promptAfter = (events, ts) => events.some(event => event.ev === 'prompt' && !event.agent && event.ts > ts);
 
-// Why a chunk cannot start while an earlier one waits for the human. Null when it can.
-function waitsForTheHuman(all, events, chunk, mode) {
+// A chunk of a wave whose test authors and implementers work, and that nothing judged yet.
+const onlyStarted = build => build.reportedAt === null && build.phases.every(phase => STARTS.includes(phase));
+
+// Why a chunk cannot go on while an earlier one waits for the human. Null when it can.
+// The chunks of one wave start together; each one then waits here before its gate.
+function waitsForTheHuman(all, events, chunk, mode, wave) {
   if (mode !== 'gated') return null;
-  const waiting = all.filter(build => build.chunk !== chunk && build.chunk !== FINAL && build === lastBuildOf(all, build.chunk));
+  const startsWithIt = build => wave != null && build.wave === wave && onlyStarted(build);
+  const waiting = all.filter(
+    build => build.chunk !== chunk && build.chunk !== FINAL && build === lastBuildOf(all, build.chunk) && !startsWithIt(build),
+  );
   for (const build of waiting) {
     const label = `chunk ${build.chunk}`;
     if (build.reportedAt === null) return `${label} has no report yet: finish it, or report it with parked=<reason>`;
@@ -162,7 +170,7 @@ export function refusal(events, mark, mode = 'gated') {
       return `${label} has a report and no rejected decision in the run log: add the line (decision=rejected) before you build the chunk again`;
     }
     if (!build && !mark.risk) return `the first mark of ${label} needs risk=<${RISKS.join('|')}>`;
-    return build ? null : waitsForTheHuman(all, events, key, mode);
+    return build ? null : waitsForTheHuman(all, events, key, mode, mark.wave);
   }
   if (!build) {
     return `${label} has no build: it starts with phase=${STARTS.join(' or phase=')}`;
@@ -171,6 +179,10 @@ export function refusal(events, mark, mode = 'gated') {
   const allowed = nextPhases(build);
   if (!allowed.includes(mark.phase)) {
     return `${label} is at ${lastPhase(build)}; next is one of: ${allowed.join(', ')}`;
+  }
+  if (build.wave !== null && !STARTS.includes(mark.phase) && onlyStarted(build)) {
+    const waits = waitsForTheHuman(all, events, key, mode, build.wave);
+    if (waits) return waits;
   }
 
   const risk = build.risk ?? mark.risk;
@@ -231,8 +243,8 @@ export function readEvents(path) {
 }
 
 // --------------------------------------------------------------------- CLI
-const KEYS = ['phase', 'chunk', 'of', 'name', 'risk', 'plan', 'round', 'parked'];
-const NUMBERS = ['chunk', 'of', 'round'];
+const KEYS = ['phase', 'chunk', 'of', 'name', 'risk', 'plan', 'round', 'parked', 'wave'];
+const NUMBERS = ['chunk', 'of', 'round', 'wave'];
 
 class Refused extends Error {}
 const refuse = message => {
@@ -242,7 +254,7 @@ const refuse = message => {
 function parseMark(pairs) {
   if (!pairs.length) {
     refuse(
-      `usage: mark.sh phase=<${Object.keys(PHASES).join('|')}> chunk=N of=M [name=<text>] [risk=<${RISKS.join('|')}>] [plan=<path>] [round=N] [parked=<reason>]\n` +
+      `usage: mark.sh phase=<${Object.keys(PHASES).join('|')}> chunk=N of=M [name=<text>] [risk=<${RISKS.join('|')}>] [plan=<path>] [round=N] [parked=<reason>] [wave=N]\n` +
         '       the phases after phase=final take no chunk',
     );
   }
@@ -288,6 +300,7 @@ function status(file) {
       build.name,
       build.risk && build.chunk !== FINAL ? `${build.risk} risk` : null,
       build.build > 1 ? `build ${build.build}` : null,
+      build.wave !== null ? `wave ${build.wave}` : null,
       `at ${lastPhase(build)}`,
       build.fix.review ? `${build.fix.review} fix round(s)` : null,
       build.parked ? `parked: ${build.parked}` : null,

@@ -3,6 +3,8 @@
 # is kept as a tree and as a patch, so it is not lost.
 #
 #   redo.sh N        WORKSPACE is the directory of the run's files
+#
+# A chunk of a wave gets only its own files back: the other chunks of the wave stay.
 set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
 source "$here/../../delivery-pipeline/scripts/lib/changes.sh"
@@ -25,6 +27,9 @@ git cat-file -e "$before^{tree}" 2> /dev/null || die "the tree before chunk $1 i
 
 cd "$(git rev-parse --show-toplevel)"
 now=$(worktree_tree) || die "nothing changed"
+if [ -s "${record%-before.tree}.paths" ]; then
+  before=$(WORKSPACE=$(dirname "$record") bash "$here/snapshot.sh" base "$1") || die "cannot find the files of chunk $1 as they were"
+fi
 
 count=1
 while [ -e "${record%-before.tree}-discarded-$count.tree" ]; do count=$((count + 1)); done

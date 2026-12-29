@@ -103,6 +103,39 @@ has "a chunk in progress blocks the next" 2 "chunk 7 has no report yet" m phase=
 bash "$here/run.sh" mode long > /dev/null
 has "long mode does not stop between chunks" 0 "" m phase=implement risk=low
 
+echo "# a wave"
+bash "$here/run.sh" mode gated > /dev/null
+for chunk in 7 8; do m phase=gate && m phase=report && logged accepted; done
+prompt
+has "a bad wave"                      2 "wave must be a whole number" bash "$mark" phase=implement chunk=10 risk=low wave=x
+chunk=10
+has "the first chunk of a wave starts" 0 "" m phase=implement risk=low wave=1
+chunk=11
+has "a second one starts with it"     0 "" m phase=test risk=low wave=1
+has "and goes on to its implementer"  0 "" m phase=implement
+eq  "the mark carries the wave"       "$(jq -r 'select(.chunk == 11 and .phase == "test") | .wave' "$DELIVERY_EVENTS_DIR"/*.jsonl)" 1
+chunk=12
+has "a chunk of no wave waits"        2 "chunk 10 has no report yet" m phase=implement risk=low
+has "a chunk of the next wave waits"  2 "chunk 10 has no report yet" m phase=implement risk=low wave=2
+chunk=10; m phase=gate
+chunk=12
+has "no chunk joins after the first gate" 2 "chunk 10 has no report yet" m phase=implement risk=low wave=1
+chunk=11
+has "the gate of the second waits for the first" 2 "chunk 10 has no report yet" m phase=gate
+has "a parked report waits also"      2 "chunk 10 has no report yet" m phase=report parked="wrote a file of chunk 10"
+chunk=10; m phase=report
+chunk=11
+has "and for the decision of the human" 2 "chunk 10 has a report and no accepted decision" m phase=gate
+chunk=10; logged accepted
+chunk=11
+has "and for the answer"              2 "chunk 10 was reported and the human has not answered since" m phase=gate
+prompt
+has "then its gate runs"              0 "" m phase=gate
+has "status names the wave"           0 "^chunk 11/9 — low risk · wave 1 · at gate — next" bash "$here/run.sh" status
+m phase=report && logged accepted
+prompt
+bash "$here/run.sh" mode long > /dev/null
+
 echo "# the final pass"
 has "a phase with no chunk before final" 2 "missing chunk" bash "$mark" phase=review
 has "final needs no chunk"            0 ""   bash "$mark" phase=final

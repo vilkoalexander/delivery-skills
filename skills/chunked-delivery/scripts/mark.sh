@@ -2,7 +2,7 @@
 # Records one step of the loop in the event file of the run, when the loop
 # permits it. lifecycle.mjs holds the rules and its message says what to do.
 #
-#   bash mark.sh phase=<phase> chunk=N of=M [name=<text>] [risk=<class>] [plan=<path>] [round=N] [parked=<reason>]
+#   bash mark.sh phase=<phase> chunk=N of=M [name=<text>] [risk=<class>] [plan=<path>] [round=N] [parked=<reason>] [wave=N]
 set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
 source "$here/lib/run.sh"

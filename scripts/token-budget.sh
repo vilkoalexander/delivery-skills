@@ -86,7 +86,7 @@ row "design-system: SKILL + CHECKLIST" skills/design-system/SKILL.md skills/desi
 
 echo
 echo "Controller, loaded only when its condition is true"
-for reference in final static-gate cross-model risk-content long-run models review-map; do
+for reference in final static-gate cross-model risk-content long-run models review-map waves; do
   row "chunked-delivery/references/$reference.md" "$references/$reference.md"
 done
 
