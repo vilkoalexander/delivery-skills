@@ -42,6 +42,27 @@ findings and the report. Get it with `bash $UI/scripts/out.sh`:
   it: the screenshots can show the data of real users. Tell the human. The
   human removes the line to keep an audit in the repository.
 
+### More than one web app
+
+A repository can have more than one web app, such as an admin app and a
+public site. Audit each one: each app has its own layer, map and audits.
+
+- The app that the owner names first keeps the files with no name. Give
+  each other app a short name of `A-Z a-z 0-9 _ -`, such as its directory:
+  `site`.
+- The files of the app `site` are `.delivery-skills/ui-audit.site.json`,
+  `ui-audit.site.md` and `ui-map.site.json`. `MAP` is that map.
+- Add `--app site` to each command of `layer.mjs`, `map.mjs check`,
+  `capture.mjs`, `crawl.mjs`, `components.mjs`, `packet.mjs` and
+  `findings.mjs`. The script then reads the layer of that app.
+- `OUT` is `bash $UI/scripts/out.sh --app site [<name>]`, a directory in
+  `.delivery-skills/ui-audit.site/`.
+- The layer of an app is whole: it does not read the layer of another app.
+- If the pages of an app need no sign-in, give its layer no `accounts` and
+  no `signIn`. A role in its map is then only a name, such as `visitor`.
+- A script of another skill reads the app with no name, unless you give it
+  `--app`: `screens.mjs` of `design-system` takes `--app site`.
+
 ## Stops and files
 
 The human can be away for hours while the audit runs.
@@ -95,6 +116,25 @@ The human can be away for hours while the audit runs.
    that is not set. Correct the problem before you start a browser.
 
 Credentials are never in a file. The layer names env vars only.
+
+If the sign-in has more screens after `submit`, such as a one-time code or
+an organisation picker, write them in `signIn.steps`. The example is
+[`examples/sign-in.json`](examples/sign-in.json).
+
+- A step has one of `wait`, `fill`, `click` (each a selector) or `press` (a
+  key). The steps run in sequence after `submit`. Then the script waits for
+  `ready`.
+- `fill` needs `value` or `command`. `value` is a text, `$USER` or
+  `$PASSWORD`. `command` is a local command as a list of words: the step
+  types what the command prints. `$USER` in a word becomes the user name.
+  No shell reads the command.
+- `"optional": true` skips a step when its selector does not show in 3 s.
+- `signIn.before` is a command that runs before each sign-in, for example
+  to delete an old code.
+- A command runs only for an instance with `shared: false`. On a shared
+  instance the sign-in fails and each state is `UNREACHED`. The scripts
+  write the output of a command to no file and no log. Do not print it
+  yourself.
 
 ### 3. Map
 
@@ -392,7 +432,7 @@ Page:     <link or path>
 Files:
   read    <the REPORT line of render.mjs>
   plan    <the BRIEF line of render.mjs>
-  commit  .delivery-skills/ui-audit.json, ui-audit.md, ui-map.json — the next audit reads them
+  commit  .delivery-skills/ui-audit.json, ui-audit.md, ui-map.json, and the same files of each named app — the next audit reads them
   data    <OUT> — screenshots and measurements; git ignores it; keep it to continue or to compare
 Asked:    <each thing the human must supply>
 ```

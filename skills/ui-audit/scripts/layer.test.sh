@@ -245,6 +245,58 @@ has "a file that is not an object" 2 'file must be an object' node "$layer" chec
 printf '%s\n' "$valid" > "$tmp/elsewhere.json"
 has "UI_AUDIT_LAYER can name a json file" 0 '' env UI_AUDIT_LAYER="$tmp/elsewhere.json" node "$layer" check
 rm .delivery-skills/ui-audit.json
+
+echo "# more sign-in steps"
+# with_sign_in JSON: the valid layer with these keys added to signIn
+with_sign_in() {
+  write_layer "${valid//\"ready\": \"nav\"/\"ready\": \"nav\", $1}"
+}
+write_layer "$valid"
+out=$(node "$layer" json 2>&1)
+eq "signIn steps default to empty" "$(field "$out" 'j=>j.signIn.steps')" '[]'
+eq "signIn before defaults to null" "$(field "$out" 'j=>j.signIn.before')" 'null'
+with_sign_in '"before": ["psql", "-c", "delete from codes where phone = $USER"], "steps": [{"wait": "#code"}, {"fill": "#code", "command": ["psql", "-Atc", "select code from codes where phone = $USER"]}, {"fill": "#org", "value": "$USER"}, {"press": "Enter"}, {"click": "text=Main office", "optional": true}]'
+has "each kind of step" 0 '' node "$layer" check
+with_sign_in '"steps": {"wait": "#code"}'
+has "steps that are not a list" 2 'signIn.steps must be a list' node "$layer" check
+with_sign_in '"steps": [{"wait": "#code"}, {"hover": "#code"}]'
+has "an unknown step key" 2 'signIn.steps\[1\]: unknown key "hover"' node "$layer" check
+with_sign_in '"steps": [{"wait": "#code", "click": "#go"}]'
+has "a step with two kinds" 2 'needs one of wait, fill, click, press' node "$layer" check
+with_sign_in '"steps": [{"fill": "#code"}]'
+has "a fill with no value" 2 'fill needs value or command' node "$layer" check
+with_sign_in '"steps": [{"fill": "#code", "value": "1", "command": ["true"]}]'
+has "a fill with a value and a command" 2 'fill needs value or command' node "$layer" check
+with_sign_in '"steps": [{"click": "#go", "value": "1"}]'
+has "a value on a click" 2 'go with fill only' node "$layer" check
+with_sign_in '"steps": [{"fill": "#code", "command": "psql -c select"}]'
+has "a command as one shell text" 2 'signIn.steps\[0\]: command must be a command as a list of words' node "$layer" check
+with_sign_in '"steps": [{"fill": "#code", "command": []}]'
+has "a command with no word" 2 'list of words' node "$layer" check
+with_sign_in '"steps": [{"fill": "#code", "command": ["otp", "$PASSWORD"]}]'
+has "the password on a command line" 2 'must not hold \$PASSWORD' node "$layer" check
+with_sign_in '"steps": [{"press": "Enter", "optional": true}]'
+has "an optional step with no selector" 2 'optional must be true or false, on a step with a selector' node "$layer" check
+with_sign_in '"before": "rm codes"'
+has "before as one shell text" 2 'signIn.before must be a command as a list of words' node "$layer" check
+rm .delivery-skills/ui-audit.md
+
+echo "# --app"
+printf '%s\n' "$valid" > .delivery-skills/ui-audit.json
+printf '%s\n' "${valid//1280/390}" > .delivery-skills/ui-audit.site.json
+eq "with no --app: the unnamed layer" "$(field "$(node "$layer" json 2>&1)" 'j=>j.viewports')" '[1280]'
+eq "--app reads the layer of that app" "$(field "$(node "$layer" json --app site 2>&1)" 'j=>j.viewports')" '[390]'
+eq "--app can go first" "$(field "$(node "$layer" --app site json 2>&1)" 'j=>j.viewports')" '[390]'
+eq "UI_AUDIT_APP names the app for a script that another one started" "$(field "$(UI_AUDIT_APP=site node "$layer" json 2>&1)" 'j=>j.viewports')" '[390]'
+has "check --env --app" 0 '' env UI_AUDIT_ADMIN_USER=u UI_AUDIT_ADMIN_PASSWORD=p node "$layer" check --env --app site
+echo '{"viewports": "wide"}' > .delivery-skills/ui-audit.site.json
+has "a problem names the file of the app" 2 'ui-audit.site.json: viewports' node "$layer" check --app site
+has "an app with no layer file" 2 'no layer file at .*ui-audit.shop.json' node "$layer" check --app shop
+has "an app name with a path" 2 'APP: --app needs a name' node "$layer" check --app ../x
+has "--app with no name" 2 'APP: --app needs a name' node "$layer" check --app
+echo '{"instances": [{"name": "local", "url": "http://localhost:4201", "shared": false}]}' > .delivery-skills/ui-audit.site.json
+has "an app with no account and no sign-in" 0 '' node "$layer" check --env --app site
+rm .delivery-skills/ui-audit.json .delivery-skills/ui-audit.site.json
 write_layer "$valid"
 
 finish

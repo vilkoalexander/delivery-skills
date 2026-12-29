@@ -31,6 +31,8 @@
       "<password selector>": "$PASSWORD"
     },
     "submit": "<submit selector>",
+    "before": null,
+    "steps": [],
     "ready": "<selector shown after sign-in>"
   },
   "exceptions": [],

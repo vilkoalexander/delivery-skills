@@ -6,6 +6,7 @@
 //   node layer.mjs check [--env]   validate; silent when fine, exit 2 with one reason line per problem
 //   node layer.mjs json            the layer with defaults applied, as JSON on stdout
 //
+//   --app <name>     the layer of another app of the project, .delivery-skills/ui-audit.<name>.json
 //   UI_AUDIT_LAYER   path of the file (default: <git root>/.delivery-skills/ui-audit.json)
 //
 // Accounts name env vars for their credentials; the file never holds a value.
@@ -18,9 +19,12 @@ import { gitRoot } from '../../delivery-pipeline/scripts/lib/cli.mjs';
 import { checkExceptions } from '../../delivery-pipeline/scripts/lib/ui/exceptions.mjs';
 import { isObject, isText, isTextList, placeholders } from '../../delivery-pipeline/scripts/lib/ui/shape.mjs';
 import { MATCHER } from '../../delivery-pipeline/scripts/lib/ui/templates.mjs';
+import { appOf, filesOf } from './lib/app.mjs';
 
 const KEYS = ['viewports', 'i18nKeyPatterns', 'instances', 'seed', 'accounts', 'signIn', 'exceptions', 'brand', 'ignoreHosts', 'palette', 'components', 'design'];
 const FILL_VALUES = ['$USER', '$PASSWORD'];
+const STEP_KINDS = ['wait', 'fill', 'click', 'press'];
+const STEP_KEYS = [...STEP_KINDS, 'value', 'command', 'optional'];
 export { MATCHER };
 
 class Invalid extends Error {}
@@ -56,6 +60,27 @@ function readLayer(path) {
 }
 
 const isTextOrNull = value => value === null || isText(value);
+
+// The reason why a value is not a command, or null. The password never goes on a command line.
+function commandProblem(value) {
+  if (!isTextList(value) || value.length === 0) return 'must be a command as a list of words, not one shell text';
+  return value.some(word => word.includes('$PASSWORD')) ? 'must not hold $PASSWORD' : null;
+}
+
+function stepProblem(step) {
+  if (!isObject(step)) return 'must be an object';
+  const unknown = Object.keys(step).find(key => !STEP_KEYS.includes(key));
+  if (unknown) return `unknown key "${unknown}" (known: ${STEP_KEYS.join(', ')})`;
+  const kinds = STEP_KINDS.filter(key => key in step);
+  if (kinds.length !== 1 || !isText(step[kinds[0]])) return `needs one of ${STEP_KINDS.join(', ')}, as text`;
+  const [kind] = kinds;
+  if (kind !== 'fill' && ('value' in step || 'command' in step)) return 'value and command go with fill only';
+  if (kind === 'fill' && ('value' in step) === ('command' in step)) return 'fill needs value or command, not the two';
+  if ('value' in step && typeof step.value !== 'string') return 'value must be text';
+  if ('command' in step && commandProblem(step.command)) return `command ${commandProblem(step.command)}`;
+  if ('optional' in step && (typeof step.optional !== 'boolean' || kind === 'press')) return 'optional must be true or false, on a step with a selector';
+  return null;
+}
 
 function resolve(raw, verifyUrl, path) {
   const problems = [];
@@ -117,8 +142,12 @@ function resolve(raw, verifyUrl, path) {
 
   const givenSignIn = raw.signIn === undefined ? {} : raw.signIn;
   if (!isObject(givenSignIn)) bad('signIn must be an object');
-  const signIn = isObject(givenSignIn) ? { url: null, fill: {}, submit: null, ready: null, ...givenSignIn } : { url: null, fill: {}, submit: null, ready: null };
+  const signIn = { url: null, fill: {}, submit: null, ready: null, before: null, steps: [], ...(isObject(givenSignIn) ? givenSignIn : {}) };
   signIn.fill ??= {};
+  signIn.steps ??= [];
+  if (signIn.before !== null && commandProblem(signIn.before)) bad(`signIn.before ${commandProblem(signIn.before)}`);
+  if (!Array.isArray(signIn.steps)) bad('signIn.steps must be a list');
+  else signIn.steps.forEach((step, i) => stepProblem(step) && bad(`signIn.steps[${i}]: ${stepProblem(step)}`));
   for (const key of ['url', 'submit', 'ready']) {
     if (!isTextOrNull(signIn[key])) bad(`signIn.${key} must be text or null`);
   }
@@ -186,15 +215,15 @@ function envProblems(layer, path) {
   return problems;
 }
 
-function load() {
+function load(app) {
   const base = gitRoot();
   const verifyPath = join(base, '.delivery-skills/verify.md');
   if (!existsSync(verifyPath)) {
     console.error('UI AUDIT: no verify recipe — run verify-recipe first');
     process.exit(1);
   }
-  const settings = join(base, '.delivery-skills/ui-audit.json');
-  const prose = join(base, '.delivery-skills/ui-audit.md');
+  const { layer: settings, prose } = filesOf(app, base);
+  if (!process.env.UI_AUDIT_LAYER && app && !existsSync(settings)) throw new Invalid(`--app ${app}: no layer file at ${settings}`);
   if (!process.env.UI_AUDIT_LAYER && existsSync(settings) && jsonBlocks(prose).length) throw new Invalid(`${prose}: the settings are in ui-audit.json — remove the json block from this file`);
   const path = process.env.UI_AUDIT_LAYER || (existsSync(settings) || !existsSync(prose) ? settings : prose);
   if (process.env.UI_AUDIT_LAYER && !existsSync(path)) throw new Invalid(`UI_AUDIT_LAYER: no layer file at ${path}`);
@@ -202,14 +231,15 @@ function load() {
   return { path, ...resolve(readLayer(path), verifyUrl, path) };
 }
 
-function main([command, ...args]) {
+function main(words) {
+  const { app, rest: [command, ...args] } = appOf(words);
   const flags = command === 'check' ? ['--env'] : [];
   if (!['check', 'json'].includes(command) || args.some(arg => !flags.includes(arg))) {
-    console.error('usage: layer.mjs check [--env] | json');
+    console.error('usage: layer.mjs check [--env] | json   [--app <name>]');
     process.exit(2);
   }
   if (command === 'check') {
-    const { path, problems, layer } = load();
+    const { path, problems, layer } = load(app);
     const all = problems.length ? problems : args.includes('--env') ? envProblems(layer, path) : [];
     if (all.length) {
       for (const problem of all) console.error(problem);
@@ -218,7 +248,7 @@ function main([command, ...args]) {
     return;
   }
   if (command === 'json') {
-    const { problems, layer } = load();
+    const { problems, layer } = load(app);
     if (problems.length) {
       for (const problem of problems) console.error(problem);
       process.exit(2);

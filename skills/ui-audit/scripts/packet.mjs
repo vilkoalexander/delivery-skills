@@ -7,13 +7,15 @@ import { spawnSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { flagOf, readJsonl, stop } from '../../delivery-pipeline/scripts/lib/cli.mjs';
+import { appOf } from './lib/app.mjs';
 
 const args = process.argv.slice(2);
 const flag = flagOf(args);
+appOf(args);
 const [mapPath, out, only, area] = [flag('--map'), flag('--out'), flag('--screen'), flag('--area')];
 const shots = flag('--shots') ?? 'capture';
 const fail = stop;
-if (!mapPath || !out) fail('usage: packet.mjs --map <map> --out <dir> [--area A] [--screen S] [--shots <dir under out>]');
+if (!mapPath || !out) fail('usage: packet.mjs --map <map> --out <dir> [--area A] [--screen S] [--shots <dir under out>] [--app <name>]');
 if (shots.includes('..') || shots.split('/')[0] === 'crawl') fail('PACKET: --shots must be a directory of clean screenshots under the audit directory, never crawl');
 
 const here = import.meta.dirname;

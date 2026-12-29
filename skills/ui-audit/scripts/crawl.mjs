@@ -1,6 +1,6 @@
 // Operates every control of every map state, one fresh page per control, and records what changed.
 //
-//   node crawl.mjs --map <map> --out <dir> [--area A] [--role R] [--width W] [--instance I] [--minutes N]
+//   node crawl.mjs --map <map> --out <dir> [--area A] [--role R] [--width W] [--instance I] [--minutes N] [--app <name>]
 //   node crawl.mjs status --map <map> --out <dir>     the CRAWL lines of the rows on disk; no browser
 //
 // Rows go to <out>/crawl/<role>@<width>.jsonl, so one process per role and width can run at once.
@@ -12,14 +12,16 @@ import { dirname, join } from 'node:path';
 import { INSTALL, loadBrowser } from '../../delivery-pipeline/scripts/lib/ui/browser.mjs';
 import { classifyRequest, isSignedOut } from './checks.mjs';
 import { flagOf, readJsonl, stop } from '../../delivery-pipeline/scripts/lib/cli.mjs';
-import { accountOf, saveSession, settle } from './lib/session.mjs';
+import { appOf } from './lib/app.mjs';
+import { accountOf, anonymous, saveSession, settle } from './lib/session.mjs';
 
 const here = import.meta.dirname;
 const args = process.argv.slice(2);
 const flag = flagOf(args);
+appOf(args);
 const [mapPath, out] = [flag('--map'), flag('--out')];
 const fail = stop;
-if (!mapPath || !out) fail('usage: crawl.mjs [status] --map <map> --out <dir> [--area A] [--role R] [--width W] [--instance I] [--minutes N]');
+if (!mapPath || !out) fail('usage: crawl.mjs [status] --map <map> --out <dir> [--area A] [--role R] [--width W] [--instance I] [--minutes N] [--app <name>]');
 
 const need = (r) => {
   if (r.status === 0) return r.stdout;
@@ -74,6 +76,7 @@ if (!engine) {
 const { chromium } = engine;
 
 const { signIn } = layer;
+const noSignIn = anonymous(layer);
 const options = { signInUrl: signIn.url, ignoreHosts: layer.ignoreHosts };
 const exceptions = layer.exceptions.map((e) => e.toLowerCase());
 const SIGN_OUT = /log ?out|sign ?out/i;
@@ -241,8 +244,8 @@ try {
       for (let attempt = 0; attempt < 2; attempt++) {
         let context;
         try {
-          if (!signedIn.has(role)) await signInRole(role);
-          context = await browser.newContext({ viewport: { width, height: 900 }, storageState: statePath(role) });
+          if (!noSignIn && !signedIn.has(role)) await signInRole(role);
+          context = await browser.newContext({ viewport: { width, height: 900 }, ...(noSignIn ? {} : { storageState: statePath(role) }) });
           context.setDefaultTimeout(8000);
           await context.route((url) => url.origin === new URL(instance.url).origin, (route) => (route.request().method() === 'DELETE' ? route.fulfill({ status: 204, body: '' }) : route.fallback()));
           const rows = [];

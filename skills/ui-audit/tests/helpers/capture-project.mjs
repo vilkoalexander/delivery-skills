@@ -4,7 +4,8 @@ import { join } from 'node:path';
 
 export const pages = ['wide', 'key', 'fetch500', 'twice', 'ok', 'expire'];
 
-export function makeProject({ url, shared = false, map, ready = 'body', accounts, instances, viewports }) {
+// signIn: more keys for the sign-in of the layer; null for a layer with no sign-in.
+export function makeProject({ url, shared = false, map, ready = 'body', accounts, instances, viewports, signIn = {} }) {
   const dir = mkdtempSync(join(tmpdir(), 'ui-audit-capture-'));
   mkdirSync(join(dir, '.delivery-skills'), { recursive: true });
   writeFileSync(join(dir, '.delivery-skills/verify.md'), `# Verify recipe\n\nSurface: web app at ${url}\n`);
@@ -12,12 +13,7 @@ export function makeProject({ url, shared = false, map, ready = 'body', accounts
     ...(viewports ? { viewports } : {}),
     instances: instances ?? [{ name: 'local', url, shared }],
     accounts: accounts ?? [{ role: 'admin', instance: 'local', userEnv: 'UI_AUDIT_TEST_USER', passwordEnv: 'UI_AUDIT_TEST_PASSWORD' }],
-    signIn: {
-      url: '/login.html',
-      fill: { '#user': '$USER', '#pass': '$PASSWORD' },
-      submit: 'role=button[name=Submit]',
-      ready,
-    },
+    ...(signIn ? { signIn: { url: '/login.html', fill: { '#user': '$USER', '#pass': '$PASSWORD' }, submit: 'role=button[name=Submit]', ready, ...signIn } } : {}),
   };
   writeFileSync(join(dir, '.delivery-skills/ui-audit.json'), `${JSON.stringify(layer, null, 2)}\n`);
   writeFileSync(join(dir, 'page.html'), '<p>component</p>\n');

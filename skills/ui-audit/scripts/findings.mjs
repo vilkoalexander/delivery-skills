@@ -1,16 +1,18 @@
-// usage: findings.mjs build --map <map> --out <dir> [--before <dir of an older audit>]
+// usage: findings.mjs build --map <map> --out <dir> [--before <dir of an older audit>] [--app <name>]
 import { spawnSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join, resolve } from 'node:path';
 import { record } from '../../delivery-pipeline/scripts/artifacts.mjs';
 import { flagOf, stop } from '../../delivery-pipeline/scripts/lib/cli.mjs';
+import { appOf } from './lib/app.mjs';
 
 const here = import.meta.dirname;
 const args = process.argv.slice(2);
 const flag = flagOf(args);
+const { app } = appOf(args);
 const [mapPath, out, beforeDir] = [flag('--map'), flag('--out'), flag('--before')];
 const fail = stop;
-if (args[0] !== 'build' || !mapPath || !out) fail('usage: findings.mjs build --map <map> --out <dir> [--before <dir of an older audit>]');
+if (args[0] !== 'build' || !mapPath || !out) fail('usage: findings.mjs build --map <map> --out <dir> [--before <dir of an older audit>] [--app <name>]');
 
 const WEIGHT = { red: 9, yellow: 3, white: 1 };
 const ICON = { red: '🔴', yellow: '🟡', white: '⚪' };
@@ -202,7 +204,7 @@ if (beforeDir) {
 const side = (name) => { const file = join(out, name); return existsSync(file) ? parse(readFileSync(file, 'utf8')) : null; };
 const [consistency, components] = [side('consistency.json'), side('components.json')];
 writeFileSync(join(out, 'findings.json'), `${JSON.stringify({ coverage, grid, groups, excepted, notCovered, consistency, components, ...(before ? { before } : {}) }, null, 2)}\n`);
-record('ui-findings', join(out, 'findings.json'));
+if (!app) record('ui-findings', join(out, 'findings.json'));
 
 const sum = (o) => Object.values(o).reduce((a, b) => a + b, 0);
 console.log(`COVERAGE: ${Object.entries(coverage).map(([role, c]) => `${role} ${c.ok}/${c.total} ok, ${c.walked} walked, ${sum(c.unreached) - (c.unreached['to walk'] ?? 0)} unreached, ${c.unreached['to walk'] ?? 0} to walk, ${sum(c.skipped)} skipped`).join('; ')}`);

@@ -1,0 +1,16 @@
+{
+  "url": "/login",
+  "fill": {
+    "input[name=phone]": "$USER",
+    "input[name=password]": "$PASSWORD"
+  },
+  "submit": "role=button[name=Sign in]",
+  "before": ["psql", "app_local", "-c", "delete from login_codes where phone = '$USER'"],
+  "steps": [
+    { "wait": "input[name=code]" },
+    { "fill": "input[name=code]", "command": ["psql", "app_local", "-Atc", "select code from login_codes where phone = '$USER'"] },
+    { "press": "Enter" },
+    { "click": "role=button[name=Main office]", "optional": true }
+  ],
+  "ready": "nav"
+}

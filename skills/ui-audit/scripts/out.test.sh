@@ -20,6 +20,13 @@ eq "a second run adds no second line" "$(grep -c 'ui-audit' .gitignore)" "1"
 eq "a named audit" "$(bash "$out" 2031-01-05 2>/dev/null)" "$root/.delivery-skills/ui-audit/2031-01-05"
 eq "with no name: the newest audit" "$(bash "$out" 2>/dev/null)" "$root/.delivery-skills/ui-audit/2031-01-05"
 
+eq "another app: its own directory" "$(bash "$out" --app site 2>/dev/null)" "$root/.delivery-skills/ui-audit.site/$today"
+eq "its folder is in .gitignore" "$(tail -1 .gitignore)" ".delivery-skills/ui-audit.site/"
+eq "a named audit of another app" "$(bash "$out" --app site first 2>/dev/null)" "$root/.delivery-skills/ui-audit.site/first"
+eq "the newest audit of the default app is the same" "$(bash "$out" 2>/dev/null)" "$root/.delivery-skills/ui-audit/2031-01-05"
+has "an app name with a slash is refused" 2 '--app needs a name' bash "$out" --app a/b
+has "--app with no name is refused" 2 '--app needs a name' bash "$out" --app
+
 has "a name with a slash is refused" 2 'one directory name' bash "$out" a/b
 has "a name that starts with a dot is refused" 2 'one directory name' bash "$out" ..
 

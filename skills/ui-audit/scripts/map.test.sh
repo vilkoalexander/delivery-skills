@@ -99,6 +99,17 @@ has "non-page state without reach" 2 'no reach' node "$map" check "$(variant nor
 has "unknown kind" 2 'unknown kind' node "$map" check "$(variant badkind 'm.screens[0].states[1].kind="carousel"')"
 has "role not in layer" 2 'unknown role' node "$map" check "$(variant badrole 'm.screens[0].roles=["ghost"]')"
 
+echo "# --app"
+site=$(variant site 'm.screens.forEach((s)=>{s.roles=["visitor"]})')
+cp "$site" .delivery-skills/ui-map.site.json
+echo '{"instances": [{"name": "local", "url": "http://localhost:4201", "shared": false}]}' > .delivery-skills/ui-audit.site.json
+has "the map of another app fails against the default layer" 2 'unknown role visitor' node "$map" check .delivery-skills/ui-map.site.json
+has "a layer with no account: a role is only a name" 0 '' node "$map" check .delivery-skills/ui-map.site.json --app site
+eq "the index of artifacts keeps the map of the default app" "$(node -p 'require("./.delivery-skills/.artifacts.json")["ui-map"].path')" ".delivery-skills/ui-map.json"
+has "states of the map of another app" 0 '"role":"visitor"' node "$map" states .delivery-skills/ui-map.site.json --app site --area people
+has "an app with no layer file" 2 'no layer file' node "$map" check .delivery-skills/ui-map.site.json --app shop
+rm .delivery-skills/ui-map.site.json .delivery-skills/ui-audit.site.json
+
 echo "# write fails closed, safe ids, reach keys"
 has "non-page state without a write flag" 2 'write' node "$map" check "$(variant nowrite 'delete m.screens[0].states[1].write')"
 has "write:false state with a non-boolean write" 2 'write' node "$map" check "$(variant strwrite 'm.screens[0].states[1].write="no"')"

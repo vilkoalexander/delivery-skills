@@ -1,4 +1,4 @@
-// usage: components.mjs <app-root> [--out <dir>]
+// usage: components.mjs <app-root> [--out <dir>] [--app <name>]
 // Lists each raw element in the templates that a base component of the layer replaces.
 // The layer names them: "components": [{"use": "ui-button", "replaces": ["button", "[mat-button]"]}].
 // Reads .html .vue .svelte .tsx .jsx and inline `template:` strings in .ts and .js. No browser.
@@ -10,14 +10,15 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { find } from '../../delivery-pipeline/scripts/artifacts.mjs';
 import { flagOf, gitTop, stop } from '../../delivery-pipeline/scripts/lib/cli.mjs';
+import { appOf } from './lib/app.mjs';
 import { elements, matches, parseMatcher, sourceFiles } from '../../delivery-pipeline/scripts/lib/ui/templates.mjs';
 
-const args = process.argv.slice(2);
+const { rest: args } = appOf(process.argv.slice(2));
 const flag = flagOf(args);
 const out = flag('--out');
 const root = args.find((a, i) => !a.startsWith('--') && args[i - 1] !== '--out');
 const fail = stop;
-if (!root || !existsSync(root)) fail('usage: components.mjs <app-root> [--out <dir>]');
+if (!root || !existsSync(root)) fail('usage: components.mjs <app-root> [--out <dir>] [--app <name>]');
 
 const layerRun = spawnSync(process.execPath, [join(import.meta.dirname, 'layer.mjs'), 'json'], { encoding: 'utf8' });
 if (layerRun.status !== 0) fail(layerRun.stderr.trim(), layerRun.status ?? 2);

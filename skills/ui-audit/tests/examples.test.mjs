@@ -35,6 +35,14 @@ test('the example findings are accepted against the example map, the design one 
   assert.deepEqual(data.groups.map((g) => g.section).sort(), ['defects', 'design']);
 });
 
+test('the example sign-in passes the layer check', () => {
+  const dir = project();
+  const layer = JSON.parse(readFileSync(join(dir, '.delivery-skills/ui-audit.json'), 'utf8'));
+  writeFileSync(join(dir, '.delivery-skills/ui-audit.json'), JSON.stringify({ ...layer, signIn: JSON.parse(readFileSync(example('sign-in.json'), 'utf8')) }));
+  const r = run('layer.mjs', ['check'], dir);
+  assert.equal(r.status, 0, r.stderr + r.stdout);
+});
+
 test('the layer template is valid JSON and every value in it is a placeholder to fill or a default', () => {
   const template = JSON.parse(readFileSync(join(here, '../../../templates/ui-audit.json'), 'utf8'));
   assert.deepEqual(Object.keys(template).sort(), ['accounts', 'brand', 'components', 'design', 'exceptions', 'i18nKeyPatterns', 'instances', 'palette', 'seed', 'signIn', 'viewports']);

@@ -1,4 +1,4 @@
-// usage: capture.mjs --map <map> --out <dir> [--area A] [--role R] [--instance I] [--fresh]
+// usage: capture.mjs --map <map> --out <dir> [--area A] [--role R] [--instance I] [--app <name>] [--fresh]
 import { spawnSync } from 'node:child_process';
 import { appendFileSync, mkdirSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -6,14 +6,16 @@ import { record } from '../../delivery-pipeline/scripts/artifacts.mjs';
 import { INSTALL, loadBrowser } from '../../delivery-pipeline/scripts/lib/ui/browser.mjs';
 import { censusScript, classifyRequest, geometryScript, isSignedOut, overflowScript, rawKeys, snapshotScript, stylesScript, resultPath } from './checks.mjs';
 import { flagOf, readJsonl } from '../../delivery-pipeline/scripts/lib/cli.mjs';
-import { accountOf, saveSession, settle } from './lib/session.mjs';
+import { appOf } from './lib/app.mjs';
+import { accountOf, anonymous, saveSession, settle } from './lib/session.mjs';
 
 const here = import.meta.dirname;
 const args = process.argv.slice(2);
 const flag = flagOf(args);
+const { app } = appOf(args);
 const [mapPath, out] = [flag('--map'), flag('--out')];
 if (!mapPath || !out) {
-  console.error('usage: capture.mjs --map <map> --out <dir> [--area A] [--role R] [--instance I] [--fresh]');
+  console.error('usage: capture.mjs --map <map> --out <dir> [--area A] [--role R] [--instance I] [--app <name>] [--fresh]');
   process.exit(2);
 }
 
@@ -41,6 +43,7 @@ if (!instance) {
   process.exit(2);
 }
 const { signIn } = layer;
+const noSignIn = anonymous(layer);
 const options = { signInUrl: signIn.url, ignoreHosts: layer.ignoreHosts };
 const file = join(out, 'capture/capture.jsonl');
 const key = (r) => resultPath(r.screen, r.state, r.role, r.width);
@@ -96,14 +99,14 @@ async function capture(item, width, stop) {
   if (item.write && instance.shared) return { ...base, status: 'SKIPPED', reason: 'shared' };
   if (item.write || item.reach.some((step) => !step.click)) return { ...base, status: 'WALK' };
   const account = accountOf(layer, instance, item.role);
-  if (!account && !dead.has(item.role)) {
+  if (!noSignIn && !account && !dead.has(item.role)) {
     console.error(`CAPTURE: no account for ${item.role}`);
     dead.set(item.role, `no account for ${item.role}`);
   }
   for (;;) {
     if (stop.on) return unreached('cancelled');
     if (dead.has(item.role)) return unreached(dead.get(item.role));
-    if (!signedIn.has(item.role)) {
+    if (!noSignIn && !signedIn.has(item.role)) {
       try {
         await signInRole(item.role, account, stop);
       } catch (error) {
@@ -112,7 +115,7 @@ async function capture(item, width, stop) {
         continue;
       }
     }
-    const context = await open({ viewport: { width, height: 900 }, storageState: statePath(item.role) }, stop);
+    const context = await open({ viewport: { width, height: 900 }, ...(noSignIn ? {} : { storageState: statePath(item.role) }) }, stop);
     try {
       const page = await context.newPage();
       const result = { ...base, console: [], requests: [] };
@@ -214,4 +217,5 @@ const all = parse();
 const count = (status) => all.filter((r) => r.status === status).length;
 console.log(`RUN: ${captured} written, ${mine.size - captured} already done`);
 console.log(`CAPTURE: ${count('ok')} ok, ${count('UNREACHED')} unreached, ${count('SKIPPED')} skipped, ${count('WALK')} to walk`);
-record('ui-capture', out);
+// The index of artifacts has one capture: the one of the default app.
+if (!app) record('ui-capture', out);
