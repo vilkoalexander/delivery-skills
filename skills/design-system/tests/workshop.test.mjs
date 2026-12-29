@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
+import { createServer } from 'node:http';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { loadLayer } from '../scripts/lib/layer.mjs';
-import { findWorkshops, onDeviceWorkshops, packageFileOf, sourceHash } from '../scripts/lib/workshop.mjs';
+import { findWorkshops, onDeviceWorkshops, packageFileOf, running, sourceHash } from '../scripts/lib/workshop.mjs';
 import { project, readJson, run, write } from './helpers.mjs';
 
 const MAIN = "export default { stories: ['../src/**/*.stories.ts'], framework: { name: '@storybook/react-vite', options: {} } };\n";
@@ -105,6 +106,45 @@ test('build: needs no approval, and git ignores what it makes; no workshop is ex
   assert.equal(readFileSync(join(dir, 'out/.gitignore'), 'utf8'), 'x\nworkshop/\nshots/\n');
   const none = project(REACT);
   assert.deepEqual([shop(none, 'build', '--out', 'out').code, shop(none, 'build', '--out', 'out').out], [1, 'WORKSHOP: none — react is supported\n']);
+});
+
+test('build: in an Nx workspace the command runs with the Nx cache off', () => {
+  const SAYS = `${FAKE}writeFileSync('cache.txt', String(process.env.NX_SKIP_NX_CACHE));\n`;
+  const plain = withBuild('build.mjs', SAYS);
+  assert.equal(run(plain, 'workshop.mjs', ['build', '--out', 'out'], { NX_SKIP_NX_CACHE: undefined }).code, 0);
+  assert.equal(readFileSync(join(plain, 'cache.txt'), 'utf8'), 'undefined');
+  const nx = withBuild('build.mjs', SAYS);
+  write(nx, { 'nx.json': {} });
+  assert.equal(run(nx, 'workshop.mjs', ['build', '--out', 'out'], { NX_SKIP_NX_CACHE: undefined }).code, 0);
+  assert.equal(readFileSync(join(nx, 'cache.txt'), 'utf8'), 'true');
+});
+
+const serving = async (status, body, work) => {
+  const server = createServer((request, response) => { response.writeHead(request.url === '/index.json' ? status : 404); response.end(request.url === '/index.json' ? body : ''); });
+  await new Promise((done) => { server.listen(0, '127.0.0.1', done); });
+  try { return await work(`http://127.0.0.1:${server.address().port}`); } finally { server.close(); }
+};
+const index = (...ids) => JSON.stringify({ v: 5, entries: Object.fromEntries([...ids.map((id) => [id, { id, type: 'story' }]), ['d', { id: 'd', type: 'docs' }]]) });
+
+test('running: the workshop at the url has each built story, lacks one, or answers with an error', async () => {
+  const dir = project({ 'out/workshop/index.json': index('a', 'b', 'c') });
+  const target = join(dir, 'out/workshop');
+  assert.deepEqual(await serving(200, index('c', 'b', 'a', 'new'), (url) => running(`${url}/`, target).then((done) => [done.code, done.line.replace(url, 'URL')])), [0, 'RUNNING: URL/ has each of the 3 built stories']);
+  assert.deepEqual(await serving(200, index('a'), (url) => running(url, target).then((done) => [done.code, done.line.replace(url, 'URL')])), [1, 'RUNNING: 2 of the 3 built stories are not in URL: b, c']);
+  const broke = await serving(500, 'Error fetching `/index.json`:\n\n  Unable to index ./src/Button.stories.ts:\n  Could not parse import/exports with acorn', (url) => running(url, target).then((done) => [done.code, done.line.replace(url, 'URL')]));
+  assert.deepEqual(broke, [1, 'RUNNING: URL/index.json is not a story index — Error fetching `/index.json`: Unable to index ./src/Button.stories.ts: Could not parse import/exports with acorn']);
+  assert.deepEqual(await serving(200, '<html></html>', (url) => running(url, target).then((done) => [done.code, done.line.replace(url, 'URL')])), [1, 'RUNNING: URL/index.json is not a story index — <html></html>']);
+  assert.deepEqual(await serving(200, index('a'), (url) => running(url, join(dir, 'none'))).then((done) => done.code), 1);
+});
+
+test('running: with no url in the layer it is not checked and exits 0; a url that does not answer is exit 1', () => {
+  const dir = project({ ...REACT, 'out/workshop/index.json': index('a') });
+  assert.deepEqual([shop(dir, 'running', '--out', 'out').code, shop(dir, 'running', '--out', 'out').out], [0, 'RUNNING: NOT CHECKED — the layer has no workshop url\n']);
+  write(dir, { '.delivery-skills/design-system.json': { workshop: { url: 'http://127.0.0.1:9' } } });
+  const done = shop(dir, 'running', '--out', 'out');
+  assert.equal(done.code, 1);
+  assert.match(done.out, /^RUNNING: http:\/\/127\.0\.0\.1:9\/index\.json does not answer — \S/);
+  assert.equal(shop(dir, 'running').code, 2);
 });
 
 test('wrong usage', () => {

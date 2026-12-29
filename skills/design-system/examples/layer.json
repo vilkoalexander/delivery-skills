@@ -23,7 +23,7 @@
     }
   },
   "variantInputs": ["variant", "size"],
-  "workshop": { "build": "npm run build-storybook" },
+  "workshop": { "build": "npm run build-storybook", "url": "http://localhost:6006" },
   "exceptions": [
     { "match": "libs/shared/ui/chart/chart.component.ts value", "reason": "The chart library takes its colours as literal values in a config object" }
   ]

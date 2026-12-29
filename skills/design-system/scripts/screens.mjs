@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// usage: screens.mjs baseline [--fresh] [--allow-unreached] | settle | compare --named <a,b> | accept --named <a,b>   [--instance <name>] [--out <dir>]      run in the project
+// usage: screens.mjs baseline [--fresh] [--allow-unreached] | settle | compare --named <a,b> [--wave <c,d>] | accept --named <a,b>   [--instance <name>] [--app <name>] [--out <dir>]      run in the project
 // Keeps what each state of the map of ui-audit showed before the migration, and proves that a chunk
 // changed only the screens that it names. The capture is capture.mjs of ui-audit, with its own --out.
 //   baseline  the capture of each state at each viewport of the audit layer, in <dir>/screens/baseline.
@@ -13,6 +13,8 @@
 //             a merge explains a value only in a part of a look that the merged value was used with.
 //             A state that was ok and is not reached now fails. A screen that left the map is GONE and
 //             fails when it is not named. --named '' names no screen.
+//             --wave names the screens of the chunks that are built at the same time: a difference
+//             there does not fail, and accept does not take it.
 //   accept    the rows of the named screens in <dir>/screens/now become the baseline. Only a row that
 //             the last compare gave same or explained, with the baseline and the capture of that compare.
 //   settle    for the start of the stage migrate: a compare with each approved merge allowed on each
@@ -20,12 +22,15 @@
 // accept and settle need the approval of the design. <dir> is .delivery-skills/design-system when not given.
 // --instance names an instance of the audit layer; the first one when not given. The baseline is of one
 // instance, and a command for another one stops.
+// --app names another app of the project: the map and the layer of ui-audit with that name, and its own
+// files in <dir>, screens.<name>/ and screens.<name>.json.
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { copyFileSync, existsSync, mkdirSync, readFileSync, realpathSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { delimiter, dirname, join, resolve } from 'node:path';
 import { find, record } from '../../delivery-pipeline/scripts/artifacts.mjs';
 import { options, readJsonl, stop } from '../../delivery-pipeline/scripts/lib/cli.mjs';
+import { appOf, filesOf as auditFiles } from '../../ui-audit/scripts/lib/app.mjs';
 import { gitRoot } from './lib/layer.mjs';
 import { difference, keyOf, lineOf, noProps } from './lib/census.mjs';
 import { approved, loadBrowser, pixels } from './lib/stories.mjs';
@@ -34,7 +39,7 @@ const here = import.meta.dirname;
 const AUDIT = join(here, '../../ui-audit/scripts');
 const LABEL = { changed: 'CHANGED', explained: 'EXPLAINED', unreached: 'UNREACHED', 'not-compared': 'NOT COMPARED' };
 const STATUSES = ['same', 'explained', 'changed', 'unreached', 'not-compared'];
-const USAGE = 'usage: screens.mjs baseline [--fresh] [--allow-unreached] | settle | compare --named <a,b> | accept --named <a,b>   [--instance <name>] [--out <dir>]';
+const USAGE = 'usage: screens.mjs baseline [--fresh] [--allow-unreached] | settle | compare --named <a,b> [--wave <c,d>] | accept --named <a,b>   [--instance <name>] [--app <name>] [--out <dir>]';
 
 const node = (file, args, env = process.env) => spawnSync(process.execPath, [file, ...args], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024, env });
 const lastLine = (done) => (done.stderr || done.stdout || '').trim().split('\n').pop() || `exit ${done.status}`;
@@ -44,7 +49,8 @@ const instanceOf = (rows) => [...new Set(rows.map((row) => row.instance ?? 'none
 const filesOf = (row) => [row.screenshot, row.snapshot].filter(Boolean);
 
 function mapOf(root) {
-  const file = find('ui-map', { cwd: root })?.file;
+  const named = app && auditFiles(app, root).map;
+  const file = app ? existsSync(named) && named : find('ui-map', { cwd: root })?.file;
   if (!file) stop('COULD NOT RUN: no map of ui-audit — run the UI audit to step 4 first', 1);
   let map;
   try { map = JSON.parse(readFileSync(file, 'utf8')); } catch (error) { stop(`${file} does not parse: ${error.message}`, 2); }
@@ -112,9 +118,9 @@ function replace(kept, next) {
 
 function baseline(root, out, fresh, allowUnreached, instance) {
   const map = mapOf(root);
-  const dir = join(out, 'screens/baseline');
+  const dir = join(out, `${SCREENS}/baseline`);
   if (rowsOf(dir) && !fresh) stop(`SCREENS: a baseline is in ${dir} — use --fresh to replace it`, 1);
-  const next = join(out, 'screens/next');
+  const next = join(out, `${SCREENS}/next`);
   const rows = capture(root, map, next, instance);
   const ok = rows.filter((row) => row.status === 'ok');
   const unreached = rows.filter((row) => row.status === 'UNREACHED');
@@ -140,17 +146,17 @@ function mergesOf(out) {
 }
 
 // A new capture against the baseline. `allowed` says if the approved merges can explain a change of a screen.
-async function judge(root, out, command, named, allowed, instance) {
+async function judge(root, out, command, named, allowed, instance, wave = []) {
   const map = mapOf(root);
-  const kept = join(out, 'screens/baseline');
+  const kept = join(out, `${SCREENS}/baseline`);
   const base = rowsOf(kept);
   if (!base) stop(`COULD NOT RUN: no baseline in ${kept} — run screens.mjs baseline first`, 1);
-  known(command, named, map, base);
+  known(command, [...named, ...wave], map, base);
   const { shared, why, instance: wanted } = layerOf(instance);
   sameInstance(base, wanted);
   const merges = mergesOf(out);
-  rmSync(join(out, 'screens.json'), { force: true });
-  const taken = join(out, 'screens/now');
+  rmSync(join(out, `${SCREENS}.json`), { force: true });
+  const taken = join(out, `${SCREENS}/now`);
   const now = capture(root, map, taken, instance);
   sameInstance(base, instanceOf(now));
   const [before, after] = [byKey(base), byKey(now)];
@@ -189,23 +195,25 @@ async function judge(root, out, command, named, allowed, instance) {
   } finally {
     await browser?.close();
   }
-  writeFileSync(join(out, 'screens.json'), `${JSON.stringify(rows, null, 2)}\n`);
-  record('ds-screens', join(out, 'screens.json'));
+  writeFileSync(join(out, `${SCREENS}.json`), `${JSON.stringify(rows, null, 2)}\n`);
+  if (!app) record('ds-screens', join(out, `${SCREENS}.json`));
   const gone = [...new Set(rows.filter((row) => row.status === 'gone').map((row) => row.screen))];
-  const failed = gone.filter((screen) => !allowed(screen) && !named.includes(screen));
+  const mate = (screen) => wave.includes(screen) && !named.includes(screen);
+  const failed = gone.filter((screen) => !allowed(screen) && !named.includes(screen) && !mate(screen));
   for (const row of rows) if (LABEL[row.status]) console.log(`${LABEL[row.status]}: ${row.key} — ${row.reason ?? row.changes.map(lineOf).join('; ')}`);
   for (const screen of gone) console.log(`GONE: ${screen}${failed.includes(screen) ? ' — the map does not have the screen; name it, then accept it' : ''}`);
   if (noProps(merges)) console.log('MERGES: the proposal has no properties for its merges — build it again');
   const n = (status) => rows.filter((row) => row.status === status).length;
-  const counts = `${STATUSES.map((status) => `${n(status)} ${status.replace('-', ' ')}`).join(', ')}${gone.length ? `, ${gone.length} gone` : ''}${why ? ` · pixels: not compared — ${why}` : ''}`;
-  return { rows, after, kept, taken, counts, n, fails: n('changed') + n('unreached') + failed.length };
+  const left = rows.filter((row) => ['changed', 'unreached'].includes(row.status) && mate(row.screen)).length;
+  const counts = `${STATUSES.map((status) => `${n(status)} ${status.replace('-', ' ')}`).join(', ')}${gone.length ? `, ${gone.length} gone` : ''}${wave.length ? ` · ${left} of the wave not judged` : ''}${why ? ` · pixels: not compared — ${why}` : ''}`;
+  return { rows, after, kept, taken, counts, n, fails: n('changed') + n('unreached') - left + failed.length };
 }
 
 // A row that can become the baseline: the compare proved it, or no side has a capture of the state.
 const proved = (row, is) => ['same', 'explained', 'gone'].includes(row.status) || (row.status === 'not-compared' && is?.status !== 'ok');
 
-async function compare(root, out, named, instance) {
-  const { counts, fails } = await judge(root, out, 'COMPARE', named, (screen) => named.includes(screen), instance);
+async function compare(root, out, named, instance, wave) {
+  const { counts, fails } = await judge(root, out, 'COMPARE', named, (screen) => named.includes(screen), instance, wave);
   console.log(`SCREENS: ${counts}`);
   return fails ? 1 : 0;
 }
@@ -227,7 +235,7 @@ async function settle(root, out, instance) {
 function accept(root, out, named, instance) {
   approved(out);
   const map = mapOf(root);
-  const [kept, taken, result] = [join(out, 'screens/baseline'), join(out, 'screens/now'), join(out, 'screens.json')];
+  const [kept, taken, result] = [join(out, `${SCREENS}/baseline`), join(out, `${SCREENS}/now`), join(out, `${SCREENS}.json`)];
   const [base, now] = [rowsOf(kept), rowsOf(taken)];
   known('ACCEPT', named, map, base ?? []);
   if (!base) stop(`COULD NOT RUN: no baseline in ${kept} — run screens.mjs baseline first`, 1);
@@ -266,13 +274,17 @@ function accept(root, out, named, instance) {
 const [command, ...rest] = process.argv.slice(2);
 const usage = () => stop(USAGE, 2);
 const SWITCHES = ['--fresh', '--allow-unreached'];
-const flags = options(rest, ['--out', '--named', '--instance'], SWITCHES) ?? usage();
-const named = flags['--named']?.split(',').map((name) => name.trim()).filter(Boolean);
+const flags = options(rest, ['--out', '--named', '--wave', '--instance', '--app'], SWITCHES) ?? usage();
+const { app } = appOf(rest);
+const SCREENS = app ? `screens.${app}` : 'screens';
+const names = (flag) => flags[flag]?.split(',').map((name) => name.trim()).filter(Boolean);
+const named = names('--named');
+const wave = names('--wave');
 const switched = SWITCHES.some((name) => flags[name]);
 const wrong = { baseline: named, settle: named || switched, compare: !named || switched, accept: !named?.length || switched };
-if (!(command in wrong) || wrong[command] || flags['--out'] === '' || flags['--instance'] === '') usage();
+if (!(command in wrong) || wrong[command] || (wave && command !== 'compare') || flags['--out'] === '' || flags['--instance'] === '') usage();
 const root = gitRoot();
 const out = flags['--out'] ?? join(root, '.delivery-skills/design-system');
 const instance = flags['--instance'];
-const run = { baseline: () => baseline(root, out, flags['--fresh'], flags['--allow-unreached'], instance), settle: () => settle(root, out, instance), compare: () => compare(root, out, named, instance), accept: () => accept(root, out, named, instance) };
+const run = { baseline: () => baseline(root, out, flags['--fresh'], flags['--allow-unreached'], instance), settle: () => settle(root, out, instance), compare: () => compare(root, out, named, instance, wave ?? []), accept: () => accept(root, out, named, instance) };
 process.exit(await run[command]());

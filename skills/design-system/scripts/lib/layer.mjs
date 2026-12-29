@@ -86,7 +86,9 @@ function resolve(raw, path) {
   if (!isTextList(variantInputs)) bad('variantInputs must be a list of input names');
 
   const workshop = raw.workshop ?? null;
-  if (workshop !== null && !(isObject(workshop) && isText(workshop.build) && Object.keys(workshop).length === 1)) bad('workshop must be null or {"build": "<command>"}');
+  const isAddress = (text) => { try { return ['http:', 'https:'].includes(new URL(text).protocol); } catch { return false; } };
+  const parts = { build: isText, url: (value) => isText(value) && isAddress(value) };
+  if (workshop !== null && !(isObject(workshop) && Object.keys(workshop).length && Object.entries(workshop).every(([key, value]) => parts[key]?.(value)))) bad('workshop must be null or {"build": "<command>", "url": "<http address of the running workshop>"}, with one key or the two');
 
   const exceptions = checkExceptions(raw.exceptions ?? [], bad);
 

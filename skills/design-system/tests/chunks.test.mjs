@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'node:test';
@@ -46,7 +47,9 @@ test('the React fixture gives the workshop, one token family and three component
   assert.deepEqual(badge.verify, [
     `\`${DS}/workshop.mjs build --out ${OUT}\` prints \`WORKSHOP: built\`.`,
     `\`${DS}/stories.mjs check --out ${OUT}\` exits 0.`,
-    `\`${DS}/stories.mjs shoot --out ${OUT} --only Badge\` and then \`${DS}/stories.mjs compare --out ${OUT} --only Badge\` exit 0.`,
+    `\`${DS}/stories.mjs shoot --out ${OUT} --only Badge\` and then \`${DS}/stories.mjs compare --out ${OUT} --only Badge\` exit 0. In a wave, the second command is \`${DS}/stories.mjs compare --out ${OUT} --only Badge --wave <the components of the other chunks of the wave>\`.`,
+    `\`${DS}/stories.mjs shots --out ${OUT} --only Badge\` lists each picture of Badge: at rest, with the pointer on it, open, and the Docs page. Read each file. The report names each file that was read.`,
+    `\`${DS}/workshop.mjs running --out ${OUT}\` exits 0. If it prints \`NOT CHECKED\`, the report says so.`,
     `\`${DS}/scorecard.mjs --out ${OUT}\` gives Badge no line with the status \`fail\` apart from \`baseline\`.`,
     `\`${DS}/stories.mjs accept --out ${OUT} --only Badge\` exits 0.`,
     `After the accept, \`${DS}/scorecard.mjs --out ${OUT}\` gives Badge the status \`stable\`.`,
@@ -192,7 +195,7 @@ const sources = (components, more = {}) => ({
 
 test('an --out with a space is one word of the shell in each command', () => {
   const made = chunkList({ ...sources([component('Icon', 'base')]), out: 'my out', scripts: '/opt/plug in/scripts' });
-  assert.equal(made.chunks[0].verify[2], "`node '/opt/plug in/scripts/stories.mjs' shoot --out 'my out' --only Icon` and then `node '/opt/plug in/scripts/stories.mjs' compare --out 'my out' --only Icon` exit 0.");
+  assert.equal(made.chunks[0].verify[2], "`node '/opt/plug in/scripts/stories.mjs' shoot --out 'my out' --only Icon` and then `node '/opt/plug in/scripts/stories.mjs' compare --out 'my out' --only Icon` exit 0. In a wave, the second command is `node '/opt/plug in/scripts/stories.mjs' compare --out 'my out' --only Icon --wave <the components of the other chunks of the wave>`.");
 });
 
 test('a token is written the way its name says: custom property, SCSS, Less, Tailwind theme key, and new', () => {
@@ -231,8 +234,8 @@ test('base comes before patterns, a used component before its user, and a cycle 
   assert.deepEqual(made.lines, ['CHUNKS: 3 — workshop 0, tokens 0, base 2, patterns 1', MACHINE.trim(), 'CYCLE: List, Row — one chunk']);
   const cycle = made.chunks[2];
   assert.deepEqual(cycle.does, ['List, Row use each other. Build them in this one chunk.', 'List: Write a story for each state: default, empty.', 'Row: Write a story for each state: default, empty.']);
-  assert.match(cycle.verify[2], /shoot --out out --only List,Row` and then .* compare --out out --only List,Row` exit 0\.$/);
-  assert.equal(cycle.verify[5], 'After the accept, `node /plugin/scripts/scorecard.mjs --out out` gives List and Row the status `stable`.');
+  assert.match(cycle.verify[2], /shoot --out out --only List,Row` and then .* compare --out out --only List,Row` exit 0\. In a wave, the second command is `node \/plugin\/scripts\/stories\.mjs compare --out out --only List,Row --wave <the components of the other chunks of the wave>`\.$/);
+  assert.equal(cycle.verify[7], 'After the accept, `node /plugin/scripts/scorecard.mjs --out out` gives List and Row the status `stable`.');
 });
 
 test('a merged component has no chunk: the one that stays replaces it, and comes before each user of both', () => {
@@ -255,6 +258,53 @@ test('a merged component has no chunk: the one that stays replaces it, and comes
   ]);
   assert.deepEqual(made.notPlanned, [{ matcher: 'input', uses: 7, files: ['src/a.tsx'] }]);
   assert.equal(made.lines.at(-1), 'NOT PLANNED: a component for input (7 uses) — the proposal gives it no name and no file');
+});
+
+test('after: the workshop and the tokens are before each component, and a component is after each one that it uses', () => {
+  const scale = { family: 'radius', tokens: [{ name: 'radius-4', value: '4px', source: 'new' }], meaning: [] };
+  const made = chunkList({ ...sources([component('List', 'patterns', ['Row']), component('Row', 'patterns', ['List', 'Icon']), component('Zed', 'base', ['Icon']), component('Icon', 'base'), component('Tag', 'base')], { scales: [scale] }), workshop: null });
+  const [list, icon, zed, tag] = ['component:src/List.tsx#List', 'component:src/Icon.tsx#Icon', 'component:src/Zed.tsx#Zed', 'component:src/Tag.tsx#Tag'];
+  assert.deepEqual(made.chunks.map((chunk) => [chunk.id, chunk.after, chunk.alone]), [
+    ['workshop', undefined, true],
+    ['tokens:radius', ['workshop'], true],
+    [icon, ['workshop', 'tokens:radius'], undefined],
+    [tag, ['workshop', 'tokens:radius'], undefined],
+    [zed, ['workshop', 'tokens:radius', icon], undefined],
+    [list, ['workshop', 'tokens:radius', icon], undefined],
+  ]);
+  const bare = chunkList(sources([component('Icon', 'base'), component('Zed', 'base', ['Icon'])]));
+  assert.deepEqual(bare.chunks.map((chunk) => [chunk.after, chunk.alone]), [[undefined, undefined], [[icon], undefined]]);
+});
+
+test('alone: a chunk with a codemod or a lint ban, and a component that the inventory does not have', () => {
+  const kept = component('IconButton', 'base');
+  const gone = component('TextButton', 'base');
+  const merged = chunkList(sources([component('Bar', 'base', ['TextButton']), kept, gone], { merged: [{ id: 'dup', keep: { name: kept.name, file: kept.file }, others: [{ name: gone.name, file: gone.file, usedBy: 1 }] }] }));
+  assert.deepEqual(merged.chunks.map((chunk) => [chunk.name, chunk.after, chunk.alone]), [['IconButton', undefined, true], ['Bar', ['component:src/IconButton.tsx#IconButton'], undefined]]);
+  assert.ok(!merged.chunks[0].verify[2].includes('--wave'));
+  assert.ok(merged.chunks[1].verify[2].includes('--wave'));
+  const contract = (more) => [{ component: 'Icon', file: 'src/Icon.tsx', variants: {}, renamed: {}, states: ['default'], drop: [], untyped: [], ...more }];
+  const aloneWith = (more, extra = {}) => chunkList({ ...sources([component('Icon', 'base')], { contracts: contract(more) }), ...extra }).chunks[0].alone;
+  assert.deepEqual([aloneWith({ renamed: { gap: { 1: 'sm' } } }), aloneWith({ drop: ['className'], untyped: ['icon'], variants: { gap: ['sm'] } })], [true, undefined]);
+  const base = sources([component('Icon', 'base')]);
+  assert.equal(chunkList({ ...base, layer: { ...base.layer, components: [{ use: 'Icon', replaces: ['i'] }] } }).chunks[0].alone, true);
+  assert.equal(chunkList({ ...base, inventory: { components: [] } }).chunks[0].alone, true);
+});
+
+test('waves of chunked-delivery take the example: the workshop and the tokens are alone and first, and two components are in one wave', () => {
+  const waves = join(SKILL, '../chunked-delivery/scripts/waves.mjs');
+  const done = spawnSync(process.execPath, [waves, join(SKILL, 'examples/chunks.json')], { encoding: 'utf8' });
+  assert.deepEqual([done.status, done.stdout], [0, [
+    'wave 1: 1   (ended: chunk 2 is marked alone)',
+    'wave 2: 2   (ended: chunk 2 is marked alone)',
+    'wave 3: 3 4   (ended: chunk 5 waits for chunk 4: after)',
+    'wave 4: 5',
+    '',
+  ].join('\n')]);
+  const example = JSON.parse(readFileSync(join(SKILL, 'examples/chunks.json'), 'utf8'));
+  assert.deepEqual(example.chunks.slice(0, 2).map((chunk) => chunk.kind), ['workshop', 'tokens']);
+  const areas = spawnSync(process.execPath, [waves, join(SKILL, 'examples/areas.json')], { encoding: 'utf8' });
+  assert.deepEqual([areas.status, areas.stdout.split('\n')[2]], [0, 'wave 3: 3 4']);
 });
 
 test('150 components that use each other in a chain give 150 chunks in under 5 seconds', () => {

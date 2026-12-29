@@ -12,24 +12,39 @@ const isText = (value) => typeof value === 'string' && value !== '';
 // A story id is letters of any script, digits, "-" and "_".
 export const isId = (value) => typeof value === 'string' && /^[\p{L}\p{M}\p{N}_-]+$/u.test(value);
 
-// Each story of <dir>/index.json (version 4 and 5), in the order of the ids. A docs entry is not a story.
 // from: the directory of the workshop from the repository root. An importPath is relative to the directory
 // where the build ran: the workshop, or a workspace above it. With root, the first of these that holds the file is used.
-export function readIndex(dir, from = '.', root = null) {
-  const place = (importPath) => {
-    const all = above(from).map((base) => posix.normalize(posix.join(base, importPath)));
-    return (root && all.find((file) => existsSync(join(root, file)))) || all[0];
-  };
+const placer = (from, root) => (importPath) => {
+  const all = above(from).map((base) => posix.normalize(posix.join(base, importPath)));
+  return (root && all.find((file) => existsSync(join(root, file)))) || all[0];
+};
+
+function entriesOf(dir) {
   const path = join(dir, 'index.json');
   if (!existsSync(path)) throw new Unreadable(`no index.json in ${dir}`);
   let index;
   try { index = JSON.parse(readFileSync(path, 'utf8')); } catch (error) { throw new Unreadable(`${path} does not parse: ${error.message}`); }
   if (![4, 5].includes(index?.v)) throw new Unreadable(`${path} is version ${index?.v ?? 'unknown'} — versions 4 and 5 are read`);
   if (index.entries === null || typeof index.entries !== 'object' || Array.isArray(index.entries)) throw new Unreadable(`${path}: entries must be an object`);
-  return Object.entries(index.entries).filter(([, entry]) => (entry?.type ?? 'story') === 'story').map(([key, entry]) => {
+  return { path, entries: Object.entries(index.entries) };
+}
+const byId = (a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
+
+// Each story of <dir>/index.json (version 4 and 5), in the order of the ids. A docs entry is not a story.
+export function readIndex(dir, from = '.', root = null) {
+  const place = placer(from, root);
+  const { path, entries } = entriesOf(dir);
+  return entries.filter(([, entry]) => (entry?.type ?? 'story') === 'story').map(([key, entry]) => {
     if (!isId(entry.id) || !isText(entry.title) || !isText(entry.name) || !isText(entry.importPath)) throw new Unreadable(`${path}: entry ${key} must have an id of letters, digits and "-", a title, a name and an importPath`);
     return { id: entry.id, title: entry.title, name: entry.name, file: place(entry.importPath) };
-  }).sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+  }).sort(byId);
+}
+
+// Each Docs page of <dir>/index.json, in the order of the ids. files: the story files that the page shows.
+export function readDocs(dir, from = '.', root = null) {
+  const place = placer(from, root);
+  return entriesOf(dir).entries.filter(([, entry]) => entry?.type === 'docs' && isId(entry.id))
+    .map(([, entry]) => ({ id: entry.id, files: [entry.importPath, ...(Array.isArray(entry.storiesImports) ? entry.storiesImports : [])].filter(isText).map(place) })).sort(byId);
 }
 
 const stem = (file) => posix.basename(file).split('.')[0].toLowerCase();

@@ -177,6 +177,22 @@ test('compare: a change on a screen that is not named fails, with or without a m
   assert.deepEqual([done.code, done.all], [1, `CHANGED: local/people/default/admin/1440 — button: #757575 → #6a757b\nSCREENS: 1 same, 0 explained, 1 changed, 0 unreached, 0 not compared${SHARED}\n`]);
 });
 
+test('compare --wave: a change on a screen of the wave does not fail and is not accepted; a change outside the two fails', () => {
+  const dir = based();
+  const now = [row('people', SLATE), row('orders')];
+  const done = screens(dir, now, ['compare', '--named', 'orders', '--wave', 'people']);
+  assert.deepEqual([done.code, done.all], [0, `CHANGED: local/people/default/admin/1440 — button: #757575 → #6a757b\nSCREENS: 1 same, 0 explained, 1 changed, 0 unreached, 0 not compared · 1 of the wave not judged${SHARED}\n`]);
+  assert.equal(result(dir)[1].status, 'changed');
+  assert.equal(screens(dir, null, ['accept', '--named', 'orders']).code, 0);
+  assert.equal(screens(dir, now, ['compare', '--named', 'orders']).code, 1);
+  const outside = screens(dir, now, ['compare', '--named', '', '--wave', 'orders']);
+  assert.deepEqual([outside.code, outside.all.split('\n').at(-2)], [1, `SCREENS: 1 same, 0 explained, 1 changed, 0 unreached, 0 not compared · 0 of the wave not judged${SHARED}`]);
+  const unreached = screens(dir, [row('people'), row('orders', GREY, { status: 'UNREACHED', reason: 'no param' })], ['compare', '--named', 'people', '--wave', 'orders']);
+  assert.equal(unreached.code, 0, unreached.all);
+  assert.equal(screens(dir, now, ['compare', '--named', 'orders', '--wave', 'nope']).code, 2);
+  for (const args of [['accept', '--named', 'orders', '--wave', 'people'], ['baseline', '--wave', 'people'], ['settle', '--wave', 'people']]) assert.equal(screens(dir, now, args).code, 2, args.join(' '));
+});
+
 test('compare: a change on a named screen fails with no merge and passes with the merge', () => {
   const now = [row('people', SLATE), row('orders')];
   const none = screens(based({ merges: [] }), now, ['compare', '--named', 'people']);

@@ -16,6 +16,7 @@ const BUILD_COMMAND = /^(?:(?:npx|pnpm|yarn) )?(?:storybook build|sb build|ng ru
 // The script name goes to a shell, and the output directory goes to the end of the command.
 const SAFE_NAME = /^[\w:.-]+$/;
 const ONE_COMMAND = /^[^;&|`$<>\n]*$/;
+const RUNNING_MS = 10000;
 
 function frameworkOf(text) {
   const at = text.search(/\bframework\b/);
@@ -37,7 +38,7 @@ function scriptOf(root, dir) {
 }
 
 function buildOf(root, dir, layer) {
-  if (layer.workshop) return { build: layer.workshop.build, cwd: '.' };
+  if (layer.workshop?.build) return { build: layer.workshop.build, cwd: '.' };
   const script = scriptOf(root, dir);
   // --no-install: a workshop that is not installed must fail, not come from the network.
   return script ? { build: `npm run ${script.name}`, cwd: script.cwd } : { build: 'npx --no-install storybook build', cwd: dir };
@@ -107,7 +108,34 @@ export function sourceHash(root, layer, out) {
   return hash.digest('hex');
 }
 
-export function countStories(target) {
-  const entries = jsonOrNull(join(target, 'index.json'))?.entries;
-  return entries && typeof entries === 'object' ? Object.values(entries).filter((entry) => entry?.type === 'story').length : null;
+const storiesOf = (index) => (index?.entries && typeof index.entries === 'object' ? Object.values(index.entries).filter((entry) => entry?.type === 'story') : null);
+export const countStories = (target) => storiesOf(jsonOrNull(join(target, 'index.json')))?.length ?? null;
+
+// Nx refuses to cache an output directory that is outside its workspace, and then the build fails.
+export const buildEnv = (root, workshop) => ([...above(workshop.cwd), ...above(workshop.dir)].some((dir) => existsSync(join(root, dir, 'nx.json'))) ? { ...process.env, NX_SKIP_NX_CACHE: 'true' } : process.env);
+
+// The workshop that a person has open, against the built one in target: { code, line }.
+// A dev server answers index.json with the text of its error when a story file does not parse.
+export async function running(url, target) {
+  if (!url) return { code: 0, line: 'RUNNING: NOT CHECKED — the layer has no workshop url' };
+  const built = storiesOf(jsonOrNull(join(target, 'index.json')));
+  if (!built) return { code: 1, line: `COULD NOT RUN: no index.json in ${target} — build the workshop first` };
+  const address = `${url.replace(/\/+$/, '')}/index.json`;
+  let status;
+  let text;
+  try {
+    const response = await fetch(address, { signal: AbortSignal.timeout(RUNNING_MS) });
+    [status, text] = [response.status, await response.text()];
+  } catch (error) {
+    return { code: 1, line: `RUNNING: ${address} does not answer — ${error.cause?.code ?? error.message}` };
+  }
+  let index = null;
+  try { index = JSON.parse(text); } catch { /* the text of an error */ }
+  const there = status === 200 ? storiesOf(index) : null;
+  if (!there) return { code: 1, line: `RUNNING: ${address} is not a story index — ${text.replace(/\u001b\[[0-9;]*m/g, '').replace(/\s+/g, ' ').trim().slice(0, 400) || `status ${status}`}` };
+  const ids = new Set(there.map((entry) => entry.id));
+  const missing = built.map((entry) => entry.id).filter((id) => !ids.has(id));
+  return missing.length
+    ? { code: 1, line: `RUNNING: ${missing.length} of the ${built.length} built stories are not in ${url}: ${missing.slice(0, 5).join(', ')}${missing.length > 5 ? `, ${missing.length - 5} more` : ''}` }
+    : { code: 0, line: `RUNNING: ${url} has each of the ${built.length} built stories` };
 }

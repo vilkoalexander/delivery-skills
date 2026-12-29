@@ -87,9 +87,10 @@ in JavaScript are not read.
   passes. If not, it is a **candidate**, with the lines that fail.
 - A line is **measured** by a script or **judged** by Claude. The scorecard
   keeps the two apart.
-- **Not measured** is not a pass. Five lines need a workshop (Storybook) and
-  a browser: narrow width, axe, keyboard, the screenshot baseline and the
-  workshop build. No component is stable until they are measured.
+- **Not measured** is not a pass. Seven lines need a workshop (Storybook)
+  and a browser: narrow width, axe, keyboard, the layers that open, the
+  Docs page, the screenshot baseline and the workshop build. No component
+  is stable until they are measured.
 - The system lines show how far the pages are: **usage** (how many buttons
   are the button component), **conformance** (places that change a component
   from outside), **raw values**, and imports against the **direction**.
@@ -186,9 +187,10 @@ The values are a copy of the app of today. A value that exists becomes a
 token with the same value. Only a **merge** changes a pixel, and the page
 lists each merge with the count of uses it moves.
 
-Then the skill stops and you read the page. To correct it, say what is
-wrong: Claude changes the layer file or an answer and builds the proposal
-again. When you approve, the hash of `proposal.json` is recorded. A later
+Then the skill stops and you read the page. This is **Stop 1**. Each stop
+asks one plain question and says what each answer starts. To correct the
+proposal, say what is wrong: Claude changes the layer file or an answer and
+builds the proposal again. When you approve, the hash of `proposal.json` is recorded. A later
 stage does not start when the proposal changed after the approval.
 
 ### A copy of today, or a designed scale
@@ -208,11 +210,13 @@ plan and the checks.
 
 | Script | Does |
 | --- | --- |
-| `chunks.mjs` | Turns the approved proposal into `chunks.json`: the workshop first, then one chunk for each token family that changes, then one for each base component and each pattern. A component comes after each component it uses. Each chunk has its task lines and its checks |
-| `workshop.mjs` | Finds Storybook and builds it into `.delivery-skills/design-system/workshop/` |
+| `chunks.mjs` | Turns the approved proposal into `chunks.json`: the workshop first, then one chunk for each token family that changes, then one for each base component and each pattern. A component comes after each component it uses. Each chunk has its task lines and its checks. Each chunk also has `after`: the workshop, the tokens and the components that it uses. Thus `chunked-delivery` can build components that do not use each other at the same time. The workshop, a token family, and a chunk with a codemod or a lint ban run alone |
+| `workshop.mjs` | Finds Storybook and builds it into `.delivery-skills/design-system/workshop/`. In an Nx workspace the build runs with the Nx cache off, because Nx refuses an output directory outside its workspace |
+| `workshop.mjs running` | Reads `index.json` of the dev workshop that you open, at `workshop.url` of the layer file. Fails with the error text of the server when the index is broken, and when a built story is not there. With no `url` it prints `NOT CHECKED` |
 | `stories.mjs check` | Fails for a component with no story for a required state |
-| `stories.mjs shoot` | Opens each story at 1280 and 320 px wide: a screenshot, overflow, axe, keyboard and focus. A story that throws is `error`; a story whose pixels move between two shots is `unstable` |
-| `stories.mjs compare --only <names>` | Fails when a story of another component changed against the baseline |
+| `stories.mjs shoot` | Opens each story at 1280 and 320 px wide: a screenshot, overflow, axe, keyboard and focus. It waits until two frames in a row are equal, so a background or an icon that comes late is in the shot. A story that throws is `error`; a story that does not come to rest in 3 s is `unstable`. Then it puts the pointer on the first interactive element (`<id>@1280.hover.png`) and clicks up to three elements that open a layer (`<id>@1280.open-<n>.png`): a click that changes no pixel, or a layer that is not visible or is cut by the viewport, is a problem of the story. It also opens the Docs page of each component (`<id>@1280.docs.png`): a page that is empty or writes an error is `error` |
+| `stories.mjs shots --only <names>` | Lists each picture of the named components, for the reader |
+| `stories.mjs compare --only <names>` | Fails when a story of another component changed against the baseline. `--wave <names>` names the components of the chunks that are built at the same time: a change there does not fail, and its own chunk judges it |
 | `stories.mjs accept --only <names>` | Makes the shots of the named components the baseline. Needs the approval of the design |
 
 The baseline, `.delivery-skills/design-system/baseline/`, is committed. The
@@ -220,9 +224,12 @@ built workshop and the shots are not.
 
 A chunk of one component is done when the workshop builds, each required
 state has a story, no story of another component changed, and the scorecard
-has the component as `stable`. With the workshop, the scorecard also
-measures the five lines that need it: `narrow`, `axe`, `keyboard`,
-`baseline` and `workshop-builds`. `workshop.mjs build` and `stories.mjs
+has the component as `stable`. The implementer of the chunk also reads each
+picture of its components and names the files in its report, and runs
+`workshop.mjs running`. A count of stories that are `ok` does not show a
+menu that opens with no body. With the workshop, the scorecard also
+measures the seven lines that need it: `narrow`, `axe`, `keyboard`,
+`opens`, `docs`, `baseline` and `workshop-builds`. `workshop.mjs build` and `stories.mjs
 shoot` need no approval, so an evaluation can measure them too.
 
 A merge of two values changes pixels on purpose. The chunk of that token
@@ -249,8 +256,8 @@ needs each component of `build` to be stable.
 | --- | --- |
 | `screens.mjs baseline` | Runs the capture of the UI audit before `build` changes a file, and keeps it in `.delivery-skills/design-system/screens/` |
 | `screens.mjs settle` | At the start of `migrate`: compares each screen with the approved merges allowed, and makes the result the new baseline. It fails when `build` changed a screen in a way that no merge explains |
-| `areas.mjs` | Turns the findings of the meter into `areas.json`: domain components first, then pages, one area for each chunk. The area of a file is the area of the audit screens that show it; a file that screens of several areas show goes to a `shared` chunk, which runs first; a file that no screen shows is grouped by its directory. An area with more than 25 files is split. The first chunk is the smallest one that names a screen. Each chunk names the screens that show its files |
-| `screens.mjs compare --named <screens>` | Captures again. Fails when a screen that the chunk does not name changed, when a named screen changed in a way that no approved merge explains, or when a state can no longer be reached |
+| `areas.mjs` | Turns the findings of the meter into `areas.json`: domain components first, then pages, one area for each chunk. The area of a file is the area of the audit screens that show it; a file that screens of several areas show goes to a `shared` chunk, which runs first; a file that no screen shows is grouped by its directory. An area with more than 25 files is split. The first chunk is the smallest one that names a screen. Each chunk names the screens that show its files. Chunks that share a screen have `after`, so `chunked-delivery` builds only chunks with different screens at the same time |
+| `screens.mjs compare --named <screens>` | Captures again. Fails when a screen that the chunk does not name changed, when a named screen changed in a way that no approved merge explains, or when a state can no longer be reached. `--wave <screens>` names the screens of the chunks that are built at the same time: a change there does not fail, and its own chunk judges it |
 | `screens.mjs accept --named <screens>` | Makes the new capture of the named screens the baseline |
 
 What is compared: the look of each control and the geometry of the screen,

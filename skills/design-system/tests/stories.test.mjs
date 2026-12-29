@@ -102,6 +102,30 @@ test('accept: the accepted rows become baseline same in stories.json; the others
   assert.deepEqual(readJson(dir, 'out/stories.json')[2], { ...ROWS[2], baseline: 'same' });
 });
 
+const DOCS = { id: 'base-button--docs', kind: 'docs', component: 'src/ui/Button.tsx#Button', status: 'error', error: 'the block did not render' };
+
+test('a row of a Docs page is not a story: accept and compare leave it, and it stays in stories.json', () => {
+  const dir = shot({}, [...ROWS, DOCS]);
+  assert.equal(stories(dir, 'accept').out, 'ACCEPT: 4 stories of each component in out/baseline\n');
+  assert.deepEqual(readJson(dir, 'out/stories.json')[4], DOCS);
+  assert.equal('base-button--docs' in readJson(dir, 'out/baseline/index.json'), false);
+  assert.equal(stories(dir, 'compare', '--only', '').out, 'COMPARE: 4 stories — 4 same, 0 changed in no component, 0 changed elsewhere\n');
+  const bad = stories(shot({}, [...ROWS, { ...DOCS, kind: 'page' }]), 'accept');
+  assert.deepEqual([bad.code, bad.err], [2, 'out/stories.json: must be a list of rows with an id, a component and a status\n']);
+});
+
+test('shots: the path of each picture of the named component, with its states and its Docs page', () => {
+  const dir = shot({ 'out/shots/base-button--default@1280.hover.png': 'h', 'out/shots/base-button--default@1280.open-1.png': 'o', 'out/shots/base-button--docs@1280.docs.png': 'd', 'out/stories.json': [...ROWS, { ...DOCS, status: 'ok', error: null }] });
+  const done = stories(dir, 'shots', '--only', 'Button');
+  assert.deepEqual([done.code, done.out.split('\n')], [0, [
+    'out/shots/base-button--default@1280.hover.png', 'out/shots/base-button--default@1280.open-1.png', 'out/shots/base-button--default@1280.png', 'out/shots/base-button--default@320.png',
+    'out/shots/base-button--disabled@1280.png', 'out/shots/base-button--disabled@320.png', 'out/shots/base-button--docs@1280.docs.png', 'SHOTS: 7 pictures of Button', '',
+  ]]);
+  assert.deepEqual([stories(dir, 'shots', '--only', 'Nope').code, stories(dir, 'shots').code], [2, 2]);
+  rmSync(join(dir, 'out/shots'), { recursive: true });
+  assert.deepEqual([stories(dir, 'shots', '--only', 'Button').code, stories(dir, 'shots', '--only', 'Button').err], [1, 'COULD NOT RUN: no shot of Button in out/shots — run shoot first\n']);
+});
+
 test('an id with a letter that is not ASCII: the file name is safe, the id stays', () => {
   const rows = [...ROWS, row('Проверка--кнопка', 'Badge')];
   const dir = shot({}, rows);
@@ -173,6 +197,20 @@ test('compare: a story that is gone or new fails outside --only', () => {
   assert.deepEqual([other.code, other.out], [1, 'GONE: base-badge--default\nNEW: base-badge--short\nCOMPARE: 5 stories — 3 same, 0 changed in Button, 2 changed elsewhere\n']);
   const own = stories(dir, 'compare', '--only', 'Badge');
   assert.deepEqual([own.code, own.out], [0, 'GONE: base-badge--default\nNEW: base-badge--short\nCOMPARE: 5 stories — 3 same, 2 changed in Badge, 0 changed elsewhere\n']);
+});
+
+test('compare --wave: a change in a component of the wave does not fail and is not accepted; a change outside the two fails', () => {
+  const dir = shot();
+  stories(dir, 'accept');
+  const more = row('base-badge--short', 'Badge');
+  write(dir, { 'out/stories.json': [...ROWS.filter((one) => one.id !== 'base-badge--default'), more], 'out/shots/base-badge--short@1280.png': 'a', 'out/shots/base-badge--short@320.png': 'b' });
+  const mate = stories(dir, 'compare', '--only', 'Button', '--wave', 'Badge,Later');
+  assert.deepEqual([mate.code, mate.out], [0, 'GONE: base-badge--default\nNEW: base-badge--short\nCOMPARE: 5 stories — 3 same, 0 changed in Button, 2 changed in the wave, 0 changed elsewhere\n']);
+  assert.equal(stories(dir, 'accept', '--only', 'Button').code, 0);
+  assert.equal(stories(dir, 'compare', '--only', 'Button').code, 1);
+  const outside = stories(dir, 'compare', '--only', '', '--wave', 'Button');
+  assert.deepEqual([outside.code, outside.out.split('\n').at(-2)], [1, 'COMPARE: 5 stories — 3 same, 0 changed in no component, 0 changed in the wave, 2 changed elsewhere']);
+  for (const args of [['accept', '--only', 'Button', '--wave', 'Badge'], ['shoot', '--wave', 'Badge'], ['compare', '--only', 'Button', '--wave']]) assert.equal(stories(dir, ...args).code, 2, args.join(' '));
 });
 
 test('compare: a story that is an error or unstable now is changed', () => {

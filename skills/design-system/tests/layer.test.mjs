@@ -59,6 +59,8 @@ test('an exception with a short reason is refused, and plain text is refused', (
 test('a bad matcher, a bad workshop and broken JSON are refused', () => {
   assert.match(run(withLayer({ components: [{ use: 'ui-x', replaces: ['a b'] }] }), 'layer.mjs', ['check']).err, /"a b" is not tag/);
   assert.match(run(withLayer({ workshop: { run: 'x' } }), 'layer.mjs', ['check']).err, /workshop must be null or/);
+  for (const workshop of [{}, { url: 'localhost:6006' }, { build: 'x', url: 6006 }]) assert.match(run(withLayer({ workshop }), 'layer.mjs', ['check']).err, /workshop must be null or/);
+  for (const workshop of [{ build: 'x' }, { url: 'http://localhost:6006' }, { build: 'x', url: 'https://ui.example/' }]) assert.equal(run(withLayer({ workshop }), 'layer.mjs', ['check']).code, 0);
   const broken = run(project({ '.delivery-skills/design-system.json': '{ nope' }), 'layer.mjs', ['check']);
   assert.equal(broken.code, 2);
   assert.match(broken.err, /does not parse/);

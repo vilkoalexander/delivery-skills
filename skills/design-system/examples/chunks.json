@@ -9,6 +9,7 @@
         ".storybook/",
         "package.json"
       ],
+      "alone": true,
       "does": [
         "Install Storybook for react.",
         "Add a script to package.json that builds the workshop.",
@@ -25,6 +26,10 @@
       "files": [
         "src/ui/tokens.css"
       ],
+      "after": [
+        "workshop"
+      ],
+      "alone": true,
       "does": [
         "Add the meaning token `--text-1` with the value `var(--blue-600)` to src/ui/tokens.css.",
         "Add the meaning token `--text-2` with the value `var(--text-on-primary)` to src/ui/tokens.css.",
@@ -49,6 +54,10 @@
       "files": [
         "src/ui/Badge.tsx"
       ],
+      "after": [
+        "workshop",
+        "tokens:colour"
+      ],
       "does": [
         "Remove the product imports from src/ui/Badge.tsx: `@app/api`.",
         "Move the code that needs them to a domain component.",
@@ -60,7 +69,9 @@
       "verify": [
         "`node /plugin/skills/design-system/scripts/workshop.mjs build --out .delivery-skills/design-system` prints `WORKSHOP: built`.",
         "`node /plugin/skills/design-system/scripts/stories.mjs check --out .delivery-skills/design-system` exits 0.",
-        "`node /plugin/skills/design-system/scripts/stories.mjs shoot --out .delivery-skills/design-system --only Badge` and then `node /plugin/skills/design-system/scripts/stories.mjs compare --out .delivery-skills/design-system --only Badge` exit 0.",
+        "`node /plugin/skills/design-system/scripts/stories.mjs shoot --out .delivery-skills/design-system --only Badge` and then `node /plugin/skills/design-system/scripts/stories.mjs compare --out .delivery-skills/design-system --only Badge` exit 0. In a wave, the second command is `node /plugin/skills/design-system/scripts/stories.mjs compare --out .delivery-skills/design-system --only Badge --wave <the components of the other chunks of the wave>`.",
+        "`node /plugin/skills/design-system/scripts/stories.mjs shots --out .delivery-skills/design-system --only Badge` lists each picture of Badge: at rest, with the pointer on it, open, and the Docs page. Read each file. The report names each file that was read.",
+        "`node /plugin/skills/design-system/scripts/workshop.mjs running --out .delivery-skills/design-system` exits 0. If it prints `NOT CHECKED`, the report says so.",
         "`node /plugin/skills/design-system/scripts/scorecard.mjs --out .delivery-skills/design-system` gives Badge no line with the status `fail` apart from `baseline`.",
         "`node /plugin/skills/design-system/scripts/stories.mjs accept --out .delivery-skills/design-system --only Badge` exits 0.",
         "After the accept, `node /plugin/skills/design-system/scripts/scorecard.mjs --out .delivery-skills/design-system` gives Badge the status `stable`."
@@ -81,6 +92,10 @@
         "src/ui/button.css",
         "src/ui/Button.stories.tsx"
       ],
+      "after": [
+        "workshop",
+        "tokens:colour"
+      ],
       "does": [
         "Give the input `variant` these values only: primary, secondary.",
         "Give the input `size` these values only: sm, md.",
@@ -89,7 +104,9 @@
       "verify": [
         "`node /plugin/skills/design-system/scripts/workshop.mjs build --out .delivery-skills/design-system` prints `WORKSHOP: built`.",
         "`node /plugin/skills/design-system/scripts/stories.mjs check --out .delivery-skills/design-system` exits 0.",
-        "`node /plugin/skills/design-system/scripts/stories.mjs shoot --out .delivery-skills/design-system --only Button` and then `node /plugin/skills/design-system/scripts/stories.mjs compare --out .delivery-skills/design-system --only Button` exit 0.",
+        "`node /plugin/skills/design-system/scripts/stories.mjs shoot --out .delivery-skills/design-system --only Button` and then `node /plugin/skills/design-system/scripts/stories.mjs compare --out .delivery-skills/design-system --only Button` exit 0. In a wave, the second command is `node /plugin/skills/design-system/scripts/stories.mjs compare --out .delivery-skills/design-system --only Button --wave <the components of the other chunks of the wave>`.",
+        "`node /plugin/skills/design-system/scripts/stories.mjs shots --out .delivery-skills/design-system --only Button` lists each picture of Button: at rest, with the pointer on it, open, and the Docs page. Read each file. The report names each file that was read.",
+        "`node /plugin/skills/design-system/scripts/workshop.mjs running --out .delivery-skills/design-system` exits 0. If it prints `NOT CHECKED`, the report says so.",
         "`node /plugin/skills/design-system/scripts/scorecard.mjs --out .delivery-skills/design-system` gives Button no line with the status `fail` apart from `baseline`.",
         "`node /plugin/skills/design-system/scripts/stories.mjs accept --out .delivery-skills/design-system --only Button` exits 0.",
         "After the accept, `node /plugin/skills/design-system/scripts/scorecard.mjs --out .delivery-skills/design-system` gives Button the status `stable`."
@@ -108,6 +125,11 @@
       "files": [
         "src/ui/Table.tsx"
       ],
+      "after": [
+        "workshop",
+        "tokens:colour",
+        "component:src/ui/Button.tsx#Button"
+      ],
       "does": [
         "Correct the scorecard line `states`: no story for: default, disabled.",
         "Correct the scorecard line `content`: no story named: long, short, empty.",
@@ -116,7 +138,9 @@
       "verify": [
         "`node /plugin/skills/design-system/scripts/workshop.mjs build --out .delivery-skills/design-system` prints `WORKSHOP: built`.",
         "`node /plugin/skills/design-system/scripts/stories.mjs check --out .delivery-skills/design-system` exits 0.",
-        "`node /plugin/skills/design-system/scripts/stories.mjs shoot --out .delivery-skills/design-system --only Table` and then `node /plugin/skills/design-system/scripts/stories.mjs compare --out .delivery-skills/design-system --only Table` exit 0.",
+        "`node /plugin/skills/design-system/scripts/stories.mjs shoot --out .delivery-skills/design-system --only Table` and then `node /plugin/skills/design-system/scripts/stories.mjs compare --out .delivery-skills/design-system --only Table` exit 0. In a wave, the second command is `node /plugin/skills/design-system/scripts/stories.mjs compare --out .delivery-skills/design-system --only Table --wave <the components of the other chunks of the wave>`.",
+        "`node /plugin/skills/design-system/scripts/stories.mjs shots --out .delivery-skills/design-system --only Table` lists each picture of Table: at rest, with the pointer on it, open, and the Docs page. Read each file. The report names each file that was read.",
+        "`node /plugin/skills/design-system/scripts/workshop.mjs running --out .delivery-skills/design-system` exits 0. If it prints `NOT CHECKED`, the report says so.",
         "`node /plugin/skills/design-system/scripts/scorecard.mjs --out .delivery-skills/design-system` gives Table no line with the status `fail` apart from `baseline`.",
         "`node /plugin/skills/design-system/scripts/stories.mjs accept --out .delivery-skills/design-system --only Table` exits 0.",
         "After the accept, `node /plugin/skills/design-system/scripts/scorecard.mjs --out .delivery-skills/design-system` gives Table the status `stable`."

@@ -8,16 +8,34 @@
   .badge { display: inline-block; padding: 2px 6px; color: #fff; background: #1d4ed8; }
   .wide { width: 400px; height: 40px; background: #ddd; }
   .bare:focus { outline: none; }
+  .menu { position: absolute; padding: 8px; background: #eee; }
+  .off { left: -30px; }
   .sb-errordisplay { display: none; }
   .sb-show-errordisplay .sb-errordisplay { display: block; }
 </style>
 </head>
 <body>
 <div id="storybook-root"></div>
+<div id="storybook-docs"></div>
 <div class="sb-errordisplay"><pre id="error-message"></pre></div>
 <script>
   const root = document.getElementById('storybook-root');
   const show = (html) => { root.innerHTML = html; };
+  const menu = (trigger, layer) => {
+    show(`<button type="button" id="open" ${trigger}>Actions</button>${layer}`);
+    document.getElementById('open').addEventListener('click', (event) => {
+      const list = document.getElementById('list');
+      if (!list) return;
+      list.hidden = false;
+      event.target.setAttribute('aria-expanded', 'true');
+    });
+    document.addEventListener('keydown', (event) => { if (event.key === 'Escape' && document.getElementById('list')) document.getElementById('list').hidden = true; });
+  };
+  const docs = {
+    'base-button--docs': () => { document.getElementById('storybook-docs').innerHTML = '<h1>Button</h1><button type="button">Save</button>'; },
+    'checks--docs-says': () => { document.getElementById('storybook-docs').innerHTML = '<h1>Badge</h1>'; console.error('the block did not render'); },
+    'checks--docs-empty': () => {},
+  };
   const stories = {
     'base-button--default': () => show('<button type="button">Save</button>'),
     'base-button--disabled': () => show('<button type="button" disabled>Save</button>'),
@@ -39,6 +57,13 @@
       show('<input id="name" aria-label="Name"><p id="problem"></p>');
       document.getElementById('name').addEventListener('blur', () => { document.getElementById('problem').textContent = 'Give a name'; });
     },
+    'checks--late': () => {
+      show('<p>First</p>');
+      setTimeout(() => root.insertAdjacentHTML('beforeend', '<div style="height: 1200px"></div>'), 150);
+    },
+    'checks--menu': () => menu('aria-haspopup="menu" aria-expanded="false" aria-controls="list"', '<ul id="list" class="menu" role="menu" hidden><li role="menuitem">Delete</li></ul>'),
+    'checks--menu-dead': () => menu('aria-haspopup="menu" aria-expanded="false"', ''),
+    'checks--menu-cut': () => menu('aria-haspopup="menu" aria-expanded="false" aria-controls="list"', '<ul id="list" class="menu off" role="menu" hidden><li role="menuitem">Delete</li></ul>'),
     'проверка--кнопка': () => show('<button type="button">Сохранить</button>'),
     'checks--clock': () => {
       show('<p id="clock"></p>');
@@ -47,7 +72,8 @@
     },
   };
   try {
-    stories[new URLSearchParams(location.search).get('id')]();
+    const asked = new URLSearchParams(location.search);
+    (asked.get('viewMode') === 'docs' ? docs : stories)[asked.get('id')]();
   } catch (error) {
     document.getElementById('error-message').textContent = error.message;
     document.body.classList.add('sb-show-errordisplay');

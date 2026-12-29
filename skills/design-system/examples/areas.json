@@ -56,7 +56,7 @@
       ],
       "verify": [
         "`node /plugin/skills/design-system/scripts/measure.mjs check src/features/people/PersonCard.tsx src/features/people/card.css` exits 0, and `node /plugin/skills/design-system/scripts/areas.mjs rows domain/people --out out` prints `ROWS: 0`.",
-        "`node /plugin/skills/design-system/scripts/screens.mjs compare --named people --out out` exits 0.",
+        "`node /plugin/skills/design-system/scripts/screens.mjs compare --named people --out out` exits 0. In a wave, the command is `node /plugin/skills/design-system/scripts/screens.mjs compare --named people --out out --wave <the screens of the other chunks of the wave>`.",
         "Walk the state `edit-form` of `people` and compare it with the screenshot of the audit.",
         "Walk the state `search` of `people` and compare it with the screenshot of the audit.",
         "`node /plugin/skills/design-system/scripts/screens.mjs accept --named people --out out` exits 0."
@@ -88,7 +88,7 @@
       ],
       "verify": [
         "`node /plugin/skills/design-system/scripts/measure.mjs check src/pages/people/People.tsx` exits 0, and `node /plugin/skills/design-system/scripts/areas.mjs rows pages/people --out out` prints `ROWS: 0`.",
-        "`node /plugin/skills/design-system/scripts/screens.mjs compare --named people --out out` exits 0.",
+        "`node /plugin/skills/design-system/scripts/screens.mjs compare --named people --out out` exits 0. In a wave, the command is `node /plugin/skills/design-system/scripts/screens.mjs compare --named people --out out --wave <the screens of the other chunks of the wave>`.",
         "Walk the state `edit-form` of `people` and compare it with the screenshot of the audit.",
         "Walk the state `search` of `people` and compare it with the screenshot of the audit.",
         "`node /plugin/skills/design-system/scripts/screens.mjs accept --named people --out out` exits 0."
@@ -112,7 +112,7 @@
       ],
       "verify": [
         "`node /plugin/skills/design-system/scripts/measure.mjs check src/pages/lost/Lost.tsx` exits 0, and `node /plugin/skills/design-system/scripts/areas.mjs rows pages/lost --out out` prints `ROWS: 0`.",
-        "`node /plugin/skills/design-system/scripts/screens.mjs compare --named '' --out out` exits 0."
+        "`node /plugin/skills/design-system/scripts/screens.mjs compare --named '' --out out` exits 0. In a wave, the command is `node /plugin/skills/design-system/scripts/screens.mjs compare --named '' --out out --wave <the screens of the other chunks of the wave>`."
       ]
     }
   ]

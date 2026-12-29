@@ -21,7 +21,7 @@ test('the lines of the fixture', () => {
   assert.match(out, /^STACK: angular /m);
   assert.match(out, /^INVENTORY: 4 components /m);
   assert.match(out, /^VALUES: colour 3 values, 3 tokens; font-size 1 values, 1 tokens; spacing 5 values, 2 tokens; radius 1 values, 1 tokens$/m);
-  assert.match(out, /^SCORECARD: 3 components — 0 stable, 3 candidate; 17 lines not measured, 4 to judge$/m);
+  assert.match(out, /^SCORECARD: 3 components — 0 stable, 3 candidate; 23 lines not measured, 4 to judge$/m);
   assert.match(out, /^SYSTEM: usage 50% · conformance 0 · raw values 6 · direction 0 · stable 0 of 3$/m);
   assert.deepEqual(out.match(/^WORST: .*$/gm), [
     'WORST: BadgeComponent — tokens-only, no-product, states, content, no-passthrough',
@@ -46,7 +46,7 @@ test('narrow, axe, keyboard, baseline and the workshop build are not-measured wi
 
 const BUTTON = 'libs/ui/button/button.component.ts#ButtonComponent';
 const BUILT = { dir: '.', version: '10.1.0', built: true, stories: 2, error: null };
-const row = (id, more = {}) => ({ id, component: BUTTON, status: 'ok', baseline: 'same', overflow: [], axe: [], keyboard: { focusable: 1, reached: 1, noFocusStyle: [] }, error: null, ...more });
+const row = (id, more = {}) => ({ id, component: BUTTON, status: 'ok', baseline: 'same', overflow: [], axe: [], keyboard: { focusable: 1, reached: 1, noFocusStyle: [] }, states: [], error: null, ...more });
 const STALE = 'the code changed after the workshop was built — build it and shoot the stories again';
 const shot = (rows, { workshop = BUILT, extra = {} } = {}) => {
   const dir = fixture('angular', extra);
@@ -61,10 +61,28 @@ test('workshop-builds: pass when built, fail with the error', () => {
   assert.deepEqual([broken.status, broken.detail], ['fail', 'Module not found: ./nope']);
 });
 
-test('the four story lines pass from clean rows in the baseline', () => {
+test('the story lines pass from clean rows in the baseline', () => {
   const { card, out } = score(shot([row('button--default'), row('button--disabled', { keyboard: { focusable: 0, reached: 0, noFocusStyle: [] } })]));
   assert.deepEqual(workshopLines(card), { narrow: ['pass', ''], axe: ['pass', ''], keyboard: ['pass', ''], baseline: ['pass', ''] });
-  assert.match(out, /; 12 lines not measured, /);
+  assert.match(out, /; 16 lines not measured, /);
+});
+
+const open = (problem) => ({ state: 'open', selector: 'button.menu', problem });
+test('opens fails with the first problem of an open state; not-applicable with no such state; not-measured for a row with no states', () => {
+  const opens = (...rows) => { const found = line(score(shot(rows)).card, 'ButtonComponent', 'opens'); return [found.status, found.detail]; };
+  assert.deepEqual(opens(row('button--default', { states: [{ state: 'hover', selector: 'button' }] })), ['not-applicable', '']);
+  assert.deepEqual(opens(row('button--default'), row('button--menu', { states: [open(null)] })), ['pass', '']);
+  assert.deepEqual(opens(row('button--menu', { states: [open(null), open('the click changed no pixel')] })), ['fail', 'button--menu: the click changed no pixel — button.menu']);
+  assert.deepEqual(opens(row('button--default'), row('button--old', { states: undefined })), ['not-measured', 'shoot the stories again']);
+});
+
+test('docs fails with the error of the Docs page; not-applicable with no Docs page; a docs row is not a story', () => {
+  const page = (more = {}) => ({ id: 'button--docs', kind: 'docs', component: BUTTON, status: 'ok', error: null, ...more });
+  const docs = (...rows) => { const { card } = score(shot(rows)); return [line(card, 'ButtonComponent', 'docs').status, line(card, 'ButtonComponent', 'docs').detail, line(card, 'ButtonComponent', 'baseline').status]; };
+  assert.deepEqual(docs(row('button--default')), ['not-applicable', '', 'pass']);
+  assert.deepEqual(docs(row('button--default'), page()), ['pass', '', 'pass']);
+  assert.deepEqual(docs(row('button--default'), page({ status: 'error', error: 'the block did not render' })), ['fail', 'button--docs: the block did not render', 'pass']);
+  assert.deepEqual(docs(page()), ['not-measured', 'shoot the stories again', 'not-measured']);
 });
 
 test('narrow fails with the first overflow at 320; axe with the first violation', () => {
@@ -101,7 +119,7 @@ test('a story id in baseline/index.json does not make the baseline line pass', (
   assert.deepEqual(workshopLines(score(dir).card).baseline, ['fail', 'button--default differs from the baseline']);
 });
 
-test('the code changed after the build, or workshop.json has no hash: the five workshop lines are not-measured', () => {
+test('the code changed after the build, or workshop.json has no hash: the workshop lines are not-measured', () => {
   const stale = { narrow: ['not-measured', STALE], axe: ['not-measured', STALE], keyboard: ['not-measured', STALE], baseline: ['not-measured', STALE] };
   const dir = shot([row('button--default')]);
   assert.deepEqual(workshopLines(score(dir).card).baseline, ['pass', '']);
@@ -213,8 +231,8 @@ test('each line id of CHECKLIST.md is in scorecard.json, and each id of scorecar
   const { card } = score(fixture('angular'));
   const text = readFileSync(join(SKILL, 'CHECKLIST.md'), 'utf8');
   const ids = [...text.split('## A component')[1].matchAll(/^\| `([a-z-]+)` \|/gm)].map((m) => m[1]);
-  assert.deepEqual(card.components[0].lines.map((l) => l.id), ids.slice(0, 14));
-  assert.deepEqual(card.system.map((l) => l.id), ids.slice(14));
+  assert.deepEqual(card.components[0].lines.map((l) => l.id), ids.slice(0, 16));
+  assert.deepEqual(card.system.map((l) => l.id), ids.slice(16));
   assert.deepEqual(rubric().component.filter((l) => l.judged).map((l) => l.id), ['family', 'composes']);
   assert.deepEqual(rubric().system.filter((l) => l.judged).map((l) => l.id), ['duplicates', 'naming']);
   for (const entry of [...rubric().component, ...rubric().system]) assert.equal(entry.question !== '', entry.judged, entry.id);

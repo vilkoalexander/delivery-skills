@@ -127,6 +127,18 @@
           "detail": "needs the workshop"
         },
         {
+          "id": "opens",
+          "how": "measured",
+          "status": "not-measured",
+          "detail": "needs the workshop"
+        },
+        {
+          "id": "docs",
+          "how": "measured",
+          "status": "not-measured",
+          "detail": "needs the workshop"
+        },
+        {
           "id": "typed-inputs",
           "how": "measured",
           "status": "pass",
@@ -219,6 +231,18 @@
           "detail": "needs the workshop"
         },
         {
+          "id": "opens",
+          "how": "measured",
+          "status": "not-measured",
+          "detail": "needs the workshop"
+        },
+        {
+          "id": "docs",
+          "how": "measured",
+          "status": "not-measured",
+          "detail": "needs the workshop"
+        },
+        {
           "id": "typed-inputs",
           "how": "measured",
           "status": "pass",
@@ -306,6 +330,18 @@
         },
         {
           "id": "keyboard",
+          "how": "measured",
+          "status": "not-measured",
+          "detail": "needs the workshop"
+        },
+        {
+          "id": "opens",
+          "how": "measured",
+          "status": "not-measured",
+          "detail": "needs the workshop"
+        },
+        {
+          "id": "docs",
           "how": "measured",
           "status": "not-measured",
           "detail": "needs the workshop"

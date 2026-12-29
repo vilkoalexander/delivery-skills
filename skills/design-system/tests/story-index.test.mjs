@@ -1,13 +1,19 @@
 import assert from 'node:assert/strict';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { byComponent, readIndex, requiredFor, Unreadable } from '../scripts/lib/story-index.mjs';
+import { byComponent, readDocs, readIndex, requiredFor, Unreadable } from '../scripts/lib/story-index.mjs';
 import { project, SKILL } from './helpers.mjs';
 
 const WORKSHOP = join(SKILL, 'tests/fixtures/workshop');
 const BUTTON = { name: 'Button', selector: null, file: 'src/ui/Button.tsx', layer: 'base', inputs: [], stories: { file: 'src/ui/Button.stories.tsx', names: [] } };
 const BADGE = { name: 'Badge', selector: null, file: 'src/ui/Badge.tsx', layer: 'base', inputs: [], stories: { file: 'src/ui/Badge.stories.tsx', names: [] } };
 const layer = (base) => ({ states: { base, patterns: [], components: {} }, variantInputs: ['variant'] });
+
+test('a docs entry gives a Docs page with its story files; one with no id is not read', () => {
+  assert.deepEqual(readDocs(WORKSHOP, 'apps/web'), [{ id: 'base-button--docs', files: ['apps/web/src/ui/Button.stories.tsx'] }]);
+  const dir = project({ 'index.json': { v: 5, entries: { a: { type: 'docs', id: 'intro--docs', importPath: './docs/Intro.mdx', storiesImports: ['./src/A.stories.ts'] }, b: { type: 'docs' }, c: { type: 'story', id: 'a--b', title: 'A', name: 'B', importPath: './src/A.stories.ts' } } } });
+  assert.deepEqual(readDocs(dir), [{ id: 'intro--docs', files: ['docs/Intro.mdx', 'src/A.stories.ts'] }]);
+});
 
 test('4 stories of 2 components and 1 docs entry give 4 stories', () => {
   assert.deepEqual(readIndex(WORKSHOP), [

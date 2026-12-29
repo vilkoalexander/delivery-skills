@@ -50,7 +50,7 @@ function nativeWorkshop({ packageFile, onDevice = [], verify }) {
   const inPlace = onDevice.some((entry) => entry.config === config);
   const beside = onDevice.filter((entry) => entry.config !== config && entry.dir === base);
   return {
-    id: 'workshop', kind: 'workshop', name: 'install', files: [`${config}/`, ...(inPlace ? [`${within(base, DEVICE_DIR)}/`] : []), packageFile],
+    id: 'workshop', kind: 'workshop', name: 'install', files: [`${config}/`, ...(inPlace ? [`${within(base, DEVICE_DIR)}/`] : []), packageFile], alone: true,
     does: [
       ...(inPlace ? [`Move the on-device workshop from ${config} to ${within(base, DEVICE_DIR)}. Correct each path to it in the Metro config and in the app.`] : []),
       `Add each of these packages that ${packageFile} does not have to its ${code('devDependencies')}: ${NATIVE_PACKAGES.map(code).join(', ')}.`,
@@ -72,13 +72,13 @@ function workshopChunk({ proposal, stack, workshop, dir = workshop?.dir, package
   if (dir === undefined && stack.native) return nativeWorkshop({ packageFile, onDevice, verify });
   if (dir !== undefined || stack.workshop) {
     return {
-      id: 'workshop', kind: 'workshop', name: 'repair', files: [`${within(dir ?? '.', '.storybook')}/`, packageFile],
+      id: 'workshop', kind: 'workshop', name: 'repair', files: [`${within(dir ?? '.', '.storybook')}/`, packageFile], alone: true,
       does: ['Run the build of the workshop.', ...(workshop?.error ? [`Correct this error of the build: ${workshop.error}`] : []), 'Correct each error that the build shows.', 'Do not change a component or a page.'],
       verify,
     };
   }
   return {
-    id: 'workshop', kind: 'workshop', name: 'install', files: ['.storybook/', 'package.json'],
+    id: 'workshop', kind: 'workshop', name: 'install', files: ['.storybook/', 'package.json'], alone: true,
     does: [`Install Storybook for ${proposal.stack}.`, 'Add a script to package.json that builds the workshop.', 'Do not change a component or a page.'],
     verify,
   };
@@ -90,7 +90,7 @@ export function tokenFile(values, family) {
   return mostUsed(defined.filter((variable) => variable.family === family).map((variable) => variable.file)) ?? mostUsed(defined.map((variable) => variable.file));
 }
 
-function tokenChunks({ proposal, values, out, run }) {
+function tokenChunks({ proposal, values, out, run, first }) {
   const known = new Set(values.variables.map((variable) => variable.name));
   return proposal.scales.flatMap((one) => {
     const file = tokenFile(values, one.family);
@@ -106,6 +106,9 @@ function tokenChunks({ proposal, values, out, run }) {
     return [{
       id: `tokens:${one.family}`, kind: 'tokens', name: one.family,
       files: unique([file ?? LAYER_FILE, ...merges.flatMap((merge) => merge.values.flatMap((line) => line.from.map(fileOf)))]),
+      ...(first.length ? { after: first } : {}),
+      // Its comparison is of each story, and a merge changes files that the chunk does not name.
+      alone: true,
       does: [
         ...(file ? [] : [`Make a token file. A pattern of ${code('tokens')} in ${LAYER_FILE} must match it.`]),
         ...added.map((token) => `Add the ${what} ${code(form(token.name))} with the value ${code(token.value)} to ${to}.`),
@@ -147,10 +150,11 @@ function componentDoes(component, { proposal, scorecard, layer, stack, many }) {
     ...(scored?.lines ?? []).filter((line) => line.status === 'fail' && !covered[COVERED[line.id]]).map((line) => `Correct the scorecard line ${code(line.id)}${line.detail ? `: ${line.detail}` : ''}.`),
     ...(ban.length ? [`Add the lint ban for ${ban.map(code).join(', ')} outside ${component.file}. Use recipe B2 of the skill reuse-guardrails.`] : []),
   ];
-  return many ? lines.map((line) => `${component.name}: ${line}`) : lines;
+  return { lines: many ? lines.map((line) => `${component.name}: ${line}`) : lines, wide: merged.length > 0 || Object.keys(contract?.renamed ?? {}).length > 0 || ban.length > 0 };
 }
 
-function componentChunks({ proposal, inventory, scorecard, layer, stack, run }) {
+// first: the ids of the workshop chunk and of the token chunks.
+function componentChunks({ proposal, inventory, scorecard, layer, stack, run, first }) {
   const moved = new Map(proposal.merged.flatMap((group) => group.others.map((other) => [keyOf(other), keyOf(group.keep)])));
   const scored = proposal.components.filter((component) => SCORED.includes(component.layer) && !moved.has(keyOf(component)))
     .sort((a, b) => SCORED.indexOf(a.layer) - SCORED.indexOf(b.layer) || (keyOf(a) < keyOf(b) ? -1 : keyOf(a) > keyOf(b) ? 1 : 0));
@@ -161,11 +165,18 @@ function componentChunks({ proposal, inventory, scorecard, layer, stack, run }) 
   const layerOf = new Map(scored.map((component) => [keyOf(component), component.layer]));
   const others = (component) => proposal.merged.filter((group) => keyOf(group.keep) === keyOf(component)).flatMap((group) => group.others);
 
-  return order(scored, uses).map((group) => {
+  const groups = order(scored, uses);
+  const idOf = new Map(groups.flatMap((group) => group.map((member) => [keyOf(member), `component:${keyOf(group[0])}`])));
+  return groups.map((group) => {
     const members = group.map((member) => ({ ...member, layer: layerOf.get(keyOf(member)) }));
     const names = members.map((member) => member.name);
     const only = `--only ${names.join(',')}`;
     const all = names.join(' and ');
+    const tasks = members.map((member) => componentDoes(member, { proposal, scorecard, layer, stack, many: members.length > 1 }));
+    // A codemod and a lint ban change files that the chunk does not name. With no inventory row, the components that it uses are not known.
+    const alone = tasks.some((task) => task.wide) || members.some((member) => !known.has(keyOf(member)));
+    const compare = `${run('stories.mjs', 'compare')} ${only}`;
+    const after = unique([...first, ...group.flatMap((member) => member.after.map((key) => idOf.get(key)))]);
     return {
       id: `component:${keyOf(members[0])}`, kind: 'component', name: names.join(' + '),
       layer: SCORED[Math.max(...members.map((member) => SCORED.indexOf(member.layer)))],
@@ -175,14 +186,18 @@ function componentChunks({ proposal, inventory, scorecard, layer, stack, run }) 
         ...(known.get(keyOf(member))?.stories ? [known.get(keyOf(member)).stories.file] : []),
         ...others(member).flatMap((other) => known.get(keyOf(other))?.files ?? [other.file]),
       ])),
+      ...(after.length ? { after } : {}),
+      ...(alone ? { alone } : {}),
       does: [
         ...(members.length > 1 ? [`${names.join(', ')} use each other. Build them in this one chunk.`] : []),
-        ...members.flatMap((member) => componentDoes(member, { proposal, scorecard, layer, stack, many: members.length > 1 })),
+        ...tasks.flatMap((task) => task.lines),
       ],
       verify: [
         `${code(run('workshop.mjs', 'build'))} prints ${code('WORKSHOP: built')}.`,
         `${code(run('stories.mjs', 'check'))} exits 0.`,
-        `${code(`${run('stories.mjs', 'shoot')} ${only}`)} and then ${code(`${run('stories.mjs', 'compare')} ${only}`)} exit 0.`,
+        `${code(`${run('stories.mjs', 'shoot')} ${only}`)} and then ${code(compare)} exit 0.${alone ? '' : ` In a wave, the second command is ${code(`${compare} --wave <the components of the other chunks of the wave>`)}.`}`,
+        `${code(`${run('stories.mjs', 'shots')} ${only}`)} lists each picture of ${all}: at rest, with the pointer on it, open, and the Docs page. Read each file. The report names each file that was read.`,
+        `${code(run('workshop.mjs', 'running'))} exits 0. If it prints ${code('NOT CHECKED')}, the report says so.`,
         `${code(run('scorecard.mjs'))} gives ${all} no line with the status ${code('fail')} apart from ${code('baseline')}.`,
         `${code(`${run('stories.mjs', 'accept')} ${only}`)} exits 0.`,
         `After the accept, ${code(run('scorecard.mjs'))} gives ${all} the status ${code('stable')}.`,
@@ -196,8 +211,9 @@ export function chunkList(sources) {
   const run = runner(sources.out, sources.scripts ?? SCRIPTS);
   const all = { ...sources, run };
   const first = workshopChunk(all);
-  const tokens = tokenChunks(all);
-  const components = componentChunks(all);
+  const before = first ? [first.id] : [];
+  const tokens = tokenChunks({ ...all, first: before });
+  const components = componentChunks({ ...all, first: [...before, ...tokens.map((chunk) => chunk.id)] });
   const count = (layer) => components.filter((chunk) => chunk.layer === layer).length;
   const notPlanned = sources.proposal.created.map(({ matcher, uses, files }) => ({ matcher, uses, files }));
   return {

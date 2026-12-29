@@ -335,6 +335,8 @@ export function areaList({ rows, layer, screens, proposal, out, scripts }) {
     if (before.length) chunk.after = before;
   });
   if (chunks.length) Object.assign(chunks[0], { title: `${chunks[0].title} — Stop 2 after this chunk`, stop: true });
+  // The chunk of Stop 2 is a wave by itself.
+  for (const chunk of chunks.slice(1)) chunk.verify[1] += ` In a wave, the command is ${code(`${run('screens.mjs', `compare --named ${shell(chunk.screens.join(','))}`)} --wave <the screens of the other chunks of the wave>`)}.`;
 
   const count = (name) => chunks.filter((chunk) => chunk.layer === name).length;
   const files = unique(moved.map((row) => row.file)).sort();

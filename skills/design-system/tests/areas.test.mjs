@@ -93,7 +93,7 @@ test('domain chunks come first, the area with the fewest rows first in its layer
 test('the does lines come from the meter rows; the screens are those that show a changed file; the verify lines are in order', () => {
   const dir = ready();
   areas(dir);
-  const [, people, page, lost] = readJson(dir, 'out/areas.json').chunks;
+  const [stop, people, page, lost] = readJson(dir, 'out/areas.json').chunks;
   assert.deepEqual(people.does, [
     'Replace 2 raw `button` with `Button` in src/features/people/PersonCard.tsx.',
     'Replace 1 raw `input` in src/features/people/PersonCard.tsx with the base component for it. The layer file names none: stop and tell the owner.',
@@ -106,7 +106,7 @@ test('the does lines come from the meter rows; the screens are those that show a
   assert.deepEqual([people.screens, people.walks], [['people'], [{ screen: 'people', state: 'edit-form' }, { screen: 'people', state: 'search' }]]);
   assert.deepEqual(people.verify, [
     `\`${DS}/measure.mjs check src/features/people/PersonCard.tsx src/features/people/card.css\` exits 0, and \`${DS}/areas.mjs rows domain/people --out out\` prints \`ROWS: 0\`.`,
-    `\`${DS}/screens.mjs compare --named people --out out\` exits 0.`,
+    `\`${DS}/screens.mjs compare --named people --out out\` exits 0. In a wave, the command is \`${DS}/screens.mjs compare --named people --out out --wave <the screens of the other chunks of the wave>\`.`,
     'Walk the state `edit-form` of `people` and compare it with the screenshot of the audit.',
     'Walk the state `search` of `people` and compare it with the screenshot of the audit.',
     `\`${DS}/screens.mjs accept --named people --out out\` exits 0.`,
@@ -115,8 +115,9 @@ test('the does lines come from the meter rows; the screens are those that show a
   assert.deepEqual([lost.screens, lost.walks, lost.after], [[], [], undefined]);
   assert.deepEqual(lost.verify, [
     `\`${DS}/measure.mjs check src/pages/lost/Lost.tsx\` exits 0, and \`${DS}/areas.mjs rows pages/lost --out out\` prints \`ROWS: 0\`.`,
-    `\`${DS}/screens.mjs compare --named '' --out out\` exits 0.`,
+    `\`${DS}/screens.mjs compare --named '' --out out\` exits 0. In a wave, the command is \`${DS}/screens.mjs compare --named '' --out out --wave <the screens of the other chunks of the wave>\`.`,
   ]);
+  assert.deepEqual([stop.stop, stop.verify[1].includes('--wave')], [true, false]);
 });
 
 const raw = (file) => ({ file, kind: 'element', detail: 'button', use: 'Button' });

@@ -12,7 +12,7 @@ import { FAMILIES } from './styles.mjs';
 import { projectFiles, scan, tokenCount, valuesLines } from './values.mjs';
 import { sourceHash } from './workshop.mjs';
 
-const WORKSHOP = ['narrow', 'axe', 'keyboard', 'baseline', 'workshop-builds'];
+const WORKSHOP = ['narrow', 'axe', 'keyboard', 'opens', 'docs', 'baseline', 'workshop-builds'];
 const SCORED = ['base', 'patterns'];
 const OUTSIDE = [null, 'domain', 'pages'];
 
@@ -85,28 +85,35 @@ function workshopLines(out, sources, bad) {
   const built = read('workshop.json', isObject, 'must be an object');
   const shots = read('stories.json', (data) => Array.isArray(data) && data.every(isObject), 'must be a list of story rows');
   const result = (found) => ({ status: found ? 'fail' : 'pass', detail: found ?? '' });
-  const lists = (row) => ({ overflow: (row.overflow ?? []).filter((entry) => entry?.width === undefined || entry.width === 320), axe: row.axe ?? [], noFocusStyle: row.keyboard?.noFocusStyle ?? [], focusable: row.keyboard?.focusable ?? 0, reached: row.keyboard?.reached ?? 0 });
+  const lists = (row) => ({ overflow: (row.overflow ?? []).filter((entry) => entry?.width === undefined || entry.width === 320), axe: row.axe ?? [], noFocusStyle: row.keyboard?.noFocusStyle ?? [], focusable: row.keyboard?.focusable ?? 0, reached: row.keyboard?.reached ?? 0, opens: (Array.isArray(row.states) ? row.states : []).filter((state) => state?.state === 'open') });
   const where = (entry) => entry?.selector ?? entry;
   const firstOf = (rows, say) => { for (const row of rows) { const found = say(row, lists(row)); if (found) return `${row.id}: ${found}`; } return undefined; };
   const decide = {
     narrow: (rows) => firstOf(rows, (row, { overflow }) => overflow.length && `${where(overflow[0])}${overflow[0]?.by ? ` by ${overflow[0].by} px` : ''}`),
     axe: (rows) => firstOf(rows, (row, { axe }) => axe.length && `${axe[0].id}${axe[0].impact ? ` (${axe[0].impact})` : ''}`),
     keyboard: (rows) => firstOf(rows, (row, { focusable, reached, noFocusStyle }) => (reached < focusable ? `the Tab key reached ${reached} of ${focusable}` : noFocusStyle.length && `no focus style on ${first(noFocusStyle.map(where))}`)),
+    opens: (rows) => firstOf(rows, (row, { opens }) => { const bad = opens.find((state) => state.problem); return bad && `${bad.problem} — ${where(bad)}`; }),
   };
   return (id, component) => {
     if (!built) return notMeasured('needs the workshop');
     if (built.data.sources !== sources) return notMeasured('the code changed after the workshop was built — build it and shoot the stories again');
     if (!component) return result(built.data.built === true ? undefined : String(built.data.error ?? 'no error text'));
     if (built.data.built !== true) return notMeasured('the workshop does not build');
-    const rows = shots && shots.at >= built.at ? shots.data.filter((row) => row.component === `${component.file}#${component.name}` || row.component === component.name) : [];
+    const all = shots && shots.at >= built.at ? shots.data.filter((row) => row.component === `${component.file}#${component.name}` || row.component === component.name) : [];
+    const rows = all.filter((row) => row.kind !== 'docs');
     if (!rows.length) return notMeasured('shoot the stories again');
+    const pages = all.filter((row) => row.kind === 'docs');
+    if (id === 'docs') return pages.length ? result(first(pages.filter((row) => row.status !== 'ok').map((row) => `${row.id}: ${row.error ?? row.status}`)) || undefined) : { status: 'not-applicable', detail: '' };
     if (id === 'baseline') return result(first(rows.filter((row) => row.status !== 'ok' || row.baseline !== 'same').map((row) => `${row.id} ${row.status !== 'ok' ? row.status : row.baseline === 'changed' ? 'differs from the baseline' : 'is not in the baseline'}`)) || undefined);
     const rendered = rows.filter((row) => row.status !== 'error');
+    // A row of an older version has no states.
+    if (id === 'opens' && rendered.some((row) => !Array.isArray(row.states))) return notMeasured('shoot the stories again');
     const found = decide[id](rendered);
     if (found) return result(found);
     // A story that did not render has no measurement: the line does not pass by absence.
     if (rendered.length < rows.length) return notMeasured(`${rows.find((row) => row.status === 'error').id} did not render`);
-    return id === 'keyboard' && rendered.every((row) => !lists(row).focusable) ? { status: 'not-applicable', detail: '' } : result();
+    const has = { keyboard: (row) => lists(row).focusable, opens: (row) => lists(row).opens.length }[id];
+    return has && rendered.every((row) => !has(row)) ? { status: 'not-applicable', detail: '' } : result();
   };
 }
 

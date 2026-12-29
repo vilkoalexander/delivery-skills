@@ -32,6 +32,8 @@ line is `pass` or `not-applicable`. If not, it is a `candidate`.
 | `narrow` | No overflow and no cut text in each story at 320 px | measured in the workshop: no overflow row of its stories at 320 px in `stories.json` | |
 | `axe` | No axe violation in each story; text contrast 4.5:1, controls 3:1 | measured in the workshop: no axe row of its stories in `stories.json` | |
 | `keyboard` | Each interactive story works with the keyboard and shows the focus | measured in the workshop: the Tab key reaches each focusable element of each story, and each one changes its look with the focus. Not applicable to a component with no focusable element | |
+| `opens` | Each element that opens a layer shows the layer | measured in the workshop: a click on each such element of each story changes the picture, and the layer is visible and inside the viewport. Not applicable to a component with no such element | |
+| `docs` | Its Docs page renders | measured in the workshop: the Docs page of its stories has content and writes no error. Not applicable to a component with no Docs page | |
 | `typed-inputs` | Inputs are typed; variants and sizes are named values | measured: each input has a type, and each variant input is a union of named values | |
 | `no-passthrough` | No input passes a class, a style or a colour to the inside | measured: no `class`, `className`, `style`, `sx` or `color` input goes to an element of the template | |
 | `text-inputs` | Each text is an input | measured: the template has no literal text | |

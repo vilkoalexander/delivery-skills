@@ -19,6 +19,7 @@ function workshop(entries) {
   assert.equal(run(dir, 'state.mjs', ['approve', 'design', '--out', 'out']).code, 0);
   return dir;
 }
+const page = (id, file) => [id, { type: 'docs', id, title: id.split('--')[0], name: 'Docs', importPath: `./src/ui/${file}.stories.tsx` }];
 const edit = (dir, from, to) => write(dir, { 'out/workshop/iframe.html': readFileSync(join(dir, 'out/workshop/iframe.html'), 'utf8').replace(from, to) });
 const size = (dir, id, width) => statSync(join(dir, `out/shots/${id}@${width}.png`)).size;
 
@@ -31,19 +32,22 @@ describe('shoot: the measurements of each story', { skip }, () => {
     dir = workshop([
       entry('base-button--default', 'Button'), entry('checks--wide', 'Button'), entry('checks--no-label', 'Button'), entry('checks--no-outline', 'Badge'),
       entry('checks--throws', 'Badge'), entry('checks--never', 'Badge'), entry('checks--clock', 'Other'), entry('checks--not-there', 'Other'),
-      entry('checks--portal', 'Badge'), entry('проверка--кнопка', 'Button'),
+      entry('checks--portal', 'Badge'), entry('проверка--кнопка', 'Button'), entry('checks--late', 'Other'),
+      entry('checks--menu', 'Button'), entry('checks--menu-dead', 'Badge'), entry('checks--menu-cut', 'Badge'),
+      page('base-button--docs', 'Button'), page('checks--docs-says', 'Badge'), page('checks--docs-empty', 'Other'),
     ]);
     done = stories(dir, 'shoot');
     row = Object.fromEntries(readJson(dir, 'out/stories.json').map((one) => [one.id, one]));
   });
 
   test('the line counts each result', () => {
-    assert.deepEqual([done.code, done.all], [0, 'SHOOT: 10 stories — 6 ok, 3 error, 1 unstable · overflow 1 · axe 1 · keyboard 1\n']);
-    assert.deepEqual(Object.keys(row), readJson(dir, 'out/stories.json').map((one) => one.id).sort());
+    assert.deepEqual([done.code, done.all], [0, 'SHOOT: 14 stories — 10 ok, 3 error, 1 unstable · overflow 1 · axe 1 · keyboard 1 · opens 2 · docs 1 ok, 2 error\n']);
+    const ids = (kind) => readJson(dir, 'out/stories.json').filter((one) => one.kind === kind).map((one) => one.id);
+    assert.deepEqual(Object.keys(row), [...ids(undefined).sort(), ...ids('docs').sort()]);
   });
 
   test('a clean story is ok with no finding, and has a shot at each width', () => {
-    assert.deepEqual(row['base-button--default'], { id: 'base-button--default', component: 'src/ui/Button.tsx#Button', status: 'ok', overflow: [], axe: [], keyboard: { focusable: 1, reached: 1, noFocusStyle: [] }, error: null, baseline: 'none' });
+    assert.deepEqual(row['base-button--default'], { id: 'base-button--default', component: 'src/ui/Button.tsx#Button', status: 'ok', overflow: [], axe: [], keyboard: { focusable: 1, reached: 1, noFocusStyle: [] }, states: [{ state: 'hover', selector: 'button' }], error: null, baseline: 'none' });
     assert.ok(size(dir, 'base-button--default', 1280) > 100 && size(dir, 'base-button--default', 320) > 100);
   });
 
@@ -77,12 +81,43 @@ describe('shoot: the measurements of each story', { skip }, () => {
 
   test('a story id with letters that are not ASCII has a row with the id and a shot with a safe name', () => {
     assert.deepEqual([row['проверка--кнопка'].status, row['проверка--кнопка'].component, row['проверка--кнопка'].keyboard.reached], ['ok', 'src/ui/Button.tsx#Button', 1]);
-    assert.deepEqual(readdirSync(join(dir, 'out/shots')).filter((name) => !/^[a-z0-9_~-]+@\d+\.png$/.test(name)), []);
-    assert.equal(readdirSync(join(dir, 'out/shots')).length, 14);
+    assert.deepEqual(readdirSync(join(dir, 'out/shots')).filter((name) => !/^[a-z0-9_~-]+@\d+(\.(hover|open-\d|docs))?\.png$/.test(name)), []);
+    assert.equal(readdirSync(join(dir, 'out/shots')).length, 34);
   });
 
   test('a story with a moving clock is unstable', () => {
     assert.deepEqual([row['checks--clock'].status, row['checks--clock'].component], ['unstable', null]);
+  });
+
+  test('a story that changes after it is ready is ok, and its shot is the last frame', () => {
+    assert.equal(row['checks--late'].status, 'ok');
+    assert.ok(readFileSync(join(dir, 'out/shots/checks--late@1280.png')).readUInt32BE(20) > 1200);
+  });
+
+  test('an element that opens a layer has a picture of the open state, and no problem when the layer shows', () => {
+    assert.deepEqual(row['checks--menu'].states, [{ state: 'hover', selector: '#open' }, { state: 'open', selector: '#open', problem: null }]);
+    assert.ok(size(dir, 'checks--menu', '1280.hover') > 100 && size(dir, 'checks--menu', '1280.open-1') > 100);
+  });
+
+  test('a click that changes no pixel, and a layer that the viewport cuts, are problems', () => {
+    assert.deepEqual(row['checks--menu-dead'].states[1], { state: 'open', selector: '#open', problem: 'the click changed no pixel' });
+    assert.deepEqual(row['checks--menu-cut'].states[1], { state: 'open', selector: '#open', problem: 'the opened layer is cut by the viewport' });
+  });
+
+  test('a Docs page has a row: ok with a picture, an error for a console error and for an empty page', () => {
+    assert.deepEqual(row['base-button--docs'], { id: 'base-button--docs', kind: 'docs', component: 'src/ui/Button.tsx#Button', status: 'ok', error: null });
+    assert.deepEqual(row['checks--docs-says'], { id: 'checks--docs-says', kind: 'docs', component: 'src/ui/Badge.tsx#Badge', status: 'error', error: 'the block did not render' });
+    assert.deepEqual([row['checks--docs-empty'].status, row['checks--docs-empty'].error], ['error', 'not ready after 10 s']);
+    assert.ok(size(dir, 'base-button--docs', '1280.docs') > 100);
+    assert.equal(existsSync(join(dir, 'out/shots/checks--docs-empty@1280.docs.png')), false);
+  });
+
+  test('shots lists each picture of one component', () => {
+    const done = stories(dir, 'shots', '--only', 'Button');
+    assert.equal(done.code, 0);
+    assert.match(done.out, /^out\/shots\/base-button--default@1280\.hover\.png\nout\/shots\/base-button--default@1280\.png\nout\/shots\/base-button--default@320\.png\nout\/shots\/base-button--docs@1280\.docs\.png\n/);
+    assert.match(done.out, /^out\/shots\/checks--menu@1280\.open-1\.png$/m);
+    assert.match(done.out, /\nSHOTS: \d+ pictures of Button\n$/);
   });
 
   test('accept refuses the error and the unstable story; the stories of one component are accepted', () => {
@@ -91,19 +126,19 @@ describe('shoot: the measurements of each story', { skip }, () => {
     assert.match(all.out, /^ACCEPT: checks--clock is unstable — not accepted$/m);
     assert.match(all.out, /^ACCEPT: checks--never is error — not accepted$/m);
     assert.equal(existsSync(join(dir, 'out/baseline')), false);
-    assert.equal(stories(dir, 'accept', '--only', 'Button').out, 'ACCEPT: 4 stories of Button in out/baseline\n');
+    assert.equal(stories(dir, 'accept', '--only', 'Button').out, 'ACCEPT: 5 stories of Button in out/baseline\n');
     const after = Object.fromEntries(readJson(dir, 'out/stories.json').map((one) => [one.id, one.baseline]));
-    assert.deepEqual([after['base-button--default'], after['проверка--кнопка'], after['checks--no-outline'], after['checks--throws']], ['same', 'same', 'none', 'none']);
+    assert.deepEqual([after['base-button--default'], after['проверка--кнопка'], after['checks--no-outline'], after['checks--throws'], after['base-button--docs']], ['same', 'same', 'none', 'none', undefined]);
   });
 });
 
 describe('a field that shows an error on blur', { skip }, () => {
   let dir;
-  const baseline = () => Object.fromEntries(readJson(dir, 'out/stories.json').map((one) => [one.id, one.baseline]));
+  const baseline = () => Object.fromEntries(readJson(dir, 'out/stories.json').filter((one) => !one.kind).map((one) => [one.id, one.baseline]));
 
   before(() => {
     dir = workshop([entry('base-button--default', 'Button'), entry('checks--blur', 'Badge')]);
-    assert.equal(stories(dir, 'shoot').out, 'SHOOT: 2 stories — 2 ok, 0 error, 0 unstable · overflow 0 · axe 0 · keyboard 0\n');
+    assert.equal(stories(dir, 'shoot').out, 'SHOOT: 2 stories — 2 ok, 0 error, 0 unstable · overflow 0 · axe 0 · keyboard 0 · opens 0 · docs 0 ok, 0 error\n');
     assert.equal(stories(dir, 'accept').code, 0);
   });
 
@@ -120,11 +155,11 @@ describe('a field that shows an error on blur', { skip }, () => {
 
 describe('compare against the baseline', { skip }, () => {
   let dir;
-  const baseline = () => Object.fromEntries(readJson(dir, 'out/stories.json').map((one) => [one.id, one.baseline]));
+  const baseline = () => Object.fromEntries(readJson(dir, 'out/stories.json').filter((one) => !one.kind).map((one) => [one.id, one.baseline]));
 
   before(() => {
     dir = workshop();
-    assert.equal(stories(dir, 'shoot').out, 'SHOOT: 4 stories — 4 ok, 0 error, 0 unstable · overflow 0 · axe 0 · keyboard 0\n');
+    assert.equal(stories(dir, 'shoot').out, 'SHOOT: 4 stories — 4 ok, 0 error, 0 unstable · overflow 0 · axe 0 · keyboard 0 · opens 0 · docs 1 ok, 0 error\n');
     assert.deepEqual(Object.values(baseline()), ['none', 'none', 'none', 'none']);
     assert.equal(stories(dir, 'accept').code, 0);
     assert.deepEqual(Object.values(baseline()), ['same', 'same', 'same', 'same']);
