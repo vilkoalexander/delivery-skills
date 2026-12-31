@@ -29,8 +29,7 @@ https://github.com/pbakaus/impeccable
 Ideas and thresholds only, written again in JavaScript; no code is copied.
 
 - `skills/ui-audit/scripts/checks.mjs`, `geometryScript`: `undersized-text` (11 px) and
-  `heading-rhythm` (12 px, two headings on a screen, a heading 200 px wide or more), from
-  `crates/core/src/browser/page_checks.rs`.
+  `heading-rhythm` (12 px, two headings on a screen), from `crates/core/src/browser/`.
 - `skills/ui-audit/scripts/checks.mjs`, `hoverStartScript` and `hoverStepScript`: a forced hover
   and the 0.5 px limit on the boxes around the control, from `crates/browser/src/hover_shift.rs`.
 

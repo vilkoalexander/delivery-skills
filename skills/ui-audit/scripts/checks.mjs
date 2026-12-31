@@ -457,7 +457,7 @@ export const focusStepScript = `
       return null;
     };
     const covers = [[0.5, 0.5], [0.2, 0.2], [0.8, 0.2], [0.2, 0.8], [0.8, 0.8]].map(([x, y]) => cover(b.left + b.width * x, b.top + b.height * y)).filter(Boolean);
-    if (covers.length >= 3) found.push(row('focus-hidden', el, covers.length, 3, 'the control with the focus is under ' + path(covers[0]) + ' at ' + covers.length + ' of 5 points'));
+    if (covers.length >= 3) found.push({ ...row('focus-hidden', el, covers.length, 3, 'the control with the focus is under ' + path(covers[0]) + ' at ' + covers.length + ' of 5 points'), by: path(covers[0]) });
   }
   return found;
 `;
@@ -492,7 +492,7 @@ export const hoverStepScript = (i) => `
     if (by > most) { most = by; moved = one; }
   });
   const by = Math.round(most * 100) / 100;
-  return by > 0.5 ? [row('hover-shift', el, by, 0.5, 'the pointer over the control moves ' + path(moved) + ' by ' + by + 'px')] : [];
+  return by > 0.5 ? [{ ...row('hover-shift', el, by, 0.5, 'the pointer over the control moves ' + path(moved) + ' by ' + by + 'px'), by: path(moved) }] : [];
 `;
 
 export const interactEndScript = `

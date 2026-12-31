@@ -770,8 +770,10 @@ test('geometry rows become layout findings: one per rule and component, the meas
 
 test('focus rows are a11y findings, a hover row and small text are layout, stand-in text is a text finding', () => {
   const geo = (rule) => ({ rule, selector: '#a', measured: 1, threshold: 2, sentence: rule });
-  const p = project({ capture: [row('s1', { standIns: ['Lorem ipsum'], geometry: ['focus-not-visible', 'focus-hidden', 'hover-shift', 'undersized-text', 'heading-rhythm'].map(geo) })] });
+  const p = project({ exceptions: ['#chat-bubble'], capture: [row('s1', { standIns: ['Lorem ipsum'], geometry: [...['focus-not-visible', 'focus-hidden', 'hover-shift', 'undersized-text', 'heading-rhythm'].map(geo), { ...geo('focus-hidden'), by: '#bar' }, { ...geo('focus-hidden'), by: '#chat-bubble > button' }] })] });
   const data = built(p);
+  assert.ok(all(data).some((f) => f.symptom.endsWith(': #bar')), 'the element that covers is in the symptom');
+  assert.equal(all(data).some((f) => f.symptom.includes('#chat-bubble')), false, 'an exception names the element that covers');
   assert.equal(kinds(data, 'focus-not-visible'), 'a11y/yellow');
   assert.equal(kinds(data, 'focus-hidden'), 'a11y/yellow');
   assert.equal(kinds(data, 'hover-shift'), 'layout/white');

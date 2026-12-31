@@ -104,6 +104,27 @@ sed -i.bak 's/if (e.key/if (!e.nativeEvent.isComposing \&\& e.key/' Code.tsx
 out=$(bash "$scan" Code.tsx)
 unflags "Enter key handled with no isComposing"
 
+echo "# a font size of the theme"
+mkdir -p "$tmp/tw/src" && cd "$tmp/tw" && mkdir .git
+cat > tailwind.config.js <<'JS'
+module.exports = { theme: { extend: { fontSize: { '2xs': ['10px', { lineHeight: '14px' }], tiny: '0.625rem', md: ['15px', { lineHeight: '20px' }] } } } };
+JS
+cat > src/Note.tsx <<'TSX'
+export function Note() {
+  return <Text className="text-muted text-2xs font-medium">a</Text>;
+}
+export const Other = () => <Text className="text-md text-tiny-ish">b</Text>;
+TSX
+out=$(bash "$scan" src/Note.tsx)
+theme=$(under 'Font size of the theme under 11 px')
+sees   "names the size"                    'text-2xs is 10px' "$out"
+sees   "the class of 10 px"                '^2:' "$theme"
+misses "a class of 15 px and a longer name" '^4:' "$theme"
+rm tailwind.config.js
+out=$(bash "$scan" src/Note.tsx)
+unflags "Font size of the theme under 11 px"
+cd "$tmp/app"
+
 echo "# NativeWind spacing and hand-built requests"
 mkdir -p "$tmp/nw" && cd "$tmp/nw"
 echo '{"dependencies":{"nativewind":"4"}}' > package.json

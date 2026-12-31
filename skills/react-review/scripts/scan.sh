@@ -52,8 +52,13 @@ check "Paste refused — a password manager and a code from a message cannot fil
   'onPaste=.*preventDefault|contextMenuHidden([^=]|=\{ *true)'
 check "allowFontScaling={false} — the text ignores the system text size" font-scaling-off \
   'allowFontScaling=\{ *false'
-check "Font size under 11 — too small to read; a size from the theme is not resolved here" small-font \
+check "Font size under 11 — too small to read" small-font \
   'fontSize:[[:space:]]*([0-9]|10)(\.[0-9]+)?[[:space:]]*[,}]|text-\[([0-9]|10)(\.[0-9]+)?px\]'
+small_sizes=$(node "$here/theme-sizes.mjs" "$file" 2>/dev/null)
+if [ -n "$small_sizes" ]; then
+  report "Font size of the theme under 11 px ($(printf '%s' "$small_sizes" | awk -F'\t' '{ printf "%stext-%s is %spx", (NR > 1 ? ", " : ""), $1, $2 }')) — too small to read" \
+    "(^|[^A-Za-z0-9-])text-($(printf '%s' "$small_sizes" | cut -f1 | paste -sd'|' -))([^A-Za-z0-9-]|\$)"
+fi
 if in_file enter-key "\.key *===? *['\"]Enter['\"]" && ! has 'isComposing'; then
   flag "Enter key handled with no isComposing check — it fires while an IME composes a word" \
     "$(grep -nE "\.key *===? *['\"]Enter['\"]" "$file")"
