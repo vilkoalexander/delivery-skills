@@ -103,7 +103,7 @@ const mechanical = (row) => {
     ...(row.rawKeys ?? []).map((k) => make('text', 'yellow', `${source} raw-key ${k}`, `raw i18n key ${k}`, 'The user sees a key instead of text')),
     ...(row.axe ?? []).map((a) => make('a11y', a.impact === 'critical' ? 'yellow' : 'white', `axe ${a.id}`, `axe ${a.id} (${a.impact})`, 'Assistive technology users are blocked or slowed', a.targets ?? [])),
     ...(row.standIns ?? []).map((k) => make('text', 'yellow', `${source} stand-in ${k}`, `stand-in text ${k}`, 'The user sees text that nobody wrote or a value that was never filled')),
-    ...(row.geometry ?? []).filter((g) => g.rule in GEOMETRY).map((g) => make(GEOMETRY[g.rule][3] ?? 'layout', GEOMETRY[g.rule][0], `${source} ${g.rule}`, `${g.rule}: ${GEOMETRY[g.rule][1]}`, GEOMETRY[g.rule][2], [`${g.sentence} at ${g.selector}`], g.box)),
+    ...(row.geometry ?? []).filter((g) => g.rule in GEOMETRY).map((g) => make(GEOMETRY[g.rule][3] ?? 'layout', GEOMETRY[g.rule][0], `${source} ${g.rule}`, `${g.rule}: ${GEOMETRY[g.rule][1]}${g.by ? `: ${g.by}` : ''}`, GEOMETRY[g.rule][2], [`${g.sentence} at ${g.selector}`], g.box)),
     ...(row.brokenImages ?? []).map((i) => make('broken', 'yellow', `${source} image ${i}`, `broken image ${i}`, 'An image does not load')),
     ...(row.styles?.buttons ?? []).filter((b, i, all) => buttonScreens.size >= 3 && buttonScreens.get(b.sig).size === 1 && all.findIndex((x) => x.sig === b.sig) === i)
       .map((b) => make('consistency', 'white', `consistency button ${b.sig}`, `button variant ${b.sig}`, 'Buttons look different from the rest of the app', [b.selector])),

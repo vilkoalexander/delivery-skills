@@ -5,11 +5,14 @@ button,a{display:inline-block;font:inherit;padding:8px 12px;border:1px solid #77
 #bold:hover{font-weight:700;padding:8px 20px}
 #grow:hover{transform:scale(1.1)}
 #field{outline:none}
+#ring{outline:none}
+#ring:focus-visible span{box-shadow:0 0 0 2px #1144cc}
 #bar{position:fixed;left:0;right:0;bottom:0;height:120px;background:#333333}
 #low{position:absolute;top:840px}
 </style></head><body>
 <h1>Interact</h1>
 <p><button id="plain">Plain</button> <button id="bare">Bare</button> <input id="field" aria-label="Name"></p>
+<p><button id="ring"><span>Ring on a part</span></button></p>
 <p><button id="bold">Bold</button><span id="next"> next</span></p>
 <p><button id="grow">Grow</button><span> next</span></p>
 <a id="low" href="#x">Low</a>
