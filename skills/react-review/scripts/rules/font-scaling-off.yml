@@ -1,0 +1,6 @@
+id: font-scaling-off
+language: Tsx
+severity: info
+rule:
+  kind: jsx_attribute
+  regex: '^allowFontScaling=\{\s*false\s*\}$'

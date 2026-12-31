@@ -1,0 +1,9 @@
+id: small-font
+language: Tsx
+severity: info
+rule:
+  any:
+    - kind: pair
+      regex: '^fontSize:\s*([0-9]|10)(\.\d+)?$'
+    - kind: string_fragment
+      regex: '(^|\s)text-\[([0-9]|10)(\.\d+)?px\]'

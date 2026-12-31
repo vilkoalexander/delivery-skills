@@ -76,6 +76,34 @@ flags  "Platform.OS branch"
 unflags "Hook on the line of an if, for or while"
 unflags "useEffect"
 
+echo "# forms and text size"
+cat > Code.tsx <<'TSX'
+export function Code() {
+  return (
+    <View>
+      <input onPaste={(e) => e.preventDefault()} onKeyDown={(e) => { if (e.key === 'Enter') send(); }} />
+      <TextInput contextMenuHidden />
+      <Text allowFontScaling={false} style={{ fontSize: 10 }}>x</Text>
+      <Text style={{ fontSize: 14 }}>y</Text>
+      <Text className="font-medium text-[10px]">z</Text>
+    </View>
+  );
+}
+TSX
+out=$(bash "$scan" Code.tsx)
+paste=$(under 'Paste refused')
+sees   "onPaste with preventDefault"       '^4:' "$paste"
+sees   "contextMenuHidden"                 '^5:' "$paste"
+flags  "allowFontScaling=\{false\}"
+small=$(under 'Font size under 11')
+sees   "a font size of 10"                 '^6:' "$small"
+misses "a font size of 14"                 '^7:' "$small"
+sees   "an arbitrary class of 10px"        '^8:' "$small"
+flags  "Enter key handled with no isComposing"
+sed -i.bak 's/if (e.key/if (!e.nativeEvent.isComposing \&\& e.key/' Code.tsx
+out=$(bash "$scan" Code.tsx)
+unflags "Enter key handled with no isComposing"
+
 echo "# NativeWind spacing and hand-built requests"
 mkdir -p "$tmp/nw" && cd "$tmp/nw"
 echo '{"dependencies":{"nativewind":"4"}}' > package.json

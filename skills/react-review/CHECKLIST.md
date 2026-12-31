@@ -292,6 +292,11 @@ Skip this section for a web-only component; the a11y rules move to
 - **[hard] Label quality** — the label is a noun phrase naming the control, not
   the visible text dumped verbatim and not "button" (the role already says that).
 - **[hard] Tap target** — interactive rows/buttons meet the 44pt minimum.
+- **[hard] Text follows the system text size.** `allowFontScaling={false}`
+  needs a reason on the line; a font size under 11 has none, a theme size
+  such as `text-2xs` included.
+- **[prefer] A field takes a pasted value.** `contextMenuHidden` on a
+  password or code field stops a password manager.
 - **[hard] States** — loading, empty and error handled, not just the happy path.
 - **[hard] Lists** — long/unbounded lists use a virtualized list, not `.map()`
   in a `ScrollView`. Always 🔴 when the data is unbounded.
