@@ -1,4 +1,7 @@
 // Scripts that run in a page, for each skill that looks at a rendered screen or story.
+
+// The computed styles that can show focus: a control whose values stay equal under the Tab key has no focus style.
+export const FOCUS_LOOK = ['outlineStyle', 'outlineWidth', 'outlineColor', 'outlineOffset', 'boxShadow', 'backgroundColor', 'backgroundImage', ...['Top', 'Right', 'Bottom', 'Left'].flatMap((side) => [`border${side}Style`, `border${side}Width`, `border${side}Color`])];
 export const pathScript = `
   const path = (el) => {
     const stable = el.getAttribute('data-testid');

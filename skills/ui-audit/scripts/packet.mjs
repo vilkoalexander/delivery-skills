@@ -61,7 +61,7 @@ const rows = lines(join(out, 'capture/capture.jsonl')).filter((r) => r.screen ==
 const measured = (state) => {
   const mine = rows.filter((r) => r.state === state);
   const all = (key) => [...new Set(mine.flatMap((r) => (r[key] ?? []).map((x) => (typeof x === 'string' ? x : x.rule ?? x.id ?? x.selector ?? x.url))))];
-  return Object.fromEntries(['console', 'requests', 'overflow', 'geometry', 'axe', 'rawKeys', 'brokenImages'].map((k) => [k, all(k)]).filter(([, v]) => v.length));
+  return Object.fromEntries(['console', 'requests', 'overflow', 'geometry', 'axe', 'rawKeys', 'standIns', 'brokenImages'].map((k) => [k, all(k)]).filter(([, v]) => v.length));
 };
 const consistency = json(join(out, 'consistency.json'), { elements: [] });
 const variants = consistency.elements.flatMap((e) => e.variants.filter((v) => v.screens.includes(only) && v !== e.variants[0]).map((v) => ({

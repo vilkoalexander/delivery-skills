@@ -768,6 +768,18 @@ test('geometry rows become layout findings: one per rule and component, the meas
   assert.equal(all(data).some((f) => f.symptom.includes('made-up')), false);
 });
 
+test('focus rows are a11y findings, a hover row and small text are layout, stand-in text is a text finding', () => {
+  const geo = (rule) => ({ rule, selector: '#a', measured: 1, threshold: 2, sentence: rule });
+  const p = project({ capture: [row('s1', { standIns: ['Lorem ipsum'], geometry: ['focus-not-visible', 'focus-hidden', 'hover-shift', 'undersized-text', 'heading-rhythm'].map(geo) })] });
+  const data = built(p);
+  assert.equal(kinds(data, 'focus-not-visible'), 'a11y/yellow');
+  assert.equal(kinds(data, 'focus-hidden'), 'a11y/yellow');
+  assert.equal(kinds(data, 'hover-shift'), 'layout/white');
+  assert.equal(kinds(data, 'undersized-text'), 'layout/white');
+  assert.equal(kinds(data, 'heading-rhythm'), 'layout/white');
+  assert.equal(kinds(data, 'stand-in text Lorem ipsum'), 'text/yellow');
+});
+
 test('box: a walk finding keeps a valid box; a box that is not four numbers is refused', () => {
   const good = project({ capture: [row('s1')], walk: { site: [walked('s2', { box: [10, 20, 30, 40] })] } });
   assert.deepEqual(all(built(good)).find((f) => f.id === 'w-s2').box, [10, 20, 30, 40]);
