@@ -52,7 +52,13 @@ Add one line after `Proof:`:
 
 ```
 Spec:    met · or one line per acceptance criterion the tree does not meet
+Changes: <n> built · <n> not built · <n> deferred, of <n> in the plan
+Shots:   <n> pairs in <$WORKSPACE>/shots · or "none — no rendered file"
 ```
+
+- Count the changes as the plan counts them: one criterion of the chunk list
+  is one change. A chunk is not a change. Below the `Changes:` line, name each
+  change that is not built or that is deferred, one line each.
 
 - A `Spec:` line with gaps is a conversation with the human about the plan.
   It is not a fix round. A tree that is ready for merge is not always ready
@@ -60,6 +66,23 @@ Spec:    met · or one line per acceptance criterion the tree does not meet
 - If a step finds something that changes an approved chunk, tell the human
   clearly. Do not open the chunk again without a word. The human approved
   what the report showed.
+
+## The page of the final report
+
+When the run changed a rendered file and `pages` is not `none`, make the
+final report into a page also. Do not wait for a request: text does not show
+the human what a screen looks like now. Give the link or the path on a
+`Page:` line of the report. The order of the page:
+
+1. What the human must decide or do, one line each.
+2. The `Changes:` counts, then each change that is not built or is deferred.
+3. One row for each `shows` pair of the Proof blocks: the criterion, the shot
+   before and the shot after, side by side.
+4. The chunks, one line each.
+
+The shots are image files of the page. A path in text is not a shot. If a fix
+round changed a screen after its second shot, take that shot again before you
+make the page, or put the pair below item 1 as a look that the human does.
 
 ## Handoff
 

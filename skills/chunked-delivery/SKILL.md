@@ -58,7 +58,8 @@ If the project has its own copy of this skill, the copy of the project wins.
    - a write from a reviewer seat or a verifier seat, in a run or not:
      redirects, `sed -i`, `tee`, `rm`, `mv`, installs, `git apply`;
    - the stop of an implementer whose dispatch named the `## Proof` block or
-     the `## Reuse` block, when the report does not have it, one time;
+     the `## Reuse` block, one time, when neither the report nor a file
+     that it wrote after its last instruction has the block with a line in it;
    - an install or an `npx` of a package that `dep-vet.sh` gives a `BLOCK`;
    - the completion of a chunk task before the run log has an `accepted` or
      `edited` line for that chunk.
@@ -230,6 +231,8 @@ whole-tree review at the end includes it.
    or no verify, a rebuild with no `rejected` line in the run log, and, when
    the human did not answer the last report, the start of the next chunk.
    A chunk that cannot continue gets `phase=report parked="<reason>"`.
+   A reviewed chunk of medium or high risk with no verify mark also needs
+   `noverify="<words>"`: see step 6.
 
 Then do phase 2: read `references/plan.md`.
 
@@ -359,8 +362,9 @@ implementer `## Report Format`:
 ```
 ## Proof
 - ran: <exact command> — <the pass/fail line from its output>
-- shows: <path to a screenshot or recording of the change on screen>
-  (only when the diff touches a rendered file)
+- shows: <path of the shot before the first edit> → <path of the shot after
+  the last edit> — <the screen and its width>   (only when the diff touches
+  a rendered file: one line for each criterion that changes a screen)
 - exercised: <the output itself, pasted — a log line, a response body, a
   CLI result — of the changed path running>   (medium and high risk)
 - safe because: <the one fact that makes this change safe> — <exact
@@ -378,6 +382,10 @@ Rules for the blocks:
 
 - A test that the implementer wrote but did not run is not proof. It goes
   below `not verified`.
+- A `shows` line is a pair. The implementer takes the first shot before the
+  first edit, because nobody can take it later. Give the directory in the
+  prompt: `$WORKSPACE/shots/chunk-N/`. A line with one shot goes below
+  `not verified`.
 - `exercised` holds output. A sentence such as "manually verified N cases" is
   not proof. Send the report back for the output.
 - `safe because` names one fact and the run that shows it: "the migration
@@ -524,6 +532,14 @@ The verifier gives one line for each item:
 
 A claim that the verifier cannot reproduce is a `FAIL` of the Proof block.
 Say so in the report.
+
+Only the human drops the verify of a chunk. Do not drop it to make the run
+faster, and do not offer to. A question from the human, such as "what if we
+skip it?", is not an instruction: ask a question that takes a yes or a no. When
+the human tells you to drop it, the report mark gets
+`noverify="<words that the human typed>"`, copied from the message. `mark.sh`
+looks for the words in the messages of the human in this run and refuses the
+mark when they are not there. Put the same words on the `Verified:` line.
 
 ### Step 7. Cross-model review
 

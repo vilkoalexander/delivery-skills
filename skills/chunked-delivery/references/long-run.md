@@ -37,6 +37,7 @@ Criteria: <one line per acceptance criterion: pass with what the verifier saw,
           or "whole-tree verify" on a low-risk chunk>
 Needs you: <each "needs human" tap and "not verified" item, or "nothing">
 Rulings:  <decisions that could have gone the other way, or "none">
+Shots:    <each `shows` pair of the Proof blocks, or "none — no rendered file">
 Diff:     <$WORKSPACE>/chunk-N.diff
 ```
 
@@ -47,6 +48,8 @@ The diff of a chunk holds that chunk alone.
 Do `references/final.md` as written, with two changes to the final report:
 
 - Add a `Report:` line with the path of `long-run-report.md`.
+- The page of the final report is not optional when `pages` is not `none`:
+  the human was away and reads the page first.
 - The `Next:` line is `"ok"` · `"fix N <thing>"` · `"stop"`.
 
 You cannot undo one chunk after later chunks are on top of it. Thus a chunk
