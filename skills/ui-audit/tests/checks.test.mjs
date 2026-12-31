@@ -98,3 +98,16 @@ test('stylesScript is a function body that compiles', () => {
   assert.ok(checks.stylesScript.length > 0);
   assert.doesNotThrow(() => new Function(checks.stylesScript));
 });
+
+test('standIns finds filler, an unfilled template and a bare empty value, each once', () => {
+  const texts = ['Lorem ipsum dolor', 'TBD', 'TODO: copy', '{{ user.name }}', '{name}', '[price]', 'undefined', 'NaN', 'x [object Object]', 'TBD'];
+  assert.deepEqual(checks.standIns(texts), [...new Set(texts)]);
+});
+
+test('standIns ignores prose that holds the same words', () => {
+  for (const text of ['TODO list app', 'The value is undefined here.', 'nullable', '[1]', 'Hello {world} and more', 'Null Island']) assert.deepEqual(checks.standIns([text]), [], text);
+});
+
+test('the interaction scripts are function bodies that compile', () => {
+  for (const body of [checks.geometryScript, checks.focusStartScript, checks.focusStepScript, checks.hoverStartScript, checks.hoverStepScript(0), checks.interactEndScript]) assert.doesNotThrow(() => new Function(body));
+});

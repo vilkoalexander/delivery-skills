@@ -6,7 +6,7 @@ import { extname, join, posix } from 'node:path';
 import { record } from '../../../delivery-pipeline/scripts/artifacts.mjs';
 import { readJson, stop } from '../../../delivery-pipeline/scripts/lib/cli.mjs';
 import { INSTALL, loadBrowser as loadShared } from '../../../delivery-pipeline/scripts/lib/ui/browser.mjs';
-import { overflowScript } from '../../../delivery-pipeline/scripts/lib/ui/page-scripts.mjs';
+import { FOCUS_LOOK, overflowScript } from '../../../delivery-pipeline/scripts/lib/ui/page-scripts.mjs';
 import { buildInventory } from './inventory.mjs';
 import { gitRoot, layerOrExit } from './layer.mjs';
 import { byComponent, isId, readDocs, readIndex, requiredFor, Unreadable } from './story-index.mjs';
@@ -136,10 +136,9 @@ const readyScript = (docs) => `(() => {
   return Boolean(root?.hasChildNodes()) || [...document.body.children].some(outside);
 })()`;
 
-const LOOK = ['outlineStyle', 'outlineWidth', 'outlineColor', 'outlineOffset', 'boxShadow', 'backgroundColor', 'backgroundImage', ...['Top', 'Right', 'Bottom', 'Left'].flatMap((side) => [`border${side}Style`, `border${side}Width`, `border${side}Color`])];
 const focusScript = `(() => {
   const root = document.querySelector('#storybook-root, #root');
-  const look = (el) => { const style = getComputedStyle(el); return ${JSON.stringify(LOOK)}.map((name) => style[name]).join('|'); };
+  const look = (el) => { const style = getComputedStyle(el); return ${JSON.stringify(FOCUS_LOOK)}.map((name) => style[name]).join('|'); };
   const path = (el) => {
     const parts = [];
     for (let at = el; at && at !== root; at = at.parentElement) {

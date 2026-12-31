@@ -81,6 +81,11 @@ const GEOMETRY = {
   'note-in-row-weight': ['white', 'a note in a row has the weight of the name', 'The user cannot scan the names'],
   'small-hit-area': ['yellow', 'a control is under 32 px at phone width', 'The user taps the wrong control'],
   'text-clipped': ['white', 'text is cut with no way to read the rest', 'The user cannot read the full value'],
+  'undersized-text': ['white', 'text is under 11 px', 'The user cannot read the text without zoom'],
+  'heading-rhythm': ['white', 'a heading is nearer to the block before it than to its own block', 'The user reads the heading as the end of the block above'],
+  'hover-shift': ['white', 'the layout moves when the pointer is over a control', 'The target moves under the pointer and the user clicks the wrong element'],
+  'focus-not-visible': ['yellow', 'a control shows no change when the Tab key reaches it', 'A keyboard user cannot see which control has the focus', 'a11y'],
+  'focus-hidden': ['yellow', 'a fixed or sticky element covers the control that has the focus', 'A keyboard user cannot see the control they are on', 'a11y'],
 };
 const mechanical = (row) => {
   const requests = row.requests ?? [];
@@ -97,7 +102,8 @@ const mechanical = (row) => {
     ...(row.overflow ?? []).map((o) => make('layout', 'yellow', `${source} overflow ${o.selector}`, `overflow at ${o.selector}`, 'Content spills out of its box', [], o.box)),
     ...(row.rawKeys ?? []).map((k) => make('text', 'yellow', `${source} raw-key ${k}`, `raw i18n key ${k}`, 'The user sees a key instead of text')),
     ...(row.axe ?? []).map((a) => make('a11y', a.impact === 'critical' ? 'yellow' : 'white', `axe ${a.id}`, `axe ${a.id} (${a.impact})`, 'Assistive technology users are blocked or slowed', a.targets ?? [])),
-    ...(row.geometry ?? []).filter((g) => g.rule in GEOMETRY).map((g) => make('layout', GEOMETRY[g.rule][0], `${source} ${g.rule}`, `${g.rule}: ${GEOMETRY[g.rule][1]}`, GEOMETRY[g.rule][2], [`${g.sentence} at ${g.selector}`], g.box)),
+    ...(row.standIns ?? []).map((k) => make('text', 'yellow', `${source} stand-in ${k}`, `stand-in text ${k}`, 'The user sees text that nobody wrote or a value that was never filled')),
+    ...(row.geometry ?? []).filter((g) => g.rule in GEOMETRY).map((g) => make(GEOMETRY[g.rule][3] ?? 'layout', GEOMETRY[g.rule][0], `${source} ${g.rule}`, `${g.rule}: ${GEOMETRY[g.rule][1]}`, GEOMETRY[g.rule][2], [`${g.sentence} at ${g.selector}`], g.box)),
     ...(row.brokenImages ?? []).map((i) => make('broken', 'yellow', `${source} image ${i}`, `broken image ${i}`, 'An image does not load')),
     ...(row.styles?.buttons ?? []).filter((b, i, all) => buttonScreens.size >= 3 && buttonScreens.get(b.sig).size === 1 && all.findIndex((x) => x.sig === b.sig) === i)
       .map((b) => make('consistency', 'white', `consistency button ${b.sig}`, `button variant ${b.sig}`, 'Buttons look different from the rest of the app', [b.selector])),

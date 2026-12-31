@@ -1,4 +1,4 @@
-import { overflowScript, pathScript } from '../../delivery-pipeline/scripts/lib/ui/page-scripts.mjs';
+import { FOCUS_LOOK, overflowScript, pathScript } from '../../delivery-pipeline/scripts/lib/ui/page-scripts.mjs';
 
 export { overflowScript, pathScript };
 // Pure checks for capture.mjs; no browser import so node --test can run them.
@@ -11,6 +11,10 @@ export const rawKeys = (texts, patterns) => {
     !/\s/.test(t) && /[A-Za-z]{2}/.test(t) && !/@|:\/\//.test(t) && !FILE_EXT.test(t) && regexes.some((re) => re.test(t));
   return [...new Set(texts.map((text) => text.trim()).filter(isKey))];
 };
+
+// Text that stands in for copy or for a value that was never filled.
+const STAND_IN = [/\blorem ipsum\b/i, /^(TBD|TODO|FIXME|XXX)(:|$)/, /\{\{[^{}]*\}\}/, /^\{\w+\}$/, /^\[[a-z][a-z _-]*\]$/i, /\[object Object\]/, /^(undefined|null|NaN)$/];
+export const standIns = (texts) => [...new Set(texts.map((text) => text.trim()).filter((text) => text.length <= 200 && STAND_IN.some((re) => re.test(text))))];
 
 export const snapshotScript = `
   const css = [];
@@ -181,7 +185,10 @@ export const censusScript = `
 `;
 
 // Derived from the app profile of gstack's design lint (MIT), see NOTICE.md: the list detection and the thresholds.
-export const GEOMETRY_RULES = ['row-crowding', 'copy-flush-under-list', 'note-in-row-weight', 'small-hit-area', 'text-clipped'];
+// undersized-text and heading-rhythm take their thresholds from impeccable (Apache-2.0), see NOTICE.md.
+export const GEOMETRY_RULES = ['row-crowding', 'copy-flush-under-list', 'note-in-row-weight', 'small-hit-area', 'text-clipped', 'undersized-text', 'heading-rhythm'];
+// Measured by capture.mjs with the Tab key and a forced hover, after the screenshot. The rows join the geometry of the state.
+export const INTERACTION_RULES = ['focus-not-visible', 'focus-hidden', 'hover-shift'];
 
 export const geometryScript = `
   ${pathScript}
@@ -377,7 +384,122 @@ export const geometryScript = `
     const by = el.scrollWidth - el.clientWidth;
     if (by > 1) add('text-clipped', el, by, 1, 'text is ' + by + 'px wider than its box and is cut');
   }
+
+  for (const el of root.querySelectorAll('*')) {
+    if (!vis(el) || el.closest('sup, sub, svg')) continue;
+    if (![...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim())) continue;
+    const b = el.getBoundingClientRect();
+    if (b.width < 4 || b.height < 4) continue;
+    const size = px(parseFloat(getComputedStyle(el).fontSize));
+    if (under(size, 11)) add('undersized-text', el, size, 11, 'text is ' + size + 'px (under 11px)');
+  }
+
+  const HEADINGS = 'h1, h2, h3, h4, h5, h6, [role=heading]';
+  const rhythm = [];
+  for (const h of root.querySelectorAll(HEADINGS)) {
+    if (!vis(h) || !h.parentElement) continue;
+    const sibs = boxKids(h.parentElement).filter(vis);
+    const i = sibs.indexOf(h);
+    if (i < 1 || i === sibs.length - 1 || sibs[i - 1].matches(HEADINGS)) continue;
+    const b = h.getBoundingClientRect();
+    if (b.width < 200) continue;
+    const above = px(b.top - sibs[i - 1].getBoundingClientRect().bottom), below = px(sibs[i + 1].getBoundingClientRect().top - b.bottom);
+    if (above >= 0 && below >= 0 && below - above >= 12) rhythm.push([h, above, below]);
+  }
+  // One heading can be deliberate; two on a screen are the rhythm of the page.
+  if (rhythm.length >= 2) for (const [h, above, below] of rhythm) add('heading-rhythm', h, above, below, 'a heading is ' + above + 'px under the block before it and ' + below + 'px over its own block');
   return found;
+`;
+
+// A row of the geometry list, for the scripts below.
+const rowScript = `
+  ${pathScript}
+  const row = (rule, el, measured, threshold, sentence) => ({ rule, selector: path(el), measured, threshold, sentence, box: boxOf(el) });
+`;
+const STILL = 'ui-audit-still';
+const FOCUS_LIMIT = 40;
+const HOVER_LIMIT = 40;
+
+// Before the first Tab: the look of each control at rest. Transitions are off, so a look is final when it is read.
+export const focusStartScript = `
+  const still = document.createElement('style');
+  still.id = '${STILL}';
+  still.textContent = '*, *::before, *::after { transition: none !important; animation: none !important; }';
+  document.head.append(still);
+  const LOOK = ${JSON.stringify([...FOCUS_LOOK, 'color', 'textDecorationLine'])};
+  // The mark of focus can be on the control, a part inside it, its label, the element after it or its wrapper.
+  const around = (el) => [el, ...[...el.querySelectorAll('*')].slice(0, 12), ...(el.labels ?? []), el.nextElementSibling, el.parentElement, el.parentElement?.parentElement].filter(Boolean);
+  const look = (el) => around(el).flatMap((one) => [null, '::before', '::after'].map((part) => { const s = getComputedStyle(one, part); return LOOK.map((name) => s[name]).join('|'); })).join(';');
+  const all = [...document.querySelectorAll('a[href], button, input, select, textarea, summary, [tabindex], [contenteditable]:not([contenteditable="false"])')]
+    .filter((el) => !el.disabled && el.tabIndex >= 0 && el.type !== 'hidden' && !el.closest('[inert]') && el.checkVisibility({ visibilityProperty: true }));
+  window.__uiAudit = { look, rest: new Map(all.slice(0, 300).map((el) => [el, look(el)])), seen: new Set() };
+  document.activeElement?.blur();
+  return Math.min(all.length, ${FOCUS_LIMIT});
+`;
+
+// After each Tab. null when the focus is on nothing the start saw, 'again' when the walk is back on a control.
+export const focusStepScript = `
+  ${rowScript}
+  const { look, rest, seen } = window.__uiAudit;
+  const el = document.activeElement;
+  if (!rest.has(el)) return null;
+  if (seen.has(el)) return 'again';
+  seen.add(el);
+  const found = [];
+  // The caret shows the focus of a field the user types in.
+  const typed = el.matches('textarea, [contenteditable]:not([contenteditable="false"]), input:not([type=checkbox]):not([type=radio]):not([type=button]):not([type=submit]):not([type=reset]):not([type=range]):not([type=file]):not([type=color]):not([type=image])');
+  if (!typed && look(el) === rest.get(el)) found.push(row('focus-not-visible', el, 0, 1, 'the control looks the same with and without the focus of the Tab key'));
+  const b = el.getBoundingClientRect();
+  if (b.width >= 4 && b.height >= 4) {
+    const cover = (x, y) => {
+      const top = x >= 0 && y >= 0 && x < innerWidth && y < innerHeight ? document.elementFromPoint(x, y) : null;
+      for (let n = top; n && !n.contains(el) && !el.contains(n); n = n.parentElement) if (/^(fixed|sticky)$/.test(getComputedStyle(n).position)) return n;
+      return null;
+    };
+    const covers = [[0.5, 0.5], [0.2, 0.2], [0.8, 0.2], [0.2, 0.8], [0.8, 0.8]].map(([x, y]) => cover(b.left + b.width * x, b.top + b.height * y)).filter(Boolean);
+    if (covers.length >= 3) found.push(row('focus-hidden', el, covers.length, 3, 'the control with the focus is under ' + path(covers[0]) + ' at ' + covers.length + ' of 5 points'));
+  }
+  return found;
+`;
+
+// Before the hovers: one control of each tag, class list and id, marked so that the browser can find it, with the boxes around it.
+export const hoverStartScript = `
+  const CONTROL = 'button, a[href], select, input:not([type=hidden]), textarea, summary, [role=button], [role=menuitem], [role=tab], [role=switch], [role=option], [role=checkbox], [role=radio]';
+  const kinds = new Set();
+  const list = [];
+  for (const el of document.querySelectorAll(CONTROL)) {
+    if (list.length >= ${HOVER_LIMIT}) break;
+    if (el.disabled || !el.parentElement || !el.checkVisibility({ visibilityProperty: true })) continue;
+    const kind = el.tagName + '|' + (el.getAttribute('class') ?? '') + '|' + el.id;
+    if (kinds.has(kind)) continue;
+    kinds.add(kind);
+    const watch = [...[...el.parentElement.children].filter((one) => one !== el).slice(0, 20), el.parentElement, el.parentElement.parentElement].filter(Boolean);
+    el.setAttribute('data-ui-audit-hover', String(list.length));
+    list.push({ el, watch, boxes: watch.map((one) => one.getBoundingClientRect()) });
+  }
+  window.__uiAudit.hover = list;
+  return list.length;
+`;
+
+// With the hover forced on control i: the box next to it or around it that moved the most. A transform moves no other box.
+export const hoverStepScript = (i) => `
+  ${rowScript}
+  const { el, watch, boxes } = window.__uiAudit.hover[${i}];
+  let most = 0, moved = null;
+  watch.forEach((one, n) => {
+    const now = one.getBoundingClientRect();
+    const by = Math.max(...['left', 'top', 'width', 'height'].map((side) => Math.abs(now[side] - boxes[n][side])));
+    if (by > most) { most = by; moved = one; }
+  });
+  const by = Math.round(most * 100) / 100;
+  return by > 0.5 ? [row('hover-shift', el, by, 0.5, 'the pointer over the control moves ' + path(moved) + ' by ' + by + 'px')] : [];
+`;
+
+export const interactEndScript = `
+  document.getElementById('${STILL}')?.remove();
+  for (const el of document.querySelectorAll('[data-ui-audit-hover]')) el.removeAttribute('data-ui-audit-hover');
+  document.activeElement?.blur();
+  delete window.__uiAudit;
 `;
 
 const route = (url, hashed) => {

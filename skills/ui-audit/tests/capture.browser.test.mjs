@@ -489,6 +489,28 @@ describe('capture in a browser', { skip }, () => {
     assert.match(crowded.sentence, /^a 2-line row leaves 2px between its text and its (top|bottom) edge \(under 8px\)$/);
   });
 
+  test('geometry: text under 11 px, and headings nearer to the block before them when there are two', async () => {
+    const p = makeProject({ url, viewports: [1440], map: mapOf(screenOf('type')) });
+    const o = join(p.dir, 'out');
+    assert.equal((await run(p, o)).code, 0);
+    const row = pick(rows(o), 'type', 'default', 1440);
+    assert.deepEqual(row.geometry.map((g) => `${g.rule} ${g.selector}`).sort(), ['heading-rhythm #a', 'heading-rhythm #b', 'undersized-text #small']);
+    const late = row.geometry.find((g) => g.selector === '#a');
+    assert.equal(late.measured, 4);
+    assert.equal(late.threshold, 24);
+    assert.deepEqual(row.standIns.sort(), ['Lorem ipsum dolor sit amet', 'undefined']);
+  });
+
+  test('interaction: no focus style, focus under a fixed bar, a hover that moves the next element; a field and a transform are not flagged', async () => {
+    const p = makeProject({ url, viewports: [1440], map: mapOf(screenOf('interact')) });
+    const o = join(p.dir, 'out');
+    assert.equal((await run(p, o)).code, 0);
+    const found = pick(rows(o), 'interact', 'default', 1440).geometry;
+    assert.deepEqual(found.map((g) => `${g.rule} ${g.selector}`).sort(), ['focus-hidden #low', 'focus-not-visible #bare', 'hover-shift #bold']);
+    assert.match(found.find((g) => g.rule === 'focus-hidden').sentence, /under #bar at \d of 5 points/);
+    assert.match(found.find((g) => g.rule === 'hover-shift').sentence, /moves #next by \d/);
+  });
+
   test('geometry: a page with no list and no small control has no rows', async () => {
     const p = makeProject({ url, viewports: [390], map: mapOf(screenOf('ok')) });
     const o = join(p.dir, 'out');

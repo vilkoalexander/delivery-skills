@@ -4,9 +4,10 @@ import { appendFileSync, mkdirSync, renameSync, rmSync, writeFileSync } from 'no
 import { dirname, join } from 'node:path';
 import { record } from '../../delivery-pipeline/scripts/artifacts.mjs';
 import { INSTALL, loadBrowser } from '../../delivery-pipeline/scripts/lib/ui/browser.mjs';
-import { censusScript, classifyRequest, geometryScript, isSignedOut, overflowScript, rawKeys, snapshotScript, stylesScript, resultPath } from './checks.mjs';
+import { censusScript, classifyRequest, geometryScript, isSignedOut, overflowScript, rawKeys, snapshotScript, standIns, stylesScript, resultPath } from './checks.mjs';
 import { flagOf, readJsonl } from '../../delivery-pipeline/scripts/lib/cli.mjs';
 import { appOf } from './lib/app.mjs';
+import { interact } from './lib/interact.mjs';
 import { accountOf, anonymous, saveSession, settle } from './lib/session.mjs';
 
 const here = import.meta.dirname;
@@ -157,10 +158,10 @@ async function capture(item, width, stop) {
       mkdirSync(dirname(join(out, 'capture', path)), { recursive: true });
       await page.screenshot({ path: join(out, 'capture', `${path}.png`), fullPage: true });
       const axe = (await new AxeBuilder({ page }).analyze()).violations
-        .filter((v) => ['serious', 'critical'].includes(v.impact))
+        .filter((v) => ['serious', 'critical'].includes(v.impact) || v.id === 'heading-order')
         .map((v) => ({ id: v.id, impact: v.impact, nodes: v.nodes.length, targets: v.nodes.slice(0, 3).map((n) => String(n.target)) }));
       if (width === layer.viewports[0]) writeFileSync(join(out, 'capture', `${path}.html`), await page.evaluate(`(() => {${snapshotScript}})()`));
-      return {
+      const measured = {
         ...result,
         status: 'ok',
         screenshot: `${path}.png`,
@@ -171,8 +172,11 @@ async function capture(item, width, stop) {
         census: await page.evaluate(`(() => {${censusScript}})()`),
         geometry: await page.evaluate(`(() => {${geometryScript}})()`),
         rawKeys: rawKeys(texts, layer.i18nKeyPatterns),
+        standIns: standIns(texts),
         brokenImages: await page.evaluate(() => [...document.images].filter((i) => i.complete && !i.naturalWidth).map((i) => i.src)),
       };
+      measured.geometry.push(...(await interact(page, stop)));
+      return measured;
     } catch (error) {
       return unreached(error.message.split('\n')[0]);
     } finally {

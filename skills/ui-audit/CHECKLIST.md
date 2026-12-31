@@ -20,8 +20,8 @@ not a finding.
 - Read the project layer, `.delivery-skills/ui-audit.md`: the brand, the base
   components and the exceptions. An element in `Exceptions` is not a finding.
 - Read the capture lines for this state first: the screenshot of each width,
-  `console`, `requests`, `overflow`, `geometry`, `rawKeys`, `axe` and
-  `brokenImages`.
+  `console`, `requests`, `overflow`, `geometry`, `rawKeys`, `standIns`,
+  `axe` and `brokenImages`.
   `findings.mjs` makes findings from these lines. Do not find them again.
 - Read the component file that the map names for the screen. The suspected
   source of a finding comes from it.
@@ -57,7 +57,8 @@ Always 🔴 (a rule that is always 🔴 here overrides its tag):
 - **[hard] Data not shown.** The request succeeds, but the screen shows
   nothing or shows a placeholder.
 - **[hard] Wrong data.** A value on the screen is not the same as the value
-  in the record, the list or the detail screen.
+  in the record, the list or the detail screen. A total is not the sum of
+  the rows that a filter leaves.
 - **[hard] Role mismatch.** A role sees an entry point, and the action then
   fails with a 403, a blank screen or a dead button. A hidden entry point for
   that role is correct. The audit uses one role. Do not compare roles unless
@@ -74,7 +75,13 @@ Always 🔴 (a rule that is always 🔴 here overrides its tag):
 - **[hard] Submit with invalid data.** The submit button is enabled and
   sends a form that the server then refuses.
 - **[hard] Lost input.** Close, cancel or a route change removes typed input
-  with no warning.
+  with no warning. A refused submit clears the form.
+- **[hard] Error that stays.** The message stays after the user corrects the
+  field, so a valid value looks wrong.
+- **[prefer] Paste refused.** A field refuses a pasted value: a password or a
+  code from a message.
+- **[prefer] Failure only in a message that goes away.** A failed save shows
+  only a toast that closes, and nothing is left on the form.
 - **[prefer] Required field not marked.** The user finds out only after the
   submit.
 - **[prefer] Wrong mask or format.** A phone, date or number field accepts
@@ -87,8 +94,10 @@ Always 🔴 (a rule that is always 🔴 here overrides its tag):
 
 `overflow` in the capture lines covers horizontal overflow and clipped text
 that the DOM shows. `geometry` covers crowded rows, text flush under a list,
-a note at the weight of the name, cut text and small controls at phone
-width. Report here what the screenshot shows and these checks do not.
+a note at the weight of the name, cut text, small controls at phone
+width, text under 11 px, a heading nearer to the block before it, and a
+layout that moves under the pointer. Report here what the screenshot shows
+and these checks do not.
 
 - **[hard] Broken at 390 px.** Content is out of the screen, a control cannot
   be touched, or a table has no scroll.
@@ -142,7 +151,9 @@ layer.
 ## 6. Text
 
 `rawKeys` in the capture lines covers raw i18n keys that match the layer
-patterns. Report here only keys that the patterns do not match.
+patterns. Report here only keys that the patterns do not match. `standIns`
+covers `lorem ipsum`, `TBD`, an unfilled `{{name}}` and a bare `undefined`,
+`null` or `NaN`.
 
 - **[hard] Mixed languages.** One screen shows two UI languages. User data in
   another language is not a finding.
@@ -157,7 +168,10 @@ patterns. Report here only keys that the patterns do not match.
 ## 7. Accessibility
 
 `axe` in the capture lines covers the serious and critical rules, such as
-`label` and `button-name`. Report here only what axe cannot see.
+`label` and `button-name`, and `heading-order`. `geometry` covers a control
+that looks the same with the focus of the Tab key, and a control with the
+focus under a fixed or sticky element; it does not walk a `WALK` state.
+Report here only what these cannot see.
 
 - **[hard] Keyboard trap in a dialog.** `Tab` leaves the dialog, or `Escape`
   does not close it.
@@ -192,6 +206,6 @@ Report friction only with a named consequence. All rules are [context].
   Use the same `rootCause` and `symptom`. `findings.mjs` adds it as an
   occurrence.
 - A defect that the capture lines already report: console errors, failed
-  requests, overflow, raw keys that match the layer patterns, axe serious and
-  critical rules, broken images.
+  requests, overflow, geometry, raw keys that match the layer patterns,
+  stand-in text, axe serious and critical rules, broken images.
 - A fix. The audit finds defects. It does not change code.

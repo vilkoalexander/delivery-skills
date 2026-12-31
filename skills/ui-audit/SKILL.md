@@ -190,7 +190,11 @@ Later audits use the map again:
      reported. A page error is a console `error`.
    - Each row also holds the `census` (the look of each control) and the
      `geometry`: crowded rows, text flush under a list, a note at the weight
-     of the name, cut text, and at phone width a control under 32 px.
+     of the name, cut text, text under 11 px, a heading nearer to the block
+     before it, and at phone width a control under 32 px. After the
+     screenshot it presses Tab over 40 controls at most and forces a hover on
+     one control of each kind: a control with no focus style, a control with
+     the focus under a fixed element, a layout that moves under the pointer.
      `findings.mjs` makes findings from the geometry.
    - Limits: the screenshot is cut at an inner scroll container. A token in
      `sessionStorage` is not kept by `storageState`.
