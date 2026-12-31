@@ -1,0 +1,6 @@
+id: enter-key
+language: Tsx
+severity: info
+rule:
+  kind: binary_expression
+  regex: '\.key\s*===?\s*[''"]Enter[''"]'

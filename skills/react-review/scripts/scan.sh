@@ -47,6 +47,18 @@ if grep -qs '"nativewind"' package.json "$(dirname "$file")/../package.json" "$(
     'className=.*[^a-z-](space-[xy]-|divide-[xy]?)'
 fi
 
+# --- forms and text size -----------------------------------------------------
+check "Paste refused — a password manager and a code from a message cannot fill the field" paste-block \
+  'onPaste=.*preventDefault|contextMenuHidden([^=]|=\{ *true)'
+check "allowFontScaling={false} — the text ignores the system text size" font-scaling-off \
+  'allowFontScaling=\{ *false'
+check "Font size under 11 — too small to read; a size from the theme is not resolved here" small-font \
+  'fontSize:[[:space:]]*([0-9]|10)(\.[0-9]+)?[[:space:]]*[,}]|text-\[([0-9]|10)(\.[0-9]+)?px\]'
+if in_file enter-key "\.key *===? *['\"]Enter['\"]" && ! has 'isComposing'; then
+  flag "Enter key handled with no isComposing check — it fires while an IME composes a word" \
+    "$(grep -nE "\.key *===? *['\"]Enter['\"]" "$file")"
+fi
+
 # --- React 19 / hooks ---------------------------------------------------------
 check "forwardRef — obsolete on React 19, take ref as a normal prop (skip on React 18)" forward-ref \
   'forwardRef'

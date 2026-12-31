@@ -1,0 +1,6 @@
+id: paste-block
+language: Tsx
+severity: info
+rule:
+  kind: jsx_attribute
+  regex: '^(onPaste=[\s\S]*preventDefault|contextMenuHidden(=\{\s*true\s*\})?$)'
