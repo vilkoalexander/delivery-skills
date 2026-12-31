@@ -381,6 +381,20 @@ partial_t="$tmp/partial.jsonl"
 } > "$partial_t"
 hook "report in a hand-back call passes"  0 "$(stop_json "$handback_t" '' | jq -c 'del(.last_assistant_message)')"
 hook "hand-back missing Reuse held"       2 "$(stop_json "$partial_t" '' | jq -c 'del(.last_assistant_message)')"
+file_t="$tmp/file.jsonl"
+{
+  cat "$impl_t"
+  jq -cn --arg report "$full_report" '{type:"assistant",message:{role:"assistant",content:[{type:"tool_use",name:"Write",input:{file_path:"/tmp/task-2-report.md",content:$report}}]}}'
+} > "$file_t"
+stale_t="$tmp/stale.jsonl"
+{
+  cat "$file_t"
+  echo '{"type":"user","message":{"role":"user","content":[{"type":"tool_result","content":"written"}]}}'
+  echo '{"type":"user","message":{"role":"user","content":"Fix finding 3. Same rules."}}'
+} > "$stale_t"
+hook "blocks in the report file pass"     0 "$(stop_json "$file_t" 'DONE. Report: task-2-report.md')"
+hook "blocks from before a fix round held" 2 "$(stop_json "$stale_t" 'Fixed.')"
+hook "bare headings are not a block"      2 "$(stop_json "$impl_t" '`## Proof` and `## Reuse` appended)')"
 hook "second stop passes through"      0 "$(stop_json "$impl_t" 'Done.' true)"
 hook "missing transcript passes"       0 "$(stop_json "$tmp/nope.jsonl" 'Done.')"
 

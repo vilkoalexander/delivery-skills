@@ -591,15 +591,17 @@ check_stop() {
   ' "$transcript" 2>/dev/null | head -c 60000)
   [ -n "$dispatch" ] || exit 0
 
-  # A report can arrive as a hand-back call. The hook input then has no last message.
+  # The report is the last message, a hand-back call, or a file the agent wrote since it was last told what to do.
   report=$(field .last_assistant_message)$'\n'$(jq -rnR '
-    [inputs | fromjson? | select(.type == "assistant") | .message.content[]?
-     | select(.type == "tool_use" and .name == "SubagentHandback") | .input.message // empty]
-    | last // empty
+    def told: .type == "user" and (.message.content | type == "string" or any(.[]?; .type == "text"));
+    [inputs | fromjson?] as $lines
+    | ([$lines | to_entries[] | select(.value | told) | .key] | last // 0) as $from
+    | $lines[$from:][] | select(.type == "assistant") | .message.content[]? | select(.type == "tool_use")
+    | .input | .message?, .content?, .new_string?, .command? | strings
   ' "$transcript" 2>/dev/null)
   for block in "## Proof" "## Reuse"; do
     [[ $dispatch == *"$block"* ]] || continue
-    [[ $report == *"$block"* ]] || missing="$missing $block"
+    [[ $'\n'$report =~ $'\n'"$block"[^$'\n']*$'\n'+-\ [a-z\ ]+: ]] || missing="$missing $block"
   done
   [ -z "$missing" ] && exit 0
 
