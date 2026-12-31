@@ -101,7 +101,7 @@ export function check(root, layer, given) {
   const git = (...args) => { try { return execFileSync('git', args, { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], maxBuffer: 64 * 1024 * 1024 }); } catch { return null; } };
   const base = process.env.DELIVERY_BASE || 'HEAD';
   if (git('rev-parse', '--show-toplevel') === null) stop('not a git repository');
-  if (git('rev-parse', '--verify', '--quiet', `${base}^{commit}`) === null) stop(`the base names no commit: ${base}`);
+  if (git('rev-parse', '--verify', '--quiet', `${base}^{tree}`) === null) stop(`the base names no tree: ${base}`);
 
   const reader = READERS[detect(root).framework];
   const resolver = resolverFor(root);

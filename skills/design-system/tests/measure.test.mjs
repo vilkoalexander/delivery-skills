@@ -141,16 +141,23 @@ test('check: with DELIVERY_BASE not set the base is HEAD, as in the static gate'
   assert.equal(run(dir, 'measure.mjs', ['check', page], { DELIVERY_BASE: '' }).out, `UP: ${page} element 2 → 3\n`);
 });
 
+test('check: the base is a tree, as the snapshot of a run gives it', () => {
+  const dir = repo();
+  const tree = git(dir, 'rev-parse', 'HEAD^{tree}').stdout.trim();
+  edit(dir, page, (body) => `${body}<button>More</button>\n`);
+  assert.equal(check(dir, [page], tree).out, `UP: ${page} element 2 → 3\n`);
+});
+
 test('check: a repository with no commit', () => {
   const done = run(fixture('angular'), 'measure.mjs', ['check', page], { DELIVERY_BASE: '' });
   assert.equal(done.code, 1);
-  assert.match(done.err, /^COULD NOT RUN: the base names no commit: HEAD$/m);
+  assert.match(done.err, /^COULD NOT RUN: the base names no tree: HEAD$/m);
 });
 
-test('check: DELIVERY_BASE names no commit', () => {
+test('check: DELIVERY_BASE names no tree', () => {
   const done = check(repo(), [page], 'nope');
   assert.equal(done.code, 1);
-  assert.match(done.err, /^COULD NOT RUN: the base names no commit: nope$/m);
+  assert.match(done.err, /^COULD NOT RUN: the base names no tree: nope$/m);
 });
 
 test('check: not a git repository', () => {
