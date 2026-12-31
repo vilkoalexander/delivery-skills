@@ -119,8 +119,9 @@ Ask Claude to "audit the UI". It needs the verify recipe:
 - `verify-recipe`: how an agent starts and drives your app.
 - `ui-audit`: every screen of the running app, checked and ranked.
 - `design-system`: scores the design system of your repository from the code, proposes one from what the code holds, builds it chunk by chunk, and moves the pages to it.
-- `measurement-map` and `measure-plan`: what the project can count, and what
-  to measure before a change.
+- `measurement-map`, `measure-questions` and `measure-plan`: what the project
+  can count, which questions are worth a number, and what to measure before
+  a change.
 - `run-retro` and `factory-floor`: look back at a run, or watch one live.
 
 All of them: [Skills](docs/skills.md).

@@ -1,6 +1,6 @@
 ---
 name: measurement-map
-description: Use when asked what a project can measure today, to set up or audit measurement, analytics or event coverage, which events or numbers are missing before a change, or which tool a project uses for product analytics, database facts, error reports and latency. Run it before measure-plan. Not during a delivery run, and not for the logs of one file (use observability-review).
+description: Use when asked what a project can measure today, to set up or audit measurement, analytics or event coverage, which events or numbers are missing before a change, or which tool a project uses for product analytics, database facts, error reports and latency. Run it before measure-questions and measure-plan. Not during a delivery run, and not for the logs of one file (use observability-review).
 ---
 
 # Measurement Map

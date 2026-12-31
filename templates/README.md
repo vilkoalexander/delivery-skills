@@ -39,6 +39,7 @@ will skim both.
 | `verify-feature.md` | `.delivery-skills/features/<feature>.md` — one per user-facing feature, with a `README.md` index beside them |
 | `ui-audit.md` | `.delivery-skills/ui-audit.md` — not a rubric layer: brand, base components, exceptions, viewports, instances and accounts for the UI audit. Accounts name env vars, never values. The `ui-audit` skill drafts it |
 | `measurement.json` | `.delivery-skills/measurement.json` — not a rubric layer: the tool the project uses for each source of numbers and where it is wired, `null` for a source it lacks. The `measurement-map` skill writes it |
+| `measure-questions.md` | `.delivery-skills/measure/questions.md` — one per project: the open decisions, one question each, the number, the result that flips the decision, the answer once read. The `measure-questions` skill writes it |
 | `measure-plan.md` | `.delivery-skills/measure/<change>.md` — one per planned change: metric, baseline, comparison, decision rule. The `measure-plan` skill writes it |
 | `drift.checks` | `.delivery-skills/drift.checks` — not a rubric layer: the drift checks the static gate runs |
 | `delivery.json` | `.delivery-skills/delivery.json` — not a rubric layer: the stack, the command each static step runs per workspace, and the project's patterns. `static-gate.sh init` drafts it |

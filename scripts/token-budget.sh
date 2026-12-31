@@ -76,8 +76,9 @@ echo "Loaded only when a verify recipe is written or updated"
 row "verify-recipe: SKILL + both templates" skills/verify-recipe/SKILL.md templates/verify.md templates/verify-feature.md
 
 echo
-echo "Loaded only when a measurement map or a measure plan is asked for"
+echo "Loaded only when a measurement map, measure questions or a measure plan is asked for"
 row "measurement-map: SKILL + CHECKLIST" skills/measurement-map/SKILL.md skills/measurement-map/CHECKLIST.md
+row "measure-questions: SKILL + METRICS + template" skills/measure-questions/SKILL.md skills/measure-plan/METRICS.md templates/measure-questions.md
 row "measure-plan: SKILL + METRICS + template" skills/measure-plan/SKILL.md skills/measure-plan/METRICS.md templates/measure-plan.md
 
 echo

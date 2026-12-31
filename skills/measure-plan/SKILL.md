@@ -1,6 +1,6 @@
 ---
 name: measure-plan
-description: Use when asked what to measure for a planned change, how to know whether a change or feature worked, to define a success metric, guardrails, a baseline or a before-and-after comparison, or which events to add before a change ships. It needs the measurement map. Not for the logs of one file (use observability-review) and not during a delivery run.
+description: Use when asked what to measure for a planned change, how to know whether a change or feature worked, to define a success metric, guardrails, a baseline or a before-and-after comparison, or which events to add before a change ships. It needs the measurement map. With no change named, use measure-questions. Not for the logs of one file (use observability-review) and not during a delivery run.
 ---
 
 # Measure Plan

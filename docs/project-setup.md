@@ -99,11 +99,17 @@ and where it is wired, or `null` when you have none. It asks you once for
 the tools that no dependency file names. Starting point in
 [`templates/measurement.json`](../templates/measurement.json). Commit it.
 
+Ask what the product should measure and the `measure-questions` skill asks
+you which decisions are open, then writes
+`.delivery-skills/measure/questions.md`: one question per decision, the
+number, the result that flips the decision, and the events to add first.
+Ask it again for the answers once the numbers exist.
+
 Before a change, ask what to measure for it and the `measure-plan` skill
 writes `.delivery-skills/measure/<change>.md`: the metric, the baseline query
 or the events to add first, and the rule that decides keep or roll back. You
-run the query and fill in the baseline numbers. Neither skill runs a query
-or changes your code.
+run the query and fill in the baseline numbers. `measurement-map`
+and `measure-plan` run no query, and none of the three changes your code.
 
 ## How a run writes to you
 
