@@ -430,17 +430,20 @@ export const focusStartScript = `
   // The mark of focus can be on the control, a part inside it, its label, the element after it or its wrapper.
   const around = (el) => [el, ...[...el.querySelectorAll('*')].slice(0, 12), ...(el.labels ?? []), el.nextElementSibling, el.parentElement, el.parentElement?.parentElement].filter(Boolean);
   const look = (el) => around(el).flatMap((one) => [null, '::before', '::after'].map((part) => { const s = getComputedStyle(one, part); return LOOK.map((name) => s[name]).join('|'); })).join(';');
-  const all = [...document.querySelectorAll('a[href], button, input, select, textarea, summary, [tabindex], [contenteditable]:not([contenteditable="false"])')]
+  // With a dialog, a popover or a menu open, the walk is of that layer: the page behind it is not what the user tabs through.
+  const layer = [...document.querySelectorAll('dialog[open], [role=dialog], [role=alertdialog], [role=menu], [role=listbox]')].filter((one) => one.getBoundingClientRect().width > 1).pop();
+  const all = [...(layer ?? document).querySelectorAll('a[href], button, input, select, textarea, summary, [tabindex], [contenteditable]:not([contenteditable="false"])')]
     .filter((el) => !el.disabled && el.tabIndex >= 0 && el.type !== 'hidden' && !el.closest('[inert]') && el.checkVisibility({ visibilityProperty: true }));
-  window.__uiAudit = { look, rest: new Map(all.slice(0, 300).map((el) => [el, look(el)])), seen: new Set() };
-  document.activeElement?.blur();
+  window.__uiAudit = { look, rest: new Map(all.slice(0, 300).map((el) => [el, look(el)])), seen: new Set(), there: new WeakSet(document.querySelectorAll('*')) };
+  if (!layer) document.activeElement?.blur();
+  else if (!layer.contains(document.activeElement)) all[0]?.focus();
   return Math.min(all.length, ${FOCUS_LIMIT});
 `;
 
 // After each Tab. null when the focus is on nothing the start saw, 'again' when the walk is back on a control.
 export const focusStepScript = `
   ${rowScript}
-  const { look, rest, seen } = window.__uiAudit;
+  const { look, rest, seen, there } = window.__uiAudit;
   const el = document.activeElement;
   if (!rest.has(el)) return null;
   if (seen.has(el)) return 'again';
@@ -453,7 +456,16 @@ export const focusStepScript = `
   if (b.width >= 4 && b.height >= 4) {
     const cover = (x, y) => {
       const top = x >= 0 && y >= 0 && x < innerWidth && y < innerHeight ? document.elementFromPoint(x, y) : null;
-      for (let n = top; n && !n.contains(el) && !el.contains(n); n = n.parentElement) if (/^(fixed|sticky)$/.test(getComputedStyle(n).position)) return n;
+      // A tooltip or a menu that the focus opened is not a bar that hides the control.
+      if (top && !there.has(top)) return null;
+      // A clear backdrop is over the control and hides nothing: something from the hit to the fixed element must paint.
+      let paints = false;
+      for (let n = top; n && !n.contains(el) && !el.contains(n); n = n.parentElement) {
+        const s = getComputedStyle(n);
+        const alpha = s.backgroundColor === 'transparent' ? 0 : parseFloat(s.backgroundColor.match(/[,/]\\s*([\\d.]+)\\)$/)?.[1] ?? 1);
+        paints ||= alpha > 0.5 || s.backgroundImage !== 'none' || /^(IMG|SVG|VIDEO|CANVAS)$/i.test(n.tagName);
+        if (/^(fixed|sticky)$/.test(s.position)) return paints ? n : null;
+      }
       return null;
     };
     const covers = [[0.5, 0.5], [0.2, 0.2], [0.8, 0.2], [0.2, 0.8], [0.8, 0.8]].map(([x, y]) => cover(b.left + b.width * x, b.top + b.height * y)).filter(Boolean);

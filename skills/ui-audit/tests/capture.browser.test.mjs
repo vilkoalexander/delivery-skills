@@ -511,6 +511,20 @@ describe('capture in a browser', { skip }, () => {
     assert.match(found.find((g) => g.rule === 'hover-shift').sentence, /moves #next by \d/);
   });
 
+  test('interaction: with a layer open the walk stays in it, and a control behind the layer is not a hidden focus', async () => {
+    const p = makeProject({ url, viewports: [1440], map: mapOf(screenOf('layer')) });
+    const o = join(p.dir, 'out');
+    assert.equal((await run(p, o)).code, 0);
+    assert.deepEqual(pick(rows(o), 'layer', 'default', 1440).geometry, []);
+  });
+
+  test('interaction: a clear backdrop over a control hides nothing', async () => {
+    const p = makeProject({ url, viewports: [1440], map: mapOf(screenOf('backdrop')) });
+    const o = join(p.dir, 'out');
+    assert.equal((await run(p, o)).code, 0);
+    assert.deepEqual(pick(rows(o), 'backdrop', 'default', 1440).geometry, []);
+  });
+
   test('geometry: a page with no list and no small control has no rows', async () => {
     const p = makeProject({ url, viewports: [390], map: mapOf(screenOf('ok')) });
     const o = join(p.dir, 'out');
