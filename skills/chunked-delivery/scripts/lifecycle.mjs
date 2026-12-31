@@ -46,6 +46,8 @@ export const FIX_LIMIT = {
   review: { low: 0, medium: 3, high: 5, final: 5 },
 };
 const NEEDS_VERIFY = ['medium', 'high'];
+// Shorter than this, the words of the human say nothing about a verify.
+const MIN_QUOTE = 8;
 // A report before these ran is only for a build that cannot go on: parked=<reason>.
 const REPORT_NEEDS_PARKED_AFTER = ['test', 'implement'];
 
@@ -69,6 +71,7 @@ function newBuild(mark, number, previous) {
     reportedAt: null,
     verified: false,
     parked: null,
+    noverify: null,
     decision: null,
   };
 }
@@ -84,6 +87,7 @@ function addMark(build, mark) {
   if (mark.phase === 'report') {
     build.reportedAt = mark.ts;
     build.parked = mark.parked ?? null;
+    build.noverify = mark.noverify ?? null;
   }
   build.risk ??= mark.risk ?? null;
   build.name ??= mark.name ?? null;
@@ -153,8 +157,34 @@ function waitsForTheHuman(all, events, chunk, mode, wave) {
 
 const lastBuildOf = (all, chunk) => all.filter(build => build.chunk === chunk).pop();
 
+const plain = text => text.toLowerCase().replace(/\s+/g, ' ').trim();
+
+function typedByTheHuman(line) {
+  if (line.type !== 'user' || line.isMeta || line.isCompactSummary) return null;
+  if (line.origin ? line.origin.kind !== 'human' : false) return null;
+  const content = line.message?.content;
+  if (typeof content === 'string') return line.origin || !content.startsWith('<') ? content : null;
+  if (!Array.isArray(content)) return null;
+  return content.filter(part => part.type === 'text').map(part => part.text).join('\n') || null;
+}
+
+// True when the human typed `quote` in this run. The transcripts are the ones the prompt events name.
+export function humanSaid(events, quote) {
+  const wanted = plain(quote);
+  if (wanted.length < MIN_QUOTE || !events.length) return false;
+  const started = events[0].ts * 1000;
+  const transcripts = new Set(events.filter(event => event.ev === 'prompt' && !event.agent && event.transcript).map(event => event.transcript));
+  for (const transcript of transcripts) {
+    for (const line of readEvents(transcript)) {
+      const text = typedByTheHuman(line);
+      if (text && Date.parse(line.timestamp) >= started && plain(text).includes(wanted)) return true;
+    }
+  }
+  return false;
+}
+
 // The reason a mark is not permitted, or null. `mark` is the new mark, not yet in `events`.
-export function refusal(events, mark, mode = 'gated') {
+export function refusal(events, mark, mode = 'gated', said = humanSaid) {
   const all = builds(events);
   const finalStarted = all.some(build => build.chunk === FINAL);
   const key = mark.phase === FINAL || mark.chunk === undefined ? FINAL : mark.chunk;
@@ -194,15 +224,22 @@ export function refusal(events, mark, mode = 'gated') {
       return `${label} is ${risk} risk and is at its limit of ${limit} ${what}: park the open findings and report`;
     }
   }
-  if (mark.phase === 'report' && !mark.parked && build.reportedAt === null) {
-    if (REPORT_NEEDS_PARKED_AFTER.includes(lastPhase(build))) {
+  if (mark.noverify !== undefined && mark.phase !== 'report') return 'noverify goes with phase=report';
+  if (mark.phase === 'report' && build.reportedAt === null) {
+    const reviewed = build.phases.includes('review');
+    const unverified = NEEDS_VERIFY.includes(risk) && !build.verified;
+    if (!mark.parked && REPORT_NEEDS_PARKED_AFTER.includes(lastPhase(build))) {
       return `${label} did not pass the gate: run it, or report with parked=<reason>`;
     }
-    if (NEEDS_VERIFY.includes(risk) && !build.phases.includes('review')) {
+    if (!mark.parked && NEEDS_VERIFY.includes(risk) && !reviewed) {
       return `${label} is ${risk} risk and has no review mark: dispatch the reviewer before the report, or report with parked=<reason>`;
     }
-    if (NEEDS_VERIFY.includes(risk) && !build.verified) {
-      return `${label} is ${risk} risk and has no verify mark: dispatch the verifier before the report, or report with parked=<reason>`;
+    // A reviewed build can run, so only the human drops its verify.
+    if (unverified && reviewed && mark.noverify === undefined) {
+      return `${label} is ${risk} risk and has no verify mark: dispatch the verifier before the report. Only the human drops a verify: then add noverify="<words the human typed>"`;
+    }
+    if (unverified && reviewed && !said(events, mark.noverify)) {
+      return `noverify must be words that the human typed in this run, ${MIN_QUOTE} characters or more, copied from the message: no message has "${mark.noverify}". A question from the human is not a yes: ask`;
     }
   }
   return null;
@@ -243,7 +280,7 @@ export function readEvents(path) {
 }
 
 // --------------------------------------------------------------------- CLI
-const KEYS = ['phase', 'chunk', 'of', 'name', 'risk', 'plan', 'round', 'parked', 'wave'];
+const KEYS = ['phase', 'chunk', 'of', 'name', 'risk', 'plan', 'round', 'parked', 'noverify', 'wave'];
 const NUMBERS = ['chunk', 'of', 'round', 'wave'];
 
 class Refused extends Error {}
@@ -254,7 +291,7 @@ const refuse = message => {
 function parseMark(pairs) {
   if (!pairs.length) {
     refuse(
-      `usage: mark.sh phase=<${Object.keys(PHASES).join('|')}> chunk=N of=M [name=<text>] [risk=<${RISKS.join('|')}>] [plan=<path>] [round=N] [parked=<reason>] [wave=N]\n` +
+      `usage: mark.sh phase=<${Object.keys(PHASES).join('|')}> chunk=N of=M [name=<text>] [risk=<${RISKS.join('|')}>] [plan=<path>] [round=N] [parked=<reason>] [noverify=<words of the human>] [wave=N]\n` +
         '       the phases after phase=final take no chunk',
     );
   }
@@ -304,6 +341,7 @@ function status(file) {
       `at ${lastPhase(build)}`,
       build.fix.review ? `${build.fix.review} fix round(s)` : null,
       build.parked ? `parked: ${build.parked}` : null,
+      build.noverify ? `no verify, the human said: ${build.noverify}` : null,
       build.decision ? `decision: ${build.decision}` : null,
     ].filter(Boolean);
     console.log(`${title} — ${facts.join(' · ')} — next: ${nextPhases(build).join(', ')}`);
